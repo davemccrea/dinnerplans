@@ -139,7 +139,8 @@ defmodule DinnerPlansWeb.WeekLive do
 
       <%!-- Only the step a tap would open carries a transition (page_transitions.js): one on
            the open step would wait for a change that never comes. --%>
-      <div role="tablist" class="tabs tabs-box grid grid-cols-2">
+      <div role="tablist" data-step={@step} class="step-tabs tabs tabs-box relative grid grid-cols-2">
+        <span class="step-pill" aria-hidden="true"></span>
         <button
           id="plan-tab"
           role="tab"
