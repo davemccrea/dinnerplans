@@ -12,9 +12,58 @@ defmodule EasymealsWeb.SettingsLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} active={:settings}>
+      <h1 class="text-2xl font-semibold tracking-tight">{gettext("Settings")}</h1>
+
+      <section class="space-y-4">
+        <h2 class="text-lg font-semibold tracking-tight">{gettext("Appearance")}</h2>
+        <%!-- The theme lives in the browser (localStorage), so the hook marks the current one. --%>
+        <div
+          id="theme-picker"
+          phx-hook=".ThemePicker"
+          phx-update="ignore"
+          role="group"
+          aria-label={gettext("Theme")}
+          class="join w-full"
+        >
+          <button
+            :for={
+              {theme, label, icon} <- [
+                {"system", gettext("System"), "hero-computer-desktop-micro"},
+                {"caramellatte", gettext("Light"), "hero-sun-micro"},
+                {"coffee", gettext("Dark"), "hero-moon-micro"}
+              ]
+            }
+            id={"theme-#{theme}"}
+            type="button"
+            data-phx-theme={theme}
+            phx-click={JS.dispatch("phx:set-theme")}
+            class="btn join-item flex-1"
+          >
+            <.icon name={icon} class="size-4" /> {label}
+          </button>
+        </div>
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemePicker">
+          export default {
+            mounted() {
+              this.mark()
+              // The root layout's script switches the theme on the same click; mark after it.
+              this.el.addEventListener("click", () => setTimeout(() => this.mark()))
+            },
+            mark() {
+              const current = localStorage.getItem("phx:theme") || "system"
+              for (const button of this.el.querySelectorAll("[data-phx-theme]")) {
+                const on = button.dataset.phxTheme === current
+                button.classList.toggle("btn-primary", on)
+                button.setAttribute("aria-pressed", on)
+              }
+            }
+          }
+        </script>
+      </section>
+
       <section class="space-y-4">
         <div class="flex items-center justify-between gap-4">
-          <h1 class="text-2xl font-semibold tracking-tight">{gettext("Settings")}</h1>
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Bring! lists")}</h2>
           <.button
             id="sync-now"
             variant="primary"

@@ -30,4 +30,12 @@ defmodule EasymealsWeb.SettingsLiveTest do
 
     assert view |> element("#sync-now") |> render_click() =~ "BRING_EMAIL is not set"
   end
+
+  test "offers system, light and dark themes", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/settings")
+
+    for theme <- ~w(system caramellatte coffee) do
+      assert has_element?(view, ~s(#theme-picker button[data-phx-theme="#{theme}"]))
+    end
+  end
 end
