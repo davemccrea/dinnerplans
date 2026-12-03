@@ -66,5 +66,12 @@ defmodule Easymeals.Kitchen.Meal do
   relationships do
     has_many :meal_ingredients, Easymeals.Kitchen.MealIngredient, sort: [position: :asc]
     has_many :files, Easymeals.Kitchen.MealFile, read_action: :list, sort: [filename: :asc]
+    has_many :planned_days, Easymeals.Kitchen.PlannedDay
+  end
+
+  # A planned day counts as cooked once it arrives; the app doesn't record what was really cooked.
+  aggregates do
+    count :times_cooked, :planned_days, filter: expr(date <= today())
+    max :last_cooked_on, :planned_days, :date, filter: expr(date <= today())
   end
 end

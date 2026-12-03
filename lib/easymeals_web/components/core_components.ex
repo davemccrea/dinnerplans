@@ -527,6 +527,32 @@ defmodule EasymealsWeb.CoreComponents do
   end
 
   @doc """
+  When a meal was last cooked and how often, e.g. "3 weeks ago · 12×".
+  Needs the meal's `last_cooked_on` and `times_cooked` loaded.
+  """
+  attr :meal, :map, required: true
+
+  def cooked(assigns) do
+    ~H"""
+    <span class="text-xs font-normal text-base-content/50">{cooked_text(@meal)}</span>
+    """
+  end
+
+  def cooked_text(%{last_cooked_on: nil}), do: gettext("Never cooked")
+  def cooked_text(%{last_cooked_on: date, times_cooked: n}), do: "#{ago(date)} · #{n}×"
+
+  defp ago(date) do
+    case Date.diff(Date.utc_today(), date) do
+      0 -> gettext("Today")
+      1 -> gettext("Yesterday")
+      d when d < 14 -> gettext("%{n} days ago", n: d)
+      d when d < 60 -> gettext("%{n} weeks ago", n: div(d, 7))
+      d when d < 365 -> gettext("%{n} months ago", n: div(d, 30))
+      d -> ngettext("1 year ago", "%{count} years ago", div(d, 365))
+    end
+  end
+
+  @doc """
   A failed Ash action's message. An action that failed with a plain string
   (such as the Bring! client's) shows that string rather than Ash's wrapped report.
   """

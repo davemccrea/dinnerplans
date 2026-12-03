@@ -409,7 +409,10 @@ defmodule EasymealsWeb.WeekLive do
             </li>
             <li :for={{id, meal} <- @streams.choices} id={id}>
               <button phx-click="choose" phx-value-meal={meal.id} class="justify-between">
-                {meal.title}
+                <span class="flex flex-col items-start">
+                  {meal.title}
+                  <.cooked meal={meal} />
+                </span>
                 <.icon
                   :if={@picked && meal.id == @picked.id}
                   name="hero-check-mini"
@@ -637,7 +640,9 @@ defmodule EasymealsWeb.WeekLive do
   defp search(socket, q) do
     socket
     |> assign(:query, q)
-    |> stream(:choices, Kitchen.search_meals!(q), reset: true)
+    |> stream(:choices, Kitchen.search_meals!(q, load: [:times_cooked, :last_cooked_on]),
+      reset: true
+    )
   end
 
   # The list as plain text, to paste into Bring! by hand.

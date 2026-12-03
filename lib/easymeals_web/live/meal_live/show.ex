@@ -5,7 +5,11 @@ defmodule EasymealsWeb.MealLive.Show do
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
-    meal = Kitchen.get_meal!(id, load: [meal_ingredients: :ingredient_name, files: []])
+    meal =
+      Kitchen.get_meal!(id,
+        load: [:times_cooked, :last_cooked_on, meal_ingredients: :ingredient_name, files: []]
+      )
+
     {:ok, socket |> assign(:page_title, meal.title) |> assign(:meal, meal)}
   end
 
@@ -14,7 +18,10 @@ defmodule EasymealsWeb.MealLive.Show do
     ~H"""
     <Layouts.app flash={@flash} active={:meals}>
       <div class="flex items-start justify-between gap-4">
-        <h1 class="text-2xl font-semibold tracking-tight">{@meal.title}</h1>
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">{@meal.title}</h1>
+          <p id="meal-cooked"><.cooked meal={@meal} /></p>
+        </div>
         <div class="flex shrink-0 gap-2">
           <.button id="edit-meal" navigate={~p"/meals/#{@meal}/edit"}>
             {gettext("Edit")}

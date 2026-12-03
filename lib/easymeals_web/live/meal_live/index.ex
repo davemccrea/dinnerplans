@@ -8,7 +8,10 @@ defmodule EasymealsWeb.MealLive.Index do
     {:ok,
      socket
      |> assign(:page_title, gettext("Meals"))
-     |> stream(:meals, Kitchen.list_meals!(query: [sort: :title]))}
+     |> stream(
+       :meals,
+       Kitchen.list_meals!(query: [sort: :title], load: [:times_cooked, :last_cooked_on])
+     )}
   end
 
   @impl true
@@ -38,7 +41,10 @@ defmodule EasymealsWeb.MealLive.Index do
             navigate={~p"/meals/#{meal}"}
             class="justify-between py-3 font-medium"
           >
-            {meal.title}
+            <span class="flex flex-col">
+              {meal.title}
+              <.cooked meal={meal} />
+            </span>
             <.icon name="hero-chevron-right-mini" class="size-5 text-base-content/40" />
           </.link>
         </li>

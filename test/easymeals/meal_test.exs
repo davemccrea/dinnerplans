@@ -65,4 +65,24 @@ defmodule Easymeals.MealTest do
     assert %{content_type: "image/jpeg"} = Kitchen.add_meal_file!(meal.id, "Pie.JPG", "jpeg")
     assert {:error, _} = Kitchen.add_meal_file(meal.id, "pie.exe", "MZ")
   end
+
+  test "only planned days up to today count as cooked" do
+    pie = Kitchen.create_meal!(%{title: "Pie"})
+    today = Date.utc_today()
+    for d <- [-30, -3, 0, 2], do: Kitchen.plan_day!(Date.add(today, d), pie.id)
+
+    assert %{times_cooked: 3, last_cooked_on: ^today} =
+             Ash.load!(pie, [:times_cooked, :last_cooked_on])
+
+    assert EasymealsWeb.CoreComponents.cooked_text(%{last_cooked_on: today, times_cooked: 3}) ==
+             "Today · 3×"
+
+    assert EasymealsWeb.CoreComponents.cooked_text(%{
+             last_cooked_on: Date.add(today, -21),
+             times_cooked: 1
+           }) == "3 weeks ago · 1×"
+
+    assert %{last_cooked_on: nil, times_cooked: 0} =
+             Kitchen.create_meal!(%{title: "New"}) |> Ash.load!([:times_cooked, :last_cooked_on])
+  end
 end
