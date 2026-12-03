@@ -109,7 +109,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     Kitchen.plan_day!(~D[2026-12-02], stew.id, scope: account)
 
     view = open_shop(conn)
-    assert has_element?(view, "#changed-since", "2 new or changed items")
+    assert has_element?(view, "#send-to-bring", "Send 2 new items")
     view |> element("#send-to-bring") |> render_click()
 
     # Onions' amount changed and Leeks are new; Gochujang isn't sent again.
@@ -120,7 +120,6 @@ defmodule DinnerPlansWeb.ShoppingListTest do
              {"Zwiebeln", "1 + 2 + 3"}
            ]
 
-    refute has_element?(view, "#changed-since")
     assert has_element?(view, "#sent", "4 items sent")
   end
 
@@ -130,7 +129,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     view |> element("#send-to-bring") |> render_click()
 
     view = open_shop(conn)
-    refute has_element?(view, "#changed-since")
+    assert has_element?(view, "#sent")
   end
 
   test "unticked days and ingredients stay off the Bring! list", %{

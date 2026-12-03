@@ -234,7 +234,7 @@ defmodule DinnerPlansWeb.WeekLive do
       </div>
 
       <div
-        :if={@step == :shop && @sent_week && !@reviewing}
+        :if={@step == :shop && @sent_week && @to_send == 0 && !@reviewing}
         id="sent"
         class="step-panel space-y-4 py-6 text-center"
       >
@@ -252,23 +252,6 @@ defmodule DinnerPlansWeb.WeekLive do
           {ngettext("1 item sent to Bring!", "%{count} items sent to Bring!", @sent_week.item_count)}
         </h2>
         <p class="text-base-content/60"><.sent_at id="sent-at" at={@sent_week.sent_at} /></p>
-        <div :if={@to_send > 0} id="changed-since" class="space-y-3 pt-2">
-          <p class="font-medium">
-            {ngettext(
-              "1 new or changed item since then",
-              "%{count} new or changed items since then",
-              @to_send
-            )}
-          </p>
-          <.button
-            id="send-to-bring"
-            variant="primary"
-            phx-click="send"
-            phx-disable-with={gettext("Sending…")}
-          >
-            {ngettext("Send it to Bring!", "Send them to Bring!", @to_send)}
-          </.button>
-        </div>
         <div class="flex justify-center gap-2">
           <.button phx-click="step" phx-value-step="plan" data-transition="step-previous">
             {gettext("Back to dinners")}
@@ -280,7 +263,7 @@ defmodule DinnerPlansWeb.WeekLive do
       </div>
 
       <div
-        :if={@step == :shop && (!@sent_week || @reviewing)}
+        :if={@step == :shop && (!@sent_week || @to_send > 0 || @reviewing)}
         id="shop-step"
         class="step-panel space-y-5 pb-24"
       >
