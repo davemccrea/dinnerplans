@@ -21,9 +21,6 @@ defmodule DinnerPlansWeb.StaplesLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:staples}>
       <section class="space-y-4">
-        <.link navigate={~p"/"} class="btn btn-ghost btn-sm -ml-3">
-          <.icon name="hero-chevron-left-mini" class="size-4" /> {gettext("Week")}
-        </.link>
         <h1 class="text-2xl font-semibold tracking-tight">{gettext("Staples")}</h1>
         <p class="text-sm text-base-content/60">
           {gettext(
