@@ -65,13 +65,13 @@ defmodule EasymealsWeb.WeekLiveTest do
     assert has_element?(view, "#meal-picker h2", "Lunch")
     view |> element("#choices button", soup.title) |> render_click()
 
-    assert has_element?(view, "#day-2026-12-02", "Lunch: Soup")
+    assert has_element?(view, "#pick-2026-12-02-lunch", "Soup")
     assert has_element?(view, "#day-2026-12-02", tacos.title)
     # Lunches don't count towards planning the week's dinners.
     assert has_element?(view, "#plan-tab", "1/7")
 
     view |> element("#clear-2026-12-02-lunch") |> render_click()
-    refute has_element?(view, "#day-2026-12-02", "Lunch: Soup")
+    refute has_element?(view, "#pick-2026-12-02-lunch", "Soup")
     assert has_element?(view, "#day-2026-12-02", tacos.title)
   end
 
