@@ -17,6 +17,7 @@ defmodule DinnerPlans.Kitchen.Meal do
 
     read :search do
       argument :query, :string, default: ""
+      pagination offset?: true, countable: true, required?: false, default_limit: 20
 
       # Every typed word must be in the title or one of the ingredients.
       prepare fn query, _context ->

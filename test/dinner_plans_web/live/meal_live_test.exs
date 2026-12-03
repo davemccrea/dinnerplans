@@ -145,4 +145,26 @@ defmodule DinnerPlansWeb.MealLiveTest do
     {:ok, _view, html} = live(conn, ~p"/meals/#{meal}")
     assert html =~ "Freezes well"
   end
+
+  test "searches meals and pages through them", %{account: account, conn: conn} do
+    for n <- 1..25,
+        do:
+          Kitchen.create_meal!(%{title: "Stew #{String.pad_leading("#{n}", 2, "0")}"},
+            scope: account
+          )
+
+    {:ok, view, _html} = live(conn, ~p"/meals")
+    assert has_element?(view, "#meal-pages", "Page 1 of 2")
+
+    view |> element("#meal-pages a[aria-label='Next page']") |> render_click()
+    assert_patch(view, ~p"/meals?page=2")
+    assert has_element?(view, "#meals", "Stew 25")
+    refute has_element?(view, "#meals", "Stew 01")
+
+    view |> form("#meal-search", q: "gochu") |> render_change()
+    assert_patch(view, ~p"/meals?q=gochu")
+    assert has_element?(view, "#meals", "Old")
+    refute has_element?(view, "#meals", "Stew")
+    refute has_element?(view, "#meal-pages")
+  end
 end
