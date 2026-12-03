@@ -23,6 +23,11 @@ defmodule Easymeals.Kitchen do
 
     resource Easymeals.Kitchen.MealIngredient
 
+    resource Easymeals.Kitchen.PlannedDay do
+      define :list_week, action: :week, args: [:monday]
+      define :plan_day, action: :plan, args: [:date, :meal_id]
+    end
+
     resource Easymeals.Kitchen.MealFile do
       define :add_meal_file, action: :create
       define :get_meal_file, action: :read, get_by: [:id]

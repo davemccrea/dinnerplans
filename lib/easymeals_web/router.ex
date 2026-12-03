@@ -17,7 +17,7 @@ defmodule EasymealsWeb.Router do
   scope "/", EasymealsWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", WeekLive
     live "/settings", SettingsLive
     live "/meals", MealLive.Index
     live "/meals/new", MealLive.Form

@@ -61,7 +61,11 @@ defmodule EasymealsWeb.Layouts do
   end
 
   defp nav_items do
-    [{gettext("Meals"), ~p"/meals"}, {gettext("Settings"), ~p"/settings"}]
+    [
+      {gettext("Week"), ~p"/"},
+      {gettext("Meals"), ~p"/meals"},
+      {gettext("Settings"), ~p"/settings"}
+    ]
   end
 
   @doc """

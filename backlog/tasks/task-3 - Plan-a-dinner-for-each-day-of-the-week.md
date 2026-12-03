@@ -1,9 +1,10 @@
 ---
 id: TASK-3
 title: Plan a dinner for each day of the week
-status: ready-for-agent
+status: done
 assignee: []
 created_date: '2026-12-03 07:53'
+updated_date: '2026-12-03 08:12'
 labels:
   - spec
   - family
@@ -31,6 +32,12 @@ The family picks one dinner for each day of a Monday to Sunday week and can page
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each day of a Monday-Sunday week can be given a meal from a searchable list
-- [ ] #2 Previous and next weeks can be opened and keep their plans
+- [x] #1 Each day of a Monday-Sunday week can be given a meal from a searchable list
+- [x] #2 Previous and next weeks can be opened and keep their plans
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+`PlannedDay` holds one row per date, unique on date, with `meal_id` nilified when the meal is deleted. The week page is now `/` (`WeekLive`, `?week=<any date in the week>`); the generated PageController is gone. Tapping a day opens a bottom sheet with a search box over all meals, filtered in memory, and a Clear button. "Today" uses UTC, which is fine for a family in one timezone.
+<!-- SECTION:NOTES:END -->
