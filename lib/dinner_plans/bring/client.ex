@@ -67,7 +67,8 @@ defmodule DinnerPlans.Bring.Client do
   @doc "The keys or custom names of the items still to buy on a list."
   def list_items(session, list_uuid) do
     with {:ok, body} <- get(session, "/v2/bringlists/#{list_uuid}") do
-      {:ok, Enum.map(body["items"]["purchase"], & &1["itemId"])}
+      # Bring! leaves out "purchase" when nothing is left to buy.
+      {:ok, Enum.map(body["items"]["purchase"] || [], & &1["itemId"])}
     end
   end
 

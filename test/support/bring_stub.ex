@@ -41,10 +41,9 @@ defmodule DinnerPlans.BringStub do
         {"GET", "/rest/v2/bringlists/" <> uuid} ->
           items = Enum.map(Map.get(listed, uuid, []), &%{"itemId" => &1, "specification" => ""})
 
-          Req.Test.json(conn, %{
-            "uuid" => uuid,
-            "items" => %{"purchase" => items, "recently" => []}
-          })
+          # Like Bring!, leave out "purchase" when nothing is left to buy.
+          purchase = if items == [], do: %{}, else: %{"purchase" => items}
+          Req.Test.json(conn, %{"uuid" => uuid, "items" => Map.put(purchase, "recently", [])})
 
         {"PUT", "/rest/v2/bringlists/" <> rest} ->
           {:ok, body, conn} = read_body(conn)
