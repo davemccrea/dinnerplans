@@ -16,7 +16,7 @@ defmodule DinnerPlansWeb.SessionControllerTest do
   test "pages need an account", %{conn: conn} do
     assert redirected_to(get(conn, ~p"/meals")) == ~p"/sign-in"
     assert redirected_to(get(conn, ~p"/files/#{Ecto.UUID.generate()}")) == ~p"/sign-in"
-    assert html_response(get(conn, ~p"/sign-in"), 200) =~ "Bring! email"
+    assert html_response(get(conn, ~p"/sign-in"), 200) =~ "Bring! account"
   end
 
   test "an invited Bring! account signs in and gets its lists", %{conn: conn} do
