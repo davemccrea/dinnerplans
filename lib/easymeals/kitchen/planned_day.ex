@@ -31,12 +31,14 @@ defmodule Easymeals.Kitchen.PlannedDay do
 
     action :shopping_list, {:array, :map} do
       description """
-      The week's ingredients merged by ingredient and grouped by the Bring! list (shop)
-      they go to: `[%{store: %BringList{} | nil, items: [%{ingredient: _, amount: _}]}]`.
+      The week's ingredients merged by ingredient, plus the staples if asked, grouped by
+      the Bring! list (shop) they go to:
+      `[%{store: %BringList{} | nil, items: [%{ingredient: _, amount: _, staple?: _}]}]`.
       """
 
       argument :monday, :date, allow_nil?: false
       argument :skip_dates, {:array, :date}, default: []
+      argument :include_staples, :boolean, default: false
       run Easymeals.Kitchen.ShoppingList
     end
 
@@ -45,6 +47,7 @@ defmodule Easymeals.Kitchen.PlannedDay do
       argument :monday, :date, allow_nil?: false
       argument :skip_dates, {:array, :date}, default: []
       argument :skip_ingredients, {:array, :uuid}, default: []
+      argument :include_staples, :boolean, default: false
       run Easymeals.Kitchen.SendToBring
     end
   end

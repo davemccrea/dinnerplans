@@ -16,23 +16,16 @@ defmodule EasymealsWeb.StaplesLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:staples}>
+    <Layouts.app flash={@flash} active={:week}>
       <section class="space-y-4">
-        <div class="flex items-center justify-between gap-4">
-          <h1 class="text-2xl font-semibold tracking-tight">{gettext("Staples")}</h1>
-          <.button
-            :if={@staples != []}
-            id="send-staples"
-            variant="primary"
-            class="shrink-0"
-            phx-click="send"
-            phx-disable-with={gettext("Adding…")}
-          >
-            {gettext("Add staples to Bring!")}
-          </.button>
-        </div>
+        <.link navigate={~p"/"} class="btn btn-ghost btn-sm -ml-3">
+          <.icon name="hero-chevron-left-mini" class="size-4" /> {gettext("Week")}
+        </.link>
+        <h1 class="text-2xl font-semibold tracking-tight">{gettext("Staples")}</h1>
         <p class="text-sm text-base-content/60">
-          {gettext("What you buy most weeks, whatever's for dinner.")}
+          {gettext(
+            "What you buy most weeks, whatever's for dinner. They go out with the week's shopping list."
+          )}
         </p>
 
         <.form for={%{}} id="add-staple" phx-submit="add" class="flex items-center gap-2">
@@ -114,23 +107,6 @@ defmodule EasymealsWeb.StaplesLive do
   def handle_event("set_store", %{"ingredient" => id, "store" => uuid}, socket) do
     id |> Kitchen.get_ingredient!() |> Kitchen.set_ingredient_store!(if(uuid != "", do: uuid))
     {:noreply, load_staples(socket)}
-  end
-
-  def handle_event("send", _params, socket) do
-    socket =
-      case Kitchen.send_staples() do
-        :ok ->
-          put_flash(socket, :info, gettext("Staples added to Bring!"))
-
-        {:error, error} ->
-          put_flash(
-            socket,
-            :error,
-            gettext("Couldn't add staples: %{error}", error: error_message(error))
-          )
-      end
-
-    {:noreply, socket}
   end
 
   defp load_staples(socket) do

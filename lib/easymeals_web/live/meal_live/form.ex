@@ -27,12 +27,13 @@ defmodule EasymealsWeb.MealLive.Form do
     |> assign_form(Kitchen.form_to_update_meal(meal, as: "meal"))
   end
 
-  defp load(socket, _params) do
+  # A title can come from the week's meal search: "Add “Lasagne” as a new meal".
+  defp load(socket, params) do
     socket
     |> assign(:page_title, gettext("New meal"))
     |> assign(:meal, nil)
     |> assign(:files, [])
-    |> assign_form(Kitchen.form_to_create_meal(as: "meal"))
+    |> assign_form(Kitchen.form_to_create_meal(as: "meal", params: Map.take(params, ["title"])))
   end
 
   @impl true

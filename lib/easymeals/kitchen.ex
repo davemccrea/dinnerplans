@@ -20,7 +20,6 @@ defmodule Easymeals.Kitchen do
       define :list_staples, action: :staples
       define :set_staple, action: :set_staple, args: [:staple]
       define :add_staple, action: :add_staple, args: [:name]
-      define :send_staples, action: :send_staples
     end
 
     resource Easymeals.Kitchen.Meal do
@@ -37,11 +36,24 @@ defmodule Easymeals.Kitchen do
     resource Easymeals.Kitchen.PlannedDay do
       define :list_week, action: :week, args: [:monday]
       define :plan_day, action: :plan, args: [:date, :meal_id]
-      define :shopping_list, action: :shopping_list, args: [:monday, {:optional, :skip_dates}]
+
+      define :shopping_list,
+        action: :shopping_list,
+        args: [:monday, {:optional, :skip_dates}, {:optional, :include_staples}]
 
       define :send_to_bring,
         action: :send_to_bring,
-        args: [:monday, {:optional, :skip_dates}, {:optional, :skip_ingredients}]
+        args: [
+          :monday,
+          {:optional, :skip_dates},
+          {:optional, :skip_ingredients},
+          {:optional, :include_staples}
+        ]
+    end
+
+    resource Easymeals.Kitchen.SentWeek do
+      define :record_sent_week, action: :record, args: [:monday, :item_count]
+      define :get_sent_week, action: :read, get_by: [:monday], not_found_error?: false
     end
 
     resource Easymeals.Kitchen.MealFile do

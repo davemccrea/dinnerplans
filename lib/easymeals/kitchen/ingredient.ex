@@ -70,11 +70,6 @@ defmodule Easymeals.Kitchen.Ingredient do
         Easymeals.Kitchen.set_staple(ingredient, true)
       end
     end
-
-    action :send_staples do
-      description "Puts every staple on its store's Bring! list."
-      run Easymeals.Kitchen.SendStaples
-    end
   end
 
   attributes do

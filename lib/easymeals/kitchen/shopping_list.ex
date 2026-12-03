@@ -1,8 +1,8 @@
 defmodule Easymeals.Kitchen.ShoppingList do
   @moduledoc """
-  The week's ingredients merged by ingredient and grouped by the Bring! list (shop)
-  they go to. An ingredient without a store goes to the default list; a nil store
-  means no lists are synced.
+  The week's ingredients merged by ingredient and, if asked, the staples not
+  already among them, grouped by the Bring! list (shop) they go to. An ingredient
+  without a store goes to the default list; a nil store means no lists are synced.
   """
   use Ash.Resource.Actions.Implementation
 
@@ -10,21 +10,49 @@ defmodule Easymeals.Kitchen.ShoppingList do
 
   @impl true
   def run(input, _opts, _context) do
+    %{monday: monday, skip_dates: skip_dates, include_staples: include_staples} =
+      input.arguments
+
     default = Kitchen.default_bring_list!()
 
-    input.arguments.monday
-    |> Kitchen.list_week!(load: [meal: [meal_ingredients: [ingredient: [:name, :store_list]]]])
-    |> Enum.filter(&(&1.meal && &1.date not in input.arguments.skip_dates))
-    |> Enum.flat_map(& &1.meal.meal_ingredients)
-    |> Enum.group_by(& &1.ingredient.id)
-    |> Enum.map(fn {_id, [first | _] = rows} ->
-      amounts = rows |> Enum.map(& &1.amount) |> Enum.reject(&is_nil/1)
-      %{ingredient: first.ingredient, amount: if(amounts != [], do: Enum.join(amounts, " + "))}
-    end)
+    dinners =
+      monday
+      |> Kitchen.list_week!(load: [meal: [meal_ingredients: [ingredient: [:name, :store_list]]]])
+      |> Enum.filter(&(&1.meal && &1.date not in skip_dates))
+      |> Enum.flat_map(& &1.meal.meal_ingredients)
+      |> Enum.group_by(& &1.ingredient.id)
+      |> Enum.map(fn {_id, [first | _] = rows} ->
+        amounts = rows |> Enum.map(& &1.amount) |> Enum.reject(&is_nil/1)
+
+        %{
+          ingredient: first.ingredient,
+          amount: if(amounts != [], do: Enum.join(amounts, " + ")),
+          staple?: false
+        }
+      end)
+
+    in_dinners = MapSet.new(dinners, & &1.ingredient.id)
+
+    staples =
+      if include_staples do
+        for staple <- Kitchen.list_staples!(load: [:name, :store_list]),
+            staple.id not in in_dinners,
+            do: %{ingredient: staple, amount: nil, staple?: true}
+      else
+        []
+      end
+
+    (dinners ++ staples)
     |> Enum.sort_by(&String.downcase(&1.ingredient.name))
-    |> Enum.group_by(&(&1.ingredient.store_list || default))
-    |> Enum.map(fn {store, items} -> %{store: store, items: items} end)
+    # By uuid: the same list loaded through different ingredients needn't compare equal.
+    |> Enum.group_by(&store_uuid(&1.ingredient.store_list || default))
+    |> Enum.map(fn {_uuid, [first | _] = items} ->
+      %{store: first.ingredient.store_list || default, items: items}
+    end)
     |> Enum.sort_by(&((&1.store && &1.store.name) || ""))
     |> then(&{:ok, &1})
   end
+
+  defp store_uuid(nil), do: nil
+  defp store_uuid(store), do: store.uuid
 end
