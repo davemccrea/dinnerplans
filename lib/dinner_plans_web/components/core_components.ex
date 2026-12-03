@@ -527,18 +527,19 @@ defmodule DinnerPlansWeb.CoreComponents do
   end
 
   @doc """
-  When a meal was last cooked and how often, e.g. "3 weeks ago · 12×".
+  When a meal was last cooked and how often, e.g. "3 weeks ago · 12×"; nothing if it never was.
   Needs the meal's `last_cooked_on` and `times_cooked` loaded.
   """
   attr :meal, :map, required: true
 
   def cooked(assigns) do
     ~H"""
-    <span class="text-xs font-normal text-base-content/50">{cooked_text(@meal)}</span>
+    <span :if={@meal.last_cooked_on} class="text-xs font-normal text-base-content/50">
+      {cooked_text(@meal)}
+    </span>
     """
   end
 
-  def cooked_text(%{last_cooked_on: nil}), do: gettext("Never cooked")
   def cooked_text(%{last_cooked_on: date, times_cooked: n}), do: "#{ago(date)} · #{n}×"
 
   defp ago(date) do
