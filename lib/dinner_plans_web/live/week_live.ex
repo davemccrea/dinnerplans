@@ -244,8 +244,8 @@ defmodule DinnerPlansWeb.WeekLive do
           }
           class="avatar avatar-placeholder"
         >
-          <div class="w-20 rounded-full bg-success text-success-content">
-            <.icon name="hero-check" class="size-10" />
+          <div class="w-14 rounded-full bg-success text-success-content">
+            <.icon name="hero-check-solid" class="size-7" />
           </div>
         </div>
         <h2 class="text-2xl font-semibold tracking-tight">
