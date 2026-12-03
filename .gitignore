@@ -35,3 +35,6 @@ easymeals-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# Local secrets (BRING_EMAIL, BRING_PASSWORD), loaded by just
+.env

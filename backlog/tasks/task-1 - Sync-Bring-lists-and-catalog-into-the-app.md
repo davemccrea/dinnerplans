@@ -1,13 +1,23 @@
 ---
 id: TASK-1
 title: Sync Bring! lists and catalog into the app
-status: ready-for-agent
+status: ready-for-human
 assignee: []
 created_date: '2026-12-03 07:53'
+updated_date: '2026-12-03 08:07'
 labels:
   - spec
   - family
 dependencies: []
+modified_files:
+  - lib/easymeals/bring/client.ex
+  - lib/easymeals/kitchen.ex
+  - lib/easymeals/kitchen/bring_list.ex
+  - lib/easymeals/kitchen/ingredient.ex
+  - lib/easymeals/kitchen/sync_bring.ex
+  - lib/easymeals_web/live/settings_live.ex
+  - lib/easymeals_web/components/layouts.ex
+  - lib/easymeals/application.ex
 priority: high
 type: feature
 ordinal: 1000
@@ -42,8 +52,31 @@ The app knows the family's Bring! lists and Bring!'s item catalog, and Settings 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Settings lists every Bring! list and saves the chosen default
-- [ ] #2 Sync runs at start, daily via Oban and on Sync now
-- [ ] #3 Ingredients exist for the en-GB Bring! catalog, keyed by Bring! key
-- [ ] #4 A list deleted in Bring! disappears and its ingredients fall back to the default
+- [x] #1 Settings lists every Bring! list and saves the chosen default
+- [x] #2 Sync runs at start, daily via Oban and on Sync now
+- [x] #3 Ingredients exist for the en-GB Bring! catalog, keyed by Bring! key
+- [x] #4 A list deleted in Bring! disappears and its ingredients fall back to the default
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Verified: the en-GB catalog at web.getbring.com/locale/catalog.en-GB.json keys items by German itemId (e.g. `Ananas` → Pineapple).
+
+Not verified: the authenticated endpoints (POST /rest/v2/bringauth, GET /rest/bringusers/{uuid}/lists, PUT /rest/v2/bringlists/{uuid}/items). There were no credentials, so they follow the open-source bring-api libraries and are tested against a Req.Test stub.
+
+Shape: domain `Easymeals.Kitchen` with `BringList` (Bring! uuid as the primary key, a `default` flag) and `Ingredient` (`key`, `names` map per locale, `custom_name`, `store_list_id` where nil means the default list; the FK nilifies when a list is deleted). The `:sync` generic action runs from a Task at app start, an AshOban schedule at 04:00 daily and the Settings page's Sync now. When no list is the default, sync makes the first list the default.
+<!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-03 08:07
+
+---
+
+Left for David: put BRING_EMAIL and BRING_PASSWORD in `.env`, run `just dev`, open /settings and press Sync now. Check the lists appear and pick Lidl as the default. If Bring! rejects the login or list calls, the client is in lib/easymeals/bring/client.ex.
+
+---
+<!-- COMMENTS:END -->

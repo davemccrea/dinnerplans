@@ -35,41 +35,33 @@ defmodule EasymealsWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
-      </div>
+    <header class="sticky top-0 z-10 border-b border-base-300 bg-base-100/90 backdrop-blur">
+      <nav class="mx-auto flex max-w-2xl items-center gap-1 px-4 py-3">
+        <.link navigate={~p"/"} class="mr-auto text-lg font-semibold tracking-tight">
+          Easymeals
+        </.link>
+        <.link
+          :for={{label, path} <- nav_items()}
+          navigate={path}
+          class="rounded-full px-3 py-1.5 text-sm font-medium text-base-content/70 transition hover:bg-base-200 hover:text-base-content"
+        >
+          {label}
+        </.link>
+      </nav>
     </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
+    <main class="px-4 py-6">
+      <div class="mx-auto max-w-2xl space-y-6">
         {render_slot(@inner_block)}
       </div>
     </main>
 
     <.flash_group flash={@flash} />
     """
+  end
+
+  defp nav_items do
+    [{gettext("Settings"), ~p"/settings"}]
   end
 
   @doc """

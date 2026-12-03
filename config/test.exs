@@ -1,8 +1,11 @@
 import Config
 
+config :easymeals, Oban, testing: :manual
+
 config :ash,
   policies: [show_policy_breakdowns?: true],
-  keyset_signing_secret: "HB7W9zVeDFYtTGK0er7QJcMadt+M5T/UmE1FJodDPrA"
+  keyset_signing_secret: "HB7W9zVeDFYtTGK0er7QJcMadt+M5T/UmE1FJodDPrA",
+  disable_async?: true
 
 # Configure your database
 #
@@ -43,3 +46,6 @@ config :phoenix_live_view,
 # Sort query params output of verified routes for robust url comparisons
 config :phoenix,
   sort_verified_routes_query_params: true
+
+config :easymeals, sync_bring_on_start: false
+config :easymeals, bring_req_options: [plug: {Req.Test, Easymeals.Bring.Client}]

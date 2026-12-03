@@ -1,0 +1,80 @@
+## This file is a PO Template file.
+##
+## "msgid"s here are often extracted from source code.
+## Add new messages manually only if they're dynamic
+## messages that can't be statically extracted.
+##
+## Run "mix gettext.extract" to bring this file up to
+## date. Leave "msgstr"s empty as changing them here has no
+## effect: edit them in PO (.po) files instead.
+#
+msgid ""
+msgstr ""
+
+#: lib/easymeals_web/components/core_components.ex:375
+#, elixir-autogen, elixir-format
+msgid "Actions"
+msgstr ""
+
+#: lib/easymeals_web/components/layouts.ex:94
+#: lib/easymeals_web/components/layouts.ex:109
+#, elixir-autogen, elixir-format
+msgid "Attempting to reconnect"
+msgstr ""
+
+#: lib/easymeals_web/live/settings_live.ex:41
+#, elixir-autogen, elixir-format
+msgid "Default"
+msgstr ""
+
+#: lib/easymeals_web/live/settings_live.ex:20
+#, elixir-autogen, elixir-format
+msgid "Each Bring! list is a shop. New ingredients go to the default list."
+msgstr ""
+
+#: lib/easymeals_web/live/settings_live.ex:52
+#, elixir-autogen, elixir-format
+msgid "No Bring! lists yet. Press Sync now."
+msgstr ""
+
+#: lib/easymeals_web/components/layouts.ex:64
+#: lib/easymeals_web/live/settings_live.ex:8
+#: lib/easymeals_web/live/settings_live.ex:18
+#, elixir-autogen, elixir-format
+msgid "Settings"
+msgstr ""
+
+#: lib/easymeals_web/components/layouts.ex:101
+#, elixir-autogen, elixir-format
+msgid "Something went wrong!"
+msgstr ""
+
+#: lib/easymeals_web/live/settings_live.ex:68
+#, elixir-autogen, elixir-format
+msgid "Sync failed: %{error}"
+msgstr ""
+
+#: lib/easymeals_web/live/settings_live.ex:29
+#, elixir-autogen, elixir-format
+msgid "Sync now"
+msgstr ""
+
+#: lib/easymeals_web/live/settings_live.ex:65
+#, elixir-autogen, elixir-format
+msgid "Synced with Bring!"
+msgstr ""
+
+#: lib/easymeals_web/live/settings_live.ex:26
+#, elixir-autogen, elixir-format
+msgid "Syncing…"
+msgstr ""
+
+#: lib/easymeals_web/components/layouts.ex:86
+#, elixir-autogen, elixir-format
+msgid "We can't find the internet"
+msgstr ""
+
+#: lib/easymeals_web/components/core_components.ex:81
+#, elixir-autogen, elixir-format
+msgid "close"
+msgstr ""
