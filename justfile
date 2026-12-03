@@ -24,6 +24,11 @@ test *args:
 format:
     mix format
 
+# Open the Backlog.md issue board in the browser (npm i -g backlog.md)
+[group('development')]
+open-issues:
+    backlog browser
+
 # Drop and set up the local dev and test databases
 [group('development')]
 reset-db:

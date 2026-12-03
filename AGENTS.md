@@ -372,3 +372,10 @@ Where the server handled it via:
       document = LazyHTML.from_fragment(html)
       matches = LazyHTML.filter(document, "your-complex-selector")
       IO.inspect(matches, label: "Matches")
+
+## Agent skills
+
+- Issue tracker: Backlog.md tasks under `backlog/`, managed with the Backlog MCP server's `task_*`, `document_*` and `milestone_*` tools, and with the `backlog` CLI for what the server doesn't expose (`board`, `overview`, `decision`, `draft`, `config`, `doctor`, `demote`). Both write identical files; prefer the MCP because task descriptions are long markdown that a shell mangles. See `docs/agents/issue-tracker.md`. Ungrilled tasks stay `needs-triage`; never implement one until you've grilled the user on it (`grilling` skill).
+- Grilling: whenever you grill the user (`grilling` skill), ask each question through the `AskUserQuestion` tool's interactive prompts, not as plain text.
+- Triage: status strings and the `wontfix` label. See `docs/agents/triage-labels.md`.
+- When a commit finishes or changes a Backlog task, update the task's status (and `quick` label) in the same commit.
