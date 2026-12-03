@@ -3,6 +3,10 @@ defmodule DinnerPlans.Kitchen.SendToBring do
   Puts each item of the week's shopping list on its store's Bring! list and
   remembers that the week was sent. Stops at the first list that fails.
 
+  Once a week is sent, only items new or changed since are sent again, so nothing
+  already ticked off in Bring! comes back. A dinner taken out of the plan is not
+  taken off Bring!.
+
   A staple that isn't in any dinner and is already on its Bring! list is left
   alone, so its amount (typed in Bring!) isn't wiped.
   """
@@ -11,6 +15,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
   alias DinnerPlans.Accounts
   alias DinnerPlans.Bring.Client
   alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.SentWeek
 
   @impl true
   def run(input, _opts, context) do
@@ -23,18 +28,31 @@ defmodule DinnerPlans.Kitchen.SendToBring do
 
     opts = Ash.Context.to_opts(context)
 
+    sent_week = Kitchen.get_sent_week!(monday, opts)
+    # The whole list, whatever was chosen this time, is what later sends compare with.
+    whole = Kitchen.shopping_list!(monday, [], true, opts)
+    changed = SentWeek.changed(sent_week, whole)
+
     groups =
       monday
       |> Kitchen.shopping_list!(skip_planned, include_staples, opts)
       |> Enum.map(fn group ->
-        %{group | items: Enum.reject(group.items, &(&1.ingredient.id in skip))}
+        %{
+          group
+          | items:
+              Enum.filter(
+                group.items,
+                &(&1.ingredient.id in changed and &1.ingredient.id not in skip)
+              )
+        }
       end)
 
     with {:ok, session} <- Accounts.bring_session(context.tenant),
          {:ok, groups} <- drop_listed_staples(session, groups),
          :ok <- save_groups(session, groups) do
       count = groups |> Enum.map(&length(&1.items)) |> Enum.sum()
-      Kitchen.record_sent_week!(monday, count, opts)
+      sent_before = (sent_week && sent_week.item_count) || 0
+      Kitchen.record_sent_week!(monday, sent_before + count, SentWeek.snapshot(whole), opts)
       :ok
     end
   end

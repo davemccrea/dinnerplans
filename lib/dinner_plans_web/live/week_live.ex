@@ -7,6 +7,7 @@ defmodule DinnerPlansWeb.WeekLive do
   use DinnerPlansWeb, :live_view
 
   alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.SentWeek
 
   @impl true
   def mount(_params, _session, socket) do
@@ -70,8 +71,15 @@ defmodule DinnerPlansWeb.WeekLive do
       :shopping,
       Kitchen.shopping_list!(monday, skip_planned, include_staples, scope: scope)
     )
-    |> assign(:sent_week, Kitchen.get_sent_week!(monday, scope: scope))
+    |> assign_sent_week(Kitchen.get_sent_week!(monday, scope: scope))
     |> assign(:tonight, tonights_dinner(days, scope))
+  end
+
+  # What's new or changed on the whole list since the week was sent; everything if it wasn't.
+  defp assign_sent_week(socket, sent_week) do
+    %{monday: monday, current_scope: scope} = socket.assigns
+    whole = Kitchen.shopping_list!(monday, [], true, scope: scope)
+    assign(socket, sent_week: sent_week, changed: SentWeek.changed(sent_week, whole))
   end
 
   defp tonights_dinner(days, scope) do
@@ -87,7 +95,7 @@ defmodule DinnerPlansWeb.WeekLive do
     assigns =
       assign(assigns,
         planned: Enum.count(assigns.days, & &1.dinner),
-        to_send: to_send(assigns.shopping, assigns.skip_ingredients),
+        to_send: to_send(assigns.shopping, assigns.skip_ingredients, assigns.changed),
         picked: assigns.picking && planned_meal(assigns.days, assigns.picking)
       )
 
@@ -162,8 +170,12 @@ defmodule DinnerPlansWeb.WeekLive do
           class={["tab gap-1", @step == :shop && "tab-active"]}
         >
           {gettext("Shop")}
-          <.icon :if={@sent_week} name="hero-check-circle-mini" class="size-4 text-success" />
-          <span :if={!@sent_week} class="text-xs opacity-60">{@to_send}</span>
+          <.icon
+            :if={@sent_week && @to_send == 0}
+            name="hero-check-circle-mini"
+            class="size-4 text-success"
+          />
+          <span :if={@to_send > 0} class="text-xs opacity-60">{@to_send}</span>
         </button>
       </div>
 
@@ -240,6 +252,23 @@ defmodule DinnerPlansWeb.WeekLive do
           {ngettext("1 item sent to Bring!", "%{count} items sent to Bring!", @sent_week.item_count)}
         </h2>
         <p class="text-base-content/60"><.sent_at id="sent-at" at={@sent_week.sent_at} /></p>
+        <div :if={@to_send > 0} id="changed-since" class="space-y-3 pt-2">
+          <p class="font-medium">
+            {ngettext(
+              "1 new or changed item since then",
+              "%{count} new or changed items since then",
+              @to_send
+            )}
+          </p>
+          <.button
+            id="send-to-bring"
+            variant="primary"
+            phx-click="send"
+            phx-disable-with={gettext("Sending…")}
+          >
+            {ngettext("Send it to Bring!", "Send them to Bring!", @to_send)}
+          </.button>
+        </div>
         <div class="flex justify-center gap-2">
           <.button phx-click="step" phx-value-step="plan" data-transition="step-previous">
             {gettext("Back to the plan")}
@@ -289,7 +318,7 @@ defmodule DinnerPlansWeb.WeekLive do
           <span>
             {ngettext("Sent 1 item", "Sent %{count} items", @sent_week.item_count)}
             <.sent_at id="sent-at-note" at={@sent_week.sent_at} />. {gettext(
-              "Sending again adds any changes."
+              "Only new or changed items go out again."
             )}
           </span>
         </div>
@@ -348,6 +377,12 @@ defmodule DinnerPlansWeb.WeekLive do
                 <span :if={item.staple?} class="badge badge-ghost badge-xs shrink-0">
                   {gettext("staple")}
                 </span>
+                <span
+                  :if={@sent_week && item.ingredient.id in @changed}
+                  class="badge badge-primary badge-soft badge-xs shrink-0"
+                >
+                  {gettext("new")}
+                </span>
               </label>
               <div class="dropdown dropdown-end">
                 <div
@@ -389,7 +424,7 @@ defmodule DinnerPlansWeb.WeekLive do
             phx-disable-with={gettext("Sending…")}
           >
             {if @sent_week,
-              do: ngettext("Send 1 item again", "Send %{count} items again", @to_send),
+              do: ngettext("Send 1 new item", "Send %{count} new items", @to_send),
               else: ngettext("Send 1 item to Bring!", "Send %{count} items to Bring!", @to_send)}
           </.button>
         </.sticky_bar>
@@ -714,9 +749,11 @@ defmodule DinnerPlansWeb.WeekLive do
   defp dinner_title(:eating_out), do: gettext("Eating out")
   defp dinner_title(meal), do: meal.title
 
-  defp to_send(groups, skip),
-    do:
-      Enum.sum_by(groups, fn group -> Enum.count(group.items, &(&1.ingredient.id not in skip)) end)
+  defp to_send(groups, skip, changed) do
+    Enum.sum_by(groups, fn group ->
+      Enum.count(group.items, &(&1.ingredient.id in changed and &1.ingredient.id not in skip))
+    end)
+  end
 
   # The next opening starts from every meal. Closing has moved focus back to the day by
   # the time this lands, so LiveView updates the search field, which it won't while focused.

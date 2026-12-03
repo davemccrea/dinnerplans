@@ -81,12 +81,56 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     refute has_element?(view, "#send-failed")
     assert has_element?(view, "#sent", "2 items sent")
 
-    # Still sent after a reload; sending again needs a look at the list first.
+    # Still sent after a reload, with nothing new to send.
     view = open_shop(conn)
     assert has_element?(view, "#sent", "2 items sent")
     refute has_element?(view, "#send-to-bring")
     view |> element("#review-list") |> render_click()
-    assert has_element?(view, "#send-to-bring", "Send 2 items again")
+    refute has_element?(view, "#send-to-bring")
+  end
+
+  test "after a send, only new or changed items go out again", %{account: account, conn: conn} do
+    view = open_shop(conn)
+    view |> element("#send-to-bring") |> render_click()
+    assert_received {:bring_saved, "lidl", _}
+
+    stew =
+      Kitchen.create_meal!(
+        %{
+          title: "Stew",
+          meal_ingredients: [
+            %{ingredient_name: "Onions", amount: "3"},
+            %{ingredient_name: "Leeks"}
+          ]
+        },
+        scope: account
+      )
+
+    Kitchen.plan_day!(~D[2026-12-02], stew.id, scope: account)
+
+    view = open_shop(conn)
+    assert has_element?(view, "#changed-since", "2 new or changed items")
+    view |> element("#send-to-bring") |> render_click()
+
+    # Onions' amount changed and Leeks are new; Gochujang isn't sent again.
+    assert_received {:bring_saved, "lidl", %{"changes" => changes}}
+
+    assert Enum.map(changes, &{&1["itemId"], &1["spec"]}) == [
+             {"Leeks", ""},
+             {"Zwiebeln", "1 + 2 + 3"}
+           ]
+
+    refute has_element?(view, "#changed-since")
+    assert has_element?(view, "#sent", "4 items sent")
+  end
+
+  test "items left off a send don't come back as new", %{conn: conn, gochujang: gochujang} do
+    view = open_shop(conn)
+    view |> element("#shop-item-#{gochujang.id}") |> render_click()
+    view |> element("#send-to-bring") |> render_click()
+
+    view = open_shop(conn)
+    refute has_element?(view, "#changed-since")
   end
 
   test "unticked days and ingredients stay off the Bring! list", %{

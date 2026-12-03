@@ -1,5 +1,9 @@
 defmodule DinnerPlans.Kitchen.SentWeek do
-  @moduledoc "When a week's shopping list was last sent to Bring!, and how many items went."
+  @moduledoc """
+  When a week's shopping list was last sent to Bring!, how many items went, and a
+  snapshot of the whole list then (every dinner and staple, ingredient id => amount),
+  so a later send only puts out what is new or changed.
+  """
   use Ash.Resource,
     otp_app: :dinner_plans,
     domain: DinnerPlans.Kitchen,
@@ -14,10 +18,10 @@ defmodule DinnerPlans.Kitchen.SentWeek do
     defaults [:read]
 
     create :record do
-      accept [:monday, :item_count]
+      accept [:monday, :item_count, :items]
       upsert? true
       upsert_identity :unique_monday
-      upsert_fields [:item_count, :sent_at]
+      upsert_fields [:item_count, :items, :sent_at]
       change set_attribute(:sent_at, &DateTime.utc_now/0)
     end
   end
@@ -32,10 +36,32 @@ defmodule DinnerPlans.Kitchen.SentWeek do
     attribute :account_id, :uuid, allow_nil?: false
     attribute :monday, :date, allow_nil?: false, public?: true
     attribute :item_count, :integer, allow_nil?: false, public?: true
+    # Empty for weeks sent before snapshots, so all of their list counts as changed.
+    attribute :items, :map, allow_nil?: false, default: %{}, public?: true
     attribute :sent_at, :utc_datetime_usec, allow_nil?: false, public?: true
   end
 
   identities do
     identity :unique_monday, [:monday]
+  end
+
+  @doc "The shopping list's items as a snapshot: ingredient id => amount (\"\" for none)."
+  def snapshot(groups),
+    do:
+      for(
+        group <- groups,
+        item <- group.items,
+        into: %{},
+        do: {item.ingredient.id, item.amount || ""}
+      )
+
+  @doc "Ids of the items in `groups` not sent yet, or sent with another amount."
+  def changed(nil, groups), do: groups |> snapshot() |> Map.keys() |> MapSet.new()
+
+  def changed(sent_week, groups) do
+    for {id, amount} <- snapshot(groups),
+        sent_week.items[id] != amount,
+        into: MapSet.new(),
+        do: id
   end
 end

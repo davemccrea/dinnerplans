@@ -52,7 +52,7 @@ defmodule DinnerPlans.Kitchen do
     end
 
     resource DinnerPlans.Kitchen.SentWeek do
-      define :record_sent_week, action: :record, args: [:monday, :item_count]
+      define :record_sent_week, action: :record, args: [:monday, :item_count, :items]
       define :get_sent_week, action: :read, get_by: [:monday], not_found_error?: false
     end
 
