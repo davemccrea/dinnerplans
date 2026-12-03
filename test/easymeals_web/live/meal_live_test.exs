@@ -33,6 +33,23 @@ defmodule EasymealsWeb.MealLiveTest do
     assert meal.links == ["https://b.example"]
   end
 
+  test "suggests the existing ingredient for a close new name", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+
+    type =
+      &render_change(view, "validate", %{
+        meal: %{meal_ingredients: %{"0" => %{ingredient_name: &1}}}
+      })
+
+    type.("Onoins")
+    assert view |> element("#ingredient-0-suggestion") |> render() =~ "Did you mean Onions?"
+
+    for name <- ["onions", "Garlic powder", ""] do
+      type.(name)
+      refute has_element?(view, "#ingredient-0-suggestion")
+    end
+  end
+
   test "creates a meal with ingredients, a link and a file, then deletes it", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/meals/new")
 

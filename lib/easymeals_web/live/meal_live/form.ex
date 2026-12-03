@@ -90,6 +90,14 @@ defmodule EasymealsWeb.MealLive.Form do
                 aria-hidden="true"
               />
             </div>
+            <p
+              :if={match = suggestion(row[:ingredient_name].value, @ingredient_names)}
+              id={"ingredient-#{row.index}-suggestion"}
+              class="label -mt-1 text-warning"
+            >
+              <.icon name="hero-light-bulb-mini" class="size-4" />
+              {gettext("New ingredient. Did you mean %{name}?", name: match)}
+            </p>
           </.inputs_for>
           <datalist id="ingredient-names">
             <option :for={name <- @ingredient_names} value={name} />
@@ -310,6 +318,20 @@ defmodule EasymealsWeb.MealLive.Form do
     Kitchen.list_ingredients!(load: :name, query: [sort: :name])
     |> Enum.map(& &1.name)
     |> Enum.uniq()
+  end
+
+  # The closest existing name to a new one, likely a typo or duplicate. 0.9 flags
+  # "Cayene pepper" but not "Garlic powder" next to "Garlic".
+  defp suggestion(typed, names) do
+    typed = String.downcase(String.trim(typed || ""))
+
+    {score, name} =
+      names
+      |> Enum.map(&{String.jaro_distance(typed, String.downcase(&1)), &1})
+      |> Enum.max(fn -> {0, nil} end)
+
+    # 1.0 is an exact match: an existing ingredient, nothing to suggest.
+    if typed != "" and score >= 0.9 and score < 1.0, do: name
   end
 
   defp upload_error(:too_large), do: gettext("Over 20 MB")
