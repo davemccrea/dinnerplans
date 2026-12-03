@@ -1,5 +1,7 @@
 defmodule Easymeals.Kitchen.PlannedDay do
-  @moduledoc "The dinner planned for one date. Deleting the meal empties the day."
+  @moduledoc """
+  The dinner planned for one date: a meal, or eating out. Deleting the meal empties the day.
+  """
   use Ash.Resource,
     otp_app: :easymeals,
     domain: Easymeals.Kitchen,
@@ -23,10 +25,10 @@ defmodule Easymeals.Kitchen.PlannedDay do
     end
 
     create :plan do
-      accept [:date, :meal_id]
+      accept [:date, :meal_id, :eating_out]
       upsert? true
       upsert_identity :unique_date
-      upsert_fields [:meal_id]
+      upsert_fields [:meal_id, :eating_out]
     end
 
     action :shopping_list, {:array, :map} do
@@ -62,6 +64,9 @@ defmodule Easymeals.Kitchen.PlannedDay do
     uuid_primary_key :id
     attribute :account_id, :uuid, allow_nil?: false
     attribute :date, :date, allow_nil?: false, public?: true
+
+    # Not cooking at home. Planning a meal or clearing the day sets it back to false.
+    attribute :eating_out, :boolean, allow_nil?: false, default: false, public?: true
   end
 
   relationships do

@@ -55,7 +55,8 @@ defmodule EasymealsWeb.WeekLive do
 
     scope = socket.assigns.current_scope
     planned = Kitchen.list_week!(monday, load: :meal, scope: scope)
-    meals = Map.new(planned, &{&1.date, &1.meal})
+    # A day's dinner is its meal, :eating_out, or nil when nothing is planned.
+    meals = Map.new(planned, &{&1.date, (&1.eating_out && :eating_out) || &1.meal})
     days = for i <- 0..6, date = Date.add(monday, i), do: %{date: date, dinner: meals[date]}
 
     socket
@@ -75,6 +76,7 @@ defmodule EasymealsWeb.WeekLive do
 
   defp tonights_dinner(days, scope) do
     case Enum.find(days, &(&1.date == Date.utc_today())) do
+      %{dinner: :eating_out} -> :eating_out
       %{dinner: %{} = meal} -> Kitchen.get_meal!(meal.id, load: [files: []], scope: scope)
       _ -> nil
     end
@@ -395,9 +397,29 @@ defmodule EasymealsWeb.WeekLive do
               <span :if={@picking}>{weekday(@picking)} {@picking.day}</span>
             </h2>
             <p class="min-h-4 truncate text-xs text-base-content/50">
-              {@picked && gettext("Now: %{meal}", meal: @picked.title)}
+              {@picked && gettext("Now: %{meal}", meal: dinner_title(@picked))}
             </p>
           </div>
+          <ul class="menu -mx-2 mb-2 w-auto p-0">
+            <li>
+              <button
+                id="eat-out"
+                phx-click={JS.push("eat_out") |> hide_picker()}
+                data-fly-to={@picking}
+                class="justify-between"
+              >
+                <span class="flex items-center gap-2">
+                  <.icon name="hero-building-storefront-mini" class="size-4 opacity-60" />
+                  <span data-fly-title>{gettext("Eating out")}</span>
+                </span>
+                <.icon
+                  :if={@picked == :eating_out}
+                  name="hero-check-mini"
+                  class="size-4 text-success"
+                />
+              </button>
+            </li>
+          </ul>
           <.form for={%{}} id="meal-search" phx-change="search" phx-submit="search">
             <.input
               type="search"
@@ -428,7 +450,7 @@ defmodule EasymealsWeb.WeekLive do
                   <.cooked meal={meal} />
                 </span>
                 <.icon
-                  :if={@picked && meal.id == @picked.id}
+                  :if={match?(%{id: id} when id == meal.id, @picked)}
                   name="hero-check-mini"
                   class="size-4 text-success"
                 />
@@ -469,15 +491,15 @@ defmodule EasymealsWeb.WeekLive do
     """
   end
 
-  attr :meal, :map, required: true
+  attr :meal, :any, required: true, doc: "a meal, or :eating_out"
 
   defp tonight(assigns) do
     ~H"""
     <section id="tonight" class="card bg-primary text-primary-content">
       <div class="card-body gap-3 p-5">
         <p class="text-xs font-medium uppercase tracking-wider opacity-70">{gettext("Tonight")}</p>
-        <h2 class="text-2xl font-semibold tracking-tight">{@meal.title}</h2>
-        <div class="flex flex-wrap gap-2">
+        <h2 class="text-2xl font-semibold tracking-tight">{dinner_title(@meal)}</h2>
+        <div :if={@meal != :eating_out} class="flex flex-wrap gap-2">
           <.link navigate={~p"/meals/#{@meal}"} class="btn btn-sm">
             <.icon name="hero-clipboard-document-list-mini" class="size-4" />
             {gettext("Ingredients and notes")}
@@ -506,7 +528,7 @@ defmodule EasymealsWeb.WeekLive do
   end
 
   attr :date, Date, required: true
-  attr :meal, :map, default: nil
+  attr :meal, :any, default: nil, doc: "a meal, :eating_out, or nil"
 
   # A menu item with the day's dinner or "Choose dinner", and a clear button. The menu
   # highlights the whole item, clear button included.
@@ -520,7 +542,11 @@ defmodule EasymealsWeb.WeekLive do
           phx-value-date={@date}
           class="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
         >
-          <span :if={@meal} data-fly-title class="truncate font-medium">{@meal.title}</span>
+          <span :if={@meal == :eating_out} class="flex items-center gap-1.5 text-base-content/70">
+            <.icon name="hero-building-storefront-mini" class="size-4 shrink-0 opacity-60" />
+            <span data-fly-title class="truncate font-medium">{gettext("Eating out")}</span>
+          </span>
+          <span :if={is_map(@meal)} data-fly-title class="truncate font-medium">{@meal.title}</span>
           <span :if={!@meal} class="flex items-center gap-1 text-sm text-base-content/40">
             <.icon name="hero-plus-mini" class="size-4" /> {gettext("Choose dinner")}
           </span>
@@ -605,6 +631,14 @@ defmodule EasymealsWeb.WeekLive do
     {:noreply, socket |> load_week() |> reset_search()}
   end
 
+  def handle_event("eat_out", _params, socket) do
+    Kitchen.plan_day!(socket.assigns.picking, nil, %{eating_out: true},
+      scope: socket.assigns.current_scope
+    )
+
+    {:noreply, socket |> load_week() |> reset_search()}
+  end
+
   def handle_event("clear", %{"date" => date}, socket) do
     Kitchen.plan_day!(Date.from_iso8601!(date), nil, scope: socket.assigns.current_scope)
     {:noreply, load_week(socket)}
@@ -659,6 +693,9 @@ defmodule EasymealsWeb.WeekLive do
     do: if(value in list, do: List.delete(list, value), else: [value | list])
 
   defp planned_meal(days, date), do: Enum.find(days, &(&1.date == date)).dinner
+
+  defp dinner_title(:eating_out), do: gettext("Eating out")
+  defp dinner_title(meal), do: meal.title
 
   defp to_send(groups, skip),
     do:
