@@ -8,8 +8,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
   def mount(params, _session, socket) do
     {:ok,
      socket
-     |> load(params)
      |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
+     |> assign(:query, "")
+     |> load(params)
      |> allow_upload(:files,
        accept: Map.keys(MealFile.types()),
        max_entries: 10,
@@ -90,57 +91,115 @@ defmodule DinnerPlansWeb.MealLive.Form do
           </div>
         </fieldset>
 
-        <fieldset id="ingredient-rows" phx-hook=".EnterMovesOn" class="fieldset gap-2">
+        <fieldset id="ingredient-rows" phx-hook=".IngredientEntry" class="fieldset gap-2">
           <legend class={legend_class()}>{gettext("Ingredients")}</legend>
-          <.inputs_for :let={row} field={@form[:meal_ingredients]}>
-            <div id={"ingredient-#{row.index}"} class="max-sm:pb-2">
-              <%!-- Phones stack name over details, joined into one block so each ingredient reads as one --%>
-              <div class="grid sm:grid-cols-2 sm:gap-2">
-                <.input
-                  field={row[:ingredient_name]}
+          <%!-- A list to read, with one box to add to it. Each row is a daisyUI .input (a label,
+               so a tap anywhere edits the amount), stacked with join into one card. --%>
+          <div class="join join-vertical w-full">
+            <.inputs_for :let={row} field={@form[:meal_ingredients]} skip_hidden>
+              <label
+                id={"ingredient-#{row.index}"}
+                class="group input join-item h-auto min-h-(--size) w-full flex-wrap gap-0 pr-1 focus-within:z-10"
+              >
+                <%!-- Hidden fields go inside the row, so the join's first/last-child corners hold --%>
+                <input
+                  :for={{key, value} <- row.hidden}
+                  type="hidden"
+                  name={Phoenix.HTML.Form.input_name(row, key)}
+                  value={value}
+                />
+                <input
+                  type="hidden"
                   id={"ingredient-#{row.index}-name"}
-                  list="ingredient-names"
-                  placeholder={gettext("Ingredient")}
-                  aria-label={gettext("Ingredient")}
+                  name={row[:ingredient_name].name}
+                  value={row[:ingredient_name].value}
+                />
+                <span class="flex w-1/2 min-w-0 shrink-0 items-center gap-2 font-medium">
+                  <span class="truncate">{row[:ingredient_name].value}</span>
+                  <span
+                    :if={new_name?(row[:ingredient_name].value, @ingredient_names)}
+                    class="badge badge-ghost badge-sm shrink-0"
+                  >
+                    {gettext("new")}
+                  </span>
+                </span>
+                <%!-- Plain inputs: <.input> brings its own <label>, and labels can't nest --%>
+                <input
+                  type="text"
+                  id={"ingredient-#{row.index}-amount"}
+                  name={row[:amount].name}
+                  value={row[:amount].value}
+                  placeholder={gettext("Amount")}
+                  aria-label={gettext("Amount for %{name}", name: row[:ingredient_name].value)}
                   autocomplete="off"
                   enterkeyhint="next"
-                  data-row-input
-                  wrapper_class="min-w-0"
-                  class="input relative w-full max-sm:rounded-b-none focus:z-10"
+                  data-amount
+                  class="h-10 min-w-0 flex-1 px-2 text-base-content/70 placeholder:opacity-0 group-hover:placeholder:opacity-100 focus:placeholder:opacity-100"
                 />
-                <div class="relative min-w-0">
-                  <.input
-                    field={row[:amount]}
-                    id={"ingredient-#{row.index}-amount"}
-                    placeholder={gettext("Details, e.g. whole grain 200 g")}
-                    aria-label={gettext("Details")}
-                    autocomplete="off"
-                    enterkeyhint="next"
-                    data-row-input
-                    wrapper_class="min-w-0"
-                    class="input w-full pr-10 max-sm:-mt-px max-sm:rounded-t-none"
-                  />
-                  <.remove_button
-                    :if={!last_row?(@form, row)}
-                    event="remove_row"
-                    path={row.name}
-                    class={inset_button_class()}
-                  />
-                </div>
-              </div>
-            </div>
-            <p
-              :if={match = suggestion(row[:ingredient_name].value, @ingredient_names)}
-              id={"ingredient-#{row.index}-suggestion"}
-              class="label -mt-1 text-warning"
-            >
-              <.icon name="hero-light-bulb-mini" class="size-4" />
-              {gettext("New ingredient. Did you mean %{name}?", name: match)}
-            </p>
-          </.inputs_for>
-          <datalist id="ingredient-names">
-            <option :for={name <- @ingredient_names} value={name} />
-          </datalist>
+                <%!-- Shows on hover or focus with a mouse; always there on touch screens --%>
+                <.remove_button
+                  event="remove_row"
+                  path={row.name}
+                  class="btn-sm pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 focus-visible:opacity-100"
+                />
+                <p
+                  :if={match = suggestion(row[:ingredient_name].value, @ingredient_names)}
+                  id={"ingredient-#{row.index}-suggestion"}
+                  class="label basis-full pb-2 whitespace-normal text-warning"
+                >
+                  <.icon name="hero-light-bulb-mini" class="size-4" />
+                  {gettext("Did you mean %{name}?", name: match)}
+                  <button
+                    type="button"
+                    class="btn btn-xs btn-warning btn-soft"
+                    phx-click="rename_row"
+                    phx-value-path={row.name}
+                    phx-value-name={match}
+                  >
+                    {gettext("Use %{name}", name: match)}
+                  </button>
+                </p>
+              </label>
+            </.inputs_for>
+            <label class="group/add input join-item w-full focus-within:z-10">
+              <.icon name="hero-plus-mini" class="size-4 shrink-0 text-base-content/40" />
+              <%!-- Our own suggestion menu, not a <datalist>: Chrome's datalist popup keeps
+                   Enter and picks from the page, so neither could add the ingredient --%>
+              <input
+                type="text"
+                id="new-ingredient"
+                name="new_ingredient"
+                value={@query}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="ingredient-suggestions"
+                aria-expanded={to_string(@matches != [])}
+                placeholder={gettext("Add ingredient")}
+                aria-label={gettext("Add ingredient")}
+                autocomplete="off"
+                enterkeyhint="enter"
+                class="h-10 min-w-0 flex-1"
+              />
+              <ul
+                :if={@matches != []}
+                id="ingredient-suggestions"
+                role="listbox"
+                class="menu absolute inset-x-0 top-full z-20 mt-1 hidden w-full rounded-box border border-base-300 bg-base-100 p-1 shadow-lg group-focus-within/add:flex"
+              >
+                <li :for={{name, i} <- Enum.with_index(@matches)}>
+                  <button
+                    type="button"
+                    id={"ingredient-suggestion-#{i}"}
+                    role="option"
+                    tabindex="-1"
+                    data-suggestion={name}
+                  >
+                    {name}
+                  </button>
+                </li>
+              </ul>
+            </label>
+          </div>
         </fieldset>
 
         <fieldset class="fieldset gap-2">
@@ -238,6 +297,71 @@ defmodule DinnerPlansWeb.MealLive.Form do
         </div>
       </.form>
 
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".IngredientEntry">
+        // Enter adds the highlighted suggestion, or else what's typed, and moves to its
+        // amount; arrows move the highlight; Enter in an amount goes back to the add box.
+        export default {
+          mounted() {
+            this.active = -1
+            const box = () => this.el.querySelector("#new-ingredient")
+            const options = () => [...this.el.querySelectorAll("[data-suggestion]")]
+            const add = name => {
+              name = name.trim()
+              if (!name) return
+              // LiveView leaves a focused field's value alone, so clear it here.
+              box().value = ""
+              this.active = -1
+              this.pushEvent("add_ingredient", {name}, ({focus}) => {
+                document.getElementById(focus)?.focus()
+              })
+            }
+            this.el.addEventListener("keydown", e => {
+              if (e.target.matches("[data-amount]") && e.key === "Enter") {
+                e.preventDefault()
+                box().focus()
+              }
+              if (e.target.id !== "new-ingredient") return
+              const opts = options()
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault()
+                const step = e.key === "ArrowDown" ? 1 : -1
+                this.active = Math.max(-1, Math.min(opts.length - 1, this.active + step))
+                this.highlight()
+              } else if (e.key === "Enter") {
+                e.preventDefault()
+                add(opts[this.active]?.dataset.suggestion ?? e.target.value)
+              } else if (e.key === "Escape") {
+                this.active = -1
+                e.target.blur()
+              }
+            })
+            // Keep focus in the box, so the menu stays open long enough to be clicked.
+            this.el.addEventListener("mousedown", e => {
+              if (e.target.closest("[data-suggestion]")) e.preventDefault()
+            })
+            this.el.addEventListener("click", e => {
+              const opt = e.target.closest("[data-suggestion]")
+              if (opt) add(opt.dataset.suggestion)
+            })
+            this.el.addEventListener("input", e => {
+              if (e.target.id === "new-ingredient") this.active = -1
+            })
+          },
+          updated() { this.highlight() },
+          highlight() {
+            const opts = [...this.el.querySelectorAll("[data-suggestion]")]
+            if (this.active >= opts.length) this.active = -1
+            opts.forEach((o, i) => {
+              o.classList.toggle("menu-active", i === this.active)
+              o.setAttribute("aria-selected", i === this.active)
+            })
+            const box = this.el.querySelector("#new-ingredient")
+            if (this.active >= 0) box.setAttribute("aria-activedescendant", opts[this.active].id)
+            else box.removeAttribute("aria-activedescendant")
+          }
+        }
+      </script>
+
       <script :type={Phoenix.LiveView.ColocatedHook} name=".EnterMovesOn">
         export default {
           mounted() {
@@ -266,7 +390,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
   attr :path, :string, default: nil
   attr :id, :string, default: nil
   attr :ref, :string, default: nil
-  attr :class, :string, default: nil
+  attr :class, :any, default: nil
 
   defp remove_button(assigns) do
     ~H"""
@@ -287,13 +411,50 @@ defmodule DinnerPlansWeb.MealLive.Form do
   end
 
   @impl true
-  def handle_event("validate", %{"meal" => params}, socket) do
-    {:noreply,
-     assign_form(socket, AshPhoenix.Form.validate(socket.assigns.form, params, errors: false))}
+  def handle_event("validate", %{"meal" => params} = all, socket) do
+    socket
+    |> assign(:query, all["new_ingredient"] || "")
+    |> assign_form(AshPhoenix.Form.validate(socket.assigns.form, params, errors: false))
+    |> then(&{:noreply, &1})
   end
 
   def handle_event("remove_row", %{"path" => path}, socket) do
     {:noreply, assign_form(socket, AshPhoenix.Form.remove_form(socket.assigns.form, path))}
+  end
+
+  # An ingredient already in the list isn't added twice: its amount gets the focus instead.
+  def handle_event("add_ingredient", %{"name" => name}, socket) do
+    form = socket.assigns.form
+    name = String.trim(name)
+    names = Enum.map(ingredient_forms(form), &AshPhoenix.Form.value(&1, :ingredient_name))
+
+    case Enum.find_index(names, &(String.downcase(&1 || "") == String.downcase(name))) do
+      nil when name != "" ->
+        form =
+          AshPhoenix.Form.add_form(form, :meal_ingredients,
+            params: %{"ingredient_name" => name},
+            validate?: false
+          )
+
+        {:reply, %{focus: "ingredient-#{length(names)}-amount"},
+         socket |> assign(:query, "") |> assign_form(form)}
+
+      nil ->
+        {:reply, %{}, socket}
+
+      i ->
+        {:reply, %{focus: "ingredient-#{i}-amount"},
+         socket |> assign(:query, "") |> assign_matches()}
+    end
+  end
+
+  def handle_event("rename_row", %{"path" => path, "name" => name}, socket) do
+    form =
+      AshPhoenix.Form.update_form(socket.assigns.form, path, fn row ->
+        AshPhoenix.Form.update_params(row, &Map.put(&1, "ingredient_name", name))
+      end)
+
+    {:noreply, assign_form(socket, form)}
   end
 
   def handle_event("remove_link", %{"index" => i}, socket) do
@@ -312,12 +473,23 @@ defmodule DinnerPlansWeb.MealLive.Form do
     {:noreply, assign(socket, :files, files)}
   end
 
-  def handle_event("save", %{"meal" => params}, socket) do
-    # Rows without a name, like the empty last row, aren't ingredients.
+  def handle_event("save", %{"meal" => params} = all, socket) do
+    # A name typed in the add box but not yet added still counts.
     params =
-      Map.update(params, "meal_ingredients", %{}, fn rows ->
-        Map.reject(rows, fn {_i, row} -> String.trim(row["ingredient_name"] || "") == "" end)
-      end)
+      case String.trim(all["new_ingredient"] || "") do
+        "" ->
+          params
+
+        name ->
+          Map.update(
+            params,
+            "meal_ingredients",
+            %{"0" => %{"ingredient_name" => name}},
+            fn rows ->
+              Map.put(rows, "#{map_size(rows)}", %{"ingredient_name" => name})
+            end
+          )
+      end
 
     case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
       {:ok, meal} ->
@@ -335,29 +507,34 @@ defmodule DinnerPlansWeb.MealLive.Form do
     end
   end
 
-  # There is always an empty ingredient row at the end to type the next one into.
-  defp assign_form(socket, form) do
-    rows = ingredient_forms(form)
+  defp assign_form(socket, form), do: socket |> assign(:form, to_form(form)) |> assign_matches()
 
-    form =
-      if rows != [] and blank_row?(List.last(rows)),
-        do: form,
-        else: AshPhoenix.Form.add_form(form, :meal_ingredients, validate?: false)
+  # Known ingredients containing what's typed in the add box, the ones starting with it
+  # first, leaving out those already in the list.
+  defp assign_matches(socket) do
+    query = String.downcase(String.trim(socket.assigns[:query] || ""))
 
-    assign(socket, :form, to_form(form))
+    taken =
+      MapSet.new(
+        ingredient_forms(socket.assigns.form),
+        &String.downcase(AshPhoenix.Form.value(&1, :ingredient_name) || "")
+      )
+
+    matches =
+      if query == "",
+        do: [],
+        else:
+          socket.assigns.ingredient_names
+          |> Enum.filter(&String.contains?(String.downcase(&1), query))
+          |> Enum.reject(&MapSet.member?(taken, String.downcase(&1)))
+          |> Enum.sort_by(&{!String.starts_with?(String.downcase(&1), query), &1})
+          |> Enum.take(6)
+
+    assign(socket, :matches, matches)
   end
 
   defp ingredient_forms(%Phoenix.HTML.Form{source: form}), do: ingredient_forms(form)
   defp ingredient_forms(form), do: form.forms[:meal_ingredients] || []
-
-  defp blank_row?(row) do
-    Enum.all?(
-      [:ingredient_name, :amount],
-      &(String.trim(AshPhoenix.Form.value(row, &1) || "") == "")
-    )
-  end
-
-  defp last_row?(form, row), do: row.index == length(ingredient_forms(form)) - 1
 
   # The typed links, or the meal's before any typing; always ending in an empty one.
   defp links(form) do
@@ -372,6 +549,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
     |> Enum.map(& &1.name)
     |> Enum.uniq()
   end
+
+  defp new_name?(name, names),
+    do: String.downcase(name || "") not in Enum.map(names, &String.downcase/1)
 
   # The closest existing name to a new one, likely a typo or duplicate. 0.9 flags
   # "Cayene pepper" but not "Garlic powder" next to "Garlic".

@@ -44,21 +44,30 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert meal.links == ["https://b.example"]
   end
 
-  test "suggests the existing ingredient for a close new name", %{conn: conn} do
+  test "adds ingredients from the add box and fixes a close new name", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/meals/new")
+    add = &(view |> element("#ingredient-rows") |> render_hook("add_ingredient", %{name: &1}))
 
-    type =
-      &render_change(view, "validate", %{
-        meal: %{meal_ingredients: %{"0" => %{ingredient_name: &1}}}
-      })
-
-    type.("Onoins")
+    add.("Onoins")
     assert view |> element("#ingredient-0-suggestion") |> render() =~ "Did you mean Onions?"
+    assert has_element?(view, "#ingredient-0", "new")
 
-    for name <- ["onions", "Garlic powder", ""] do
-      type.(name)
-      refute has_element?(view, "#ingredient-0-suggestion")
-    end
+    view |> element("#ingredient-0-suggestion button") |> render_click()
+    assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
+    refute has_element?(view, "#ingredient-0-suggestion")
+    refute has_element?(view, "#ingredient-0 .badge")
+
+    # The same name again, in any case, isn't a second row; a blank one is nothing.
+    add.("onions")
+    add.(" ")
+    refute has_element?(view, "#ingredient-1")
+
+    add.("Garlic powder")
+    refute has_element?(view, "#ingredient-1-suggestion")
+
+    # An ingredient already in the list isn't suggested again.
+    view |> form("#meal-form", new_ingredient: "oni") |> render_change()
+    refute has_element?(view, "#ingredient-suggestions")
   end
 
   test "creates a meal with ingredients, a link and a file, then deletes it", %{
@@ -67,22 +76,25 @@ defmodule DinnerPlansWeb.MealLiveTest do
   } do
     {:ok, view, _html} = live(conn, ~p"/meals/new")
 
-    # Catalog and custom ingredients are suggested.
-    assert has_element?(view, ~s(#ingredient-names option[value="Onions"]))
-    assert has_element?(view, ~s(#ingredient-names option[value="Gochujang"]))
+    # Catalog and custom ingredients are suggested as you type, matching anywhere.
+    view |> form("#meal-form", new_ingredient: "on") |> render_change()
+    assert has_element?(view, ~s(#ingredient-suggestions [data-suggestion="Onions"]))
+    view |> form("#meal-form", new_ingredient: "chuj") |> render_change()
+    assert has_element?(view, ~s(#ingredient-suggestions [data-suggestion="Gochujang"]))
+    refute has_element?(view, ~s([data-suggestion="Onions"]))
 
-    # Typing in the empty last row adds another.
+    view |> element("#ingredient-rows") |> render_hook("add_ingredient", %{name: "Onions"})
+
     view
     |> form("#meal-form",
       meal: %{
         title: "Soup",
-        meal_ingredients: %{"0" => %{ingredient_name: "Onions", amount: "2"}},
+        meal_ingredients: %{"0" => %{amount: "2"}},
         links: ["https://www.bbc.co.uk/food/soup"]
       }
     )
     |> render_change()
 
-    assert has_element?(view, "#ingredient-1-name")
     # The submit below also sends the new blank link row.
     assert has_element?(view, "#link-1-url")
 
@@ -98,14 +110,18 @@ defmodule DinnerPlansWeb.MealLiveTest do
       |> form("#meal-form",
         meal: %{
           title: "Soup",
-          meal_ingredients: %{"0" => %{ingredient_name: "Onions", amount: "2"}},
+          meal_ingredients: %{"0" => %{amount: "2"}},
           links: ["https://www.bbc.co.uk/food/soup"]
-        }
+        },
+        # Typed in the add box but not added: still saved.
+        new_ingredient: "Gochujang"
       )
       |> render_submit()
       |> follow_redirect(conn)
 
     assert has_element?(show, "#meal-ingredients", "Onions")
+    assert has_element?(show, "#meal-ingredients", "2")
+    assert has_element?(show, "#meal-ingredients", "Gochujang")
     assert has_element?(show, "#meal-links a[target=_blank]", "www.bbc.co.uk")
     assert has_element?(show, "#meal-files a[target=_blank]", "recipe.pdf")
 
@@ -125,7 +141,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
     {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
 
     assert has_element?(view, ~s(#ingredient-0-name[value="Gochujang"]))
-    assert has_element?(view, "#ingredient-1-name")
+    refute has_element?(view, "#ingredient-1")
 
     view
     |> form("#meal-form", meal: %{title: "Old", links: ["javascript:alert(1)"]})
