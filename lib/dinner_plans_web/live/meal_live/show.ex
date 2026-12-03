@@ -1,0 +1,99 @@
+defmodule DinnerPlansWeb.MealLive.Show do
+  use DinnerPlansWeb, :live_view
+
+  alias DinnerPlans.Kitchen
+
+  @impl true
+  def mount(%{"id" => id}, _session, socket) do
+    meal =
+      Kitchen.get_meal!(id,
+        load: [:times_cooked, :last_cooked_on, meal_ingredients: :ingredient_name, files: []],
+        scope: socket.assigns.current_scope
+      )
+
+    {:ok, socket |> assign(:page_title, meal.title) |> assign(:meal, meal)}
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:meals}>
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">{@meal.title}</h1>
+          <p id="meal-cooked"><.cooked meal={@meal} /></p>
+        </div>
+        <div class="flex shrink-0 gap-2">
+          <.button id="edit-meal" navigate={~p"/meals/#{@meal}/edit"}>
+            {gettext("Edit")}
+          </.button>
+          <.button
+            id="delete-meal"
+            variant="soft-error"
+            phx-click="delete"
+            data-confirm={gettext("Delete this meal?")}
+          >
+            {gettext("Delete")}
+          </.button>
+        </div>
+      </div>
+
+      <section :if={@meal.meal_ingredients != []} id="meal-ingredients">
+        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Ingredients")}</h2>
+        <ul class="list rounded-box border border-base-300">
+          <li :for={row <- @meal.meal_ingredients} class="list-row py-2.5">
+            <span class="list-col-grow">{row.ingredient_name}</span>
+            <span class="text-base-content/60">{row.amount}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section :if={@meal.notes} id="meal-notes">
+        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Notes")}</h2>
+        <p class="rounded-box border border-base-300 p-4 whitespace-pre-line">{@meal.notes}</p>
+      </section>
+
+      <section :if={@meal.links != []} id="meal-links">
+        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Links")}</h2>
+        <div class="flex flex-wrap gap-2">
+          <a
+            :for={link <- @meal.links}
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-sm"
+          >
+            <.icon name="hero-link-mini" class="size-4 text-base-content/50" />
+            {URI.parse(link).host}
+          </a>
+        </div>
+      </section>
+
+      <section :if={@meal.files != []} id="meal-files">
+        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Files")}</h2>
+        <div class="flex flex-wrap gap-2">
+          <a
+            :for={file <- @meal.files}
+            id={"file-#{file.id}"}
+            href={~p"/files/#{file.id}"}
+            target="_blank"
+            class="btn btn-sm"
+          >
+            <.icon name={file_icon(file)} class="size-4 text-base-content/50" />
+            {file.filename}
+          </a>
+        </div>
+      </section>
+    </Layouts.app>
+    """
+  end
+
+  @impl true
+  def handle_event("delete", _params, socket) do
+    Kitchen.destroy_meal!(socket.assigns.meal, scope: socket.assigns.current_scope)
+    {:noreply, push_navigate(socket, to: ~p"/meals")}
+  end
+
+  defp file_icon(%{content_type: "application/pdf"}), do: "hero-document-text-mini"
+  defp file_icon(_file), do: "hero-photo-mini"
+end

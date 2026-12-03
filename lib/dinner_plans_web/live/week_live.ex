@@ -1,0 +1,784 @@
+defmodule DinnerPlansWeb.WeekLive do
+  @moduledoc """
+  The week in two steps: plan a dinner for each day, then shop:
+  the chosen meals' ingredients and the staples in one list per shop, sent to Bring! in one go.
+  Today's dinner sits on top, for the evening "what's for dinner?" look.
+  """
+  use DinnerPlansWeb, :live_view
+
+  alias DinnerPlans.Kitchen
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok,
+     socket
+     |> assign(:page_title, gettext("Week"))
+     |> assign(
+       :lists,
+       Kitchen.list_bring_lists!(query: [sort: :name], scope: socket.assigns.current_scope)
+     )
+     |> assign(:staples_count, length(Kitchen.list_staples!(scope: socket.assigns.current_scope)))
+     |> search("")}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    monday = Date.beginning_of_week(parse_date(params["week"]) || Date.utc_today())
+
+    {:noreply,
+     socket
+     |> assign(
+       monday: monday,
+       step: :plan,
+       picking: nil,
+       reviewing: false,
+       send_failed: nil,
+       skip_planned: [],
+       skip_ingredients: [],
+       include_staples: true
+     )
+     |> load_week()}
+  end
+
+  defp parse_date(nil), do: nil
+
+  defp parse_date(value) do
+    case Date.from_iso8601(value) do
+      {:ok, date} -> date
+      _ -> nil
+    end
+  end
+
+  defp load_week(socket) do
+    %{monday: monday, skip_planned: skip_planned, include_staples: include_staples} =
+      socket.assigns
+
+    scope = socket.assigns.current_scope
+    planned = Kitchen.list_week!(monday, load: :meal, scope: scope)
+    # A day's dinner is its meal, :eating_out, or nil when nothing is planned.
+    meals = Map.new(planned, &{&1.date, (&1.eating_out && :eating_out) || &1.meal})
+    days = for i <- 0..6, date = Date.add(monday, i), do: %{date: date, dinner: meals[date]}
+
+    socket
+    |> assign(:days, days)
+    # The planned dinners to choose from in Shop.
+    |> assign(
+      :on_menu,
+      planned |> Enum.filter(& &1.meal) |> Enum.sort_by(& &1.date, Date)
+    )
+    |> assign(
+      :shopping,
+      Kitchen.shopping_list!(monday, skip_planned, include_staples, scope: scope)
+    )
+    |> assign(:sent_week, Kitchen.get_sent_week!(monday, scope: scope))
+    |> assign(:tonight, tonights_dinner(days, scope))
+  end
+
+  defp tonights_dinner(days, scope) do
+    case Enum.find(days, &(&1.date == Date.utc_today())) do
+      %{dinner: :eating_out} -> :eating_out
+      %{dinner: %{} = meal} -> Kitchen.get_meal!(meal.id, load: [files: []], scope: scope)
+      _ -> nil
+    end
+  end
+
+  @impl true
+  def render(assigns) do
+    assigns =
+      assign(assigns,
+        planned: Enum.count(assigns.days, & &1.dinner),
+        to_send: to_send(assigns.shopping, assigns.skip_ingredients),
+        picked: assigns.picking && planned_meal(assigns.days, assigns.picking)
+      )
+
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:week}>
+      <div class="flex items-center justify-between gap-2">
+        <.button
+          id="previous-week"
+          variant="ghost"
+          class="btn-circle"
+          patch={week_path(Date.add(@monday, -7))}
+          aria-label={gettext("Previous week")}
+        >
+          <.icon name="hero-chevron-left" class="size-5" />
+        </.button>
+        <div class="text-center">
+          <h1 id="week-title" class="text-lg font-semibold tracking-tight">
+            {relative_week(@monday)}
+          </h1>
+          <p class="text-xs text-base-content/50">
+            {week_label(@monday)}
+            <.link
+              :if={@monday != Date.beginning_of_week(Date.utc_today())}
+              id="this-week"
+              patch={week_path(Date.utc_today())}
+              class="link ml-1"
+            >
+              {gettext("Back to today")}
+            </.link>
+          </p>
+        </div>
+        <.button
+          id="next-week"
+          variant="ghost"
+          class="btn-circle"
+          patch={week_path(Date.add(@monday, 7))}
+          aria-label={gettext("Next week")}
+        >
+          <.icon name="hero-chevron-right" class="size-5" />
+        </.button>
+      </div>
+
+      <.tonight :if={@tonight} meal={@tonight} />
+
+      <div role="tablist" class="tabs tabs-box grid grid-cols-2">
+        <button
+          id="plan-tab"
+          role="tab"
+          aria-selected={to_string(@step == :plan)}
+          phx-click="step"
+          phx-value-step="plan"
+          class={["tab gap-1", @step == :plan && "tab-active"]}
+        >
+          {gettext("Plan")} <span class="text-xs opacity-60">{@planned}/7</span>
+        </button>
+        <button
+          id="shop-tab"
+          role="tab"
+          aria-selected={to_string(@step == :shop)}
+          phx-click="step"
+          phx-value-step="shop"
+          class={["tab gap-1", @step == :shop && "tab-active"]}
+        >
+          {gettext("Shop")}
+          <.icon :if={@sent_week} name="hero-check-circle-mini" class="size-4 text-success" />
+          <span :if={!@sent_week} class="text-xs opacity-60">{@to_send}</span>
+        </button>
+      </div>
+
+      <div :if={@step == :plan} id="plan-step" class="space-y-4 pb-24">
+        <div class="space-y-1">
+          <progress
+            class={["progress w-full", (@planned == 7 && "progress-success") || "progress-primary"]}
+            value={@planned}
+            max="7"
+            aria-label={gettext("%{count} of 7 dinners planned", count: @planned)}
+          />
+          <p
+            :if={@planned == 7}
+            id="week-sorted"
+            phx-mounted={
+              JS.transition(
+                {"ease-out duration-500", "opacity-0 -translate-y-1", "opacity-100 translate-y-0"}
+              )
+            }
+            class="flex items-center gap-1 text-sm font-medium text-success"
+          >
+            <.icon name="hero-sparkles-mini" class="size-4" /> {gettext("Week sorted.")}
+          </p>
+        </div>
+
+        <ul id="days" class="list rounded-box border border-base-300">
+          <li :for={day <- @days} id={"day-#{day.date}"} class="list-row items-center gap-3 py-2">
+            <span class={[
+              "w-14 shrink-0 whitespace-nowrap text-sm",
+              day.date == Date.utc_today() && "text-primary"
+            ]}>
+              <span class="font-semibold">{weekday(day.date)}</span>
+              <span class={day.date != Date.utc_today() && "text-base-content/50"}>
+                {day.date.day}
+              </span>
+            </span>
+            <ul class="menu list-col-grow w-full min-w-0 flex-nowrap p-0">
+              <.dinner date={day.date} meal={day.dinner} />
+            </ul>
+          </li>
+        </ul>
+
+        <.sticky_bar>
+          <.button
+            id="to-shop"
+            variant="primary"
+            class="w-full"
+            phx-click="step"
+            phx-value-step="shop"
+          >
+            {gettext("Next: shopping list")}
+            <.icon name="hero-arrow-right-mini" class="size-4" />
+          </.button>
+        </.sticky_bar>
+      </div>
+
+      <div
+        :if={@step == :shop && @sent_week && !@reviewing}
+        id="sent"
+        class="space-y-4 py-6 text-center"
+      >
+        <div
+          phx-mounted={
+            JS.transition({"ease-out duration-500", "opacity-0 scale-50", "opacity-100 scale-100"})
+          }
+          class="avatar avatar-placeholder"
+        >
+          <div class="w-20 rounded-full bg-success text-success-content">
+            <.icon name="hero-check" class="size-10" />
+          </div>
+        </div>
+        <h2 class="text-2xl font-semibold tracking-tight">
+          {ngettext("1 item sent to Bring!", "%{count} items sent to Bring!", @sent_week.item_count)}
+        </h2>
+        <p class="text-base-content/60"><.sent_at id="sent-at" at={@sent_week.sent_at} /></p>
+        <div class="flex justify-center gap-2">
+          <.button phx-click="step" phx-value-step="plan">{gettext("Back to the plan")}</.button>
+          <.button id="review-list" variant="ghost" phx-click="review">
+            {gettext("Review the list")}
+          </.button>
+        </div>
+      </div>
+
+      <div :if={@step == :shop && (!@sent_week || @reviewing)} id="shop-step" class="space-y-5 pb-24">
+        <div>
+          <div class="mb-2 flex items-baseline justify-between">
+            <p class="text-sm font-medium text-base-content/60">{gettext("What's going in")}</p>
+            <.link navigate={~p"/staples"} id="edit-staples" class="link text-sm text-base-content/60">
+              {gettext("Edit staples")}
+            </.link>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <.chip
+              :for={planned <- @on_menu}
+              id={"shop-#{planned.date}"}
+              on={planned.id not in @skip_planned}
+              phx-click="toggle_planned"
+              phx-value-id={planned.id}
+            >
+              {weekday(planned.date)} · {planned.meal.title}
+            </.chip>
+            <.chip
+              :if={@staples_count > 0}
+              id="shop-staples"
+              on={@include_staples}
+              phx-click="toggle_staples"
+            >
+              <.icon name="hero-star-mini" class="size-4" />
+              {gettext("Staples")} · {@staples_count}
+            </.chip>
+          </div>
+        </div>
+
+        <div :if={@sent_week} role="status" class="alert alert-soft text-sm">
+          <.icon name="hero-check-circle" class="size-5 text-success" />
+          <span>
+            {ngettext("Sent 1 item", "Sent %{count} items", @sent_week.item_count)}
+            <.sent_at id="sent-at-note" at={@sent_week.sent_at} />. {gettext(
+              "Sending again adds any changes."
+            )}
+          </span>
+        </div>
+
+        <div :if={@send_failed} id="send-failed" class="space-y-2">
+          <div role="alert" class="alert alert-error alert-soft">
+            <.icon name="hero-exclamation-circle" class="size-5" />
+            <span>{@send_failed.reason}</span>
+          </div>
+          <.input
+            type="textarea"
+            id="shopping-text"
+            name="shopping_text"
+            label={gettext("Copy the list and paste it into Bring! by hand:")}
+            value={@send_failed.text}
+            readonly
+            rows="8"
+            class="textarea w-full font-mono"
+          />
+        </div>
+
+        <p :if={@shopping == []} id="nothing-to-buy" class="py-8 text-center text-base-content/50">
+          {gettext("Nothing to buy yet. Plan a dinner or add some staples.")}
+        </p>
+
+        <div :for={group <- @shopping} id={"store-#{(group.store && group.store.uuid) || "none"}"}>
+          <h3 class="mb-2 text-sm font-medium text-base-content/60">
+            {(group.store && group.store.name) || gettext("No Bring! list yet")}
+          </h3>
+          <ul class="list rounded-box border border-base-300">
+            <li
+              :for={item <- group.items}
+              id={"item-#{item.ingredient.id}"}
+              class="list-row items-center py-1.5"
+            >
+              <.input
+                type="checkbox"
+                id={"shop-item-#{item.ingredient.id}"}
+                name="shop_item"
+                checked={item.ingredient.id not in @skip_ingredients}
+                phx-click="toggle_item"
+                phx-value-ingredient={item.ingredient.id}
+                wrapper_class={nil}
+              />
+              <label
+                for={"shop-item-#{item.ingredient.id}"}
+                class="list-col-grow flex min-w-0 cursor-pointer items-center gap-2"
+              >
+                <span class={[
+                  "truncate transition-opacity",
+                  item.ingredient.id in @skip_ingredients && "line-through opacity-40"
+                ]}>
+                  {item.ingredient.name}
+                  <span :if={item.amount} class="text-sm text-base-content/50">· {item.amount}</span>
+                </span>
+                <span :if={item.staple?} class="badge badge-ghost badge-xs shrink-0">
+                  {gettext("staple")}
+                </span>
+              </label>
+              <div class="dropdown dropdown-end">
+                <div
+                  tabindex="0"
+                  role="button"
+                  class="btn btn-ghost btn-xs btn-square text-base-content/40"
+                  aria-label={gettext("Move %{name} to another shop", name: item.ingredient.name)}
+                >
+                  <.icon name="hero-ellipsis-horizontal-mini" class="size-4" />
+                </div>
+                <ul
+                  tabindex="0"
+                  class="dropdown-content menu z-30 w-44 rounded-box bg-base-100 p-1 shadow-lg"
+                >
+                  <li class="menu-title">{gettext("Buy at")}</li>
+                  <li :for={list <- @lists}>
+                    <button
+                      id={"move-#{item.ingredient.id}-#{list.uuid}"}
+                      phx-click="set_store"
+                      phx-value-ingredient={item.ingredient.id}
+                      phx-value-store={list.id}
+                      class={group.store && group.store.uuid == list.uuid && "menu-active"}
+                    >
+                      {list.name}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <.sticky_bar :if={@to_send > 0}>
+          <.button
+            id="send-to-bring"
+            variant="primary"
+            class="w-full"
+            phx-click="send"
+            phx-disable-with={gettext("Sending…")}
+          >
+            {if @sent_week,
+              do: ngettext("Send 1 item again", "Send %{count} items again", @to_send),
+              else: ngettext("Send 1 item to Bring!", "Send %{count} items to Bring!", @to_send)}
+          </.button>
+        </.sticky_bar>
+      </div>
+
+      <%!-- A daisyUI modal: a sheet on phones, a dialog on wider screens. It stays in the page
+           and JS commands toggle modal-open, so daisyUI animates it both ways and opening
+           doesn't wait for the server. --%>
+      <div
+        id="meal-picker"
+        class="modal modal-bottom sm:modal-middle"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="meal-picker-title"
+        phx-window-keydown={hide_picker() |> JS.push("close_picker")}
+        phx-key="Escape"
+      >
+        <.focus_wrap id="meal-picker-box" class="modal-box flex max-h-[80vh] flex-col">
+          <%!-- Hidden until the server answers, so a reopened picker never shows the last day. --%>
+          <div class="mb-3 min-w-0 phx-click-loading:invisible">
+            <h2 id="meal-picker-title" class="min-h-6 font-semibold">
+              <span :if={@picking}>{weekday(@picking)} {@picking.day}</span>
+            </h2>
+            <p class="min-h-4 truncate text-xs text-base-content/50">
+              {@picked && gettext("Now: %{meal}", meal: dinner_title(@picked))}
+            </p>
+          </div>
+          <ul class="menu -mx-2 mb-2 w-auto p-0">
+            <li>
+              <button
+                id="eat-out"
+                phx-click={JS.push("eat_out") |> hide_picker()}
+                data-fly-to={@picking}
+                class="justify-between"
+              >
+                <span class="flex items-center gap-2">
+                  <.icon name="hero-building-storefront-mini" class="size-4 opacity-60" />
+                  <span data-fly-title>{gettext("Eating out")}</span>
+                </span>
+                <.icon
+                  :if={@picked == :eating_out}
+                  name="hero-check-mini"
+                  class="size-4 text-success"
+                />
+              </button>
+            </li>
+          </ul>
+          <.form for={%{}} id="meal-search" phx-change="search" phx-submit="search">
+            <.input
+              type="search"
+              name="q"
+              value={@query}
+              placeholder={gettext("Search meals")}
+              autocomplete="off"
+              phx-debounce="100"
+              class="input w-full"
+            />
+          </.form>
+          <ul id="choices" phx-update="stream" class="menu -mx-2 w-auto flex-nowrap overflow-y-auto">
+            <li
+              id="choices-empty"
+              class="hidden px-2 py-4 text-center text-sm text-base-content/60 only:block"
+            >
+              {gettext("No meals found.")}
+            </li>
+            <li :for={{id, meal} <- @streams.choices} id={id}>
+              <button
+                phx-click={JS.push("choose") |> hide_picker()}
+                phx-value-meal={meal.id}
+                data-fly-to={@picking}
+                class="justify-between"
+              >
+                <span class="flex flex-col items-start">
+                  <span data-fly-title>{meal.title}</span>
+                  <.cooked meal={meal} />
+                </span>
+                <.icon
+                  :if={match?(%{id: id} when id == meal.id, @picked)}
+                  name="hero-check-mini"
+                  class="size-4 text-success"
+                />
+              </button>
+            </li>
+          </ul>
+          <.link
+            :if={String.trim(@query) != ""}
+            id="add-meal"
+            navigate={~p"/meals/new?#{[title: String.trim(@query)]}"}
+            class="btn btn-ghost btn-sm mt-1 justify-start"
+          >
+            <.icon name="hero-plus-mini" class="size-4" />
+            {gettext("Add “%{title}” as a new meal", title: String.trim(@query))}
+          </.link>
+        </.focus_wrap>
+        <button
+          type="button"
+          class="modal-backdrop"
+          phx-click={hide_picker() |> JS.push("close_picker")}
+        >
+          {gettext("Close")}
+        </button>
+      </div>
+
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".LocalTime">
+        // The server only knows UTC; show the send time in the phone's own time zone.
+        export default {
+          mounted() { this.format() },
+          updated() { this.format() },
+          format() {
+            const at = new Date(this.el.dateTime)
+            this.el.textContent = at.toLocaleString([], {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})
+          }
+        }
+      </script>
+    </Layouts.app>
+    """
+  end
+
+  attr :meal, :any, required: true, doc: "a meal, or :eating_out"
+
+  defp tonight(assigns) do
+    ~H"""
+    <section id="tonight" class="card bg-primary text-primary-content">
+      <div class="card-body gap-3 p-5">
+        <p class="text-xs font-medium uppercase tracking-wider opacity-70">{gettext("Tonight")}</p>
+        <h2 class="text-2xl font-semibold tracking-tight">{dinner_title(@meal)}</h2>
+        <div :if={@meal != :eating_out} class="flex flex-wrap gap-2">
+          <.link navigate={~p"/meals/#{@meal}"} class="btn btn-sm">
+            <.icon name="hero-clipboard-document-list-mini" class="size-4" />
+            {gettext("Ingredients and notes")}
+          </.link>
+          <a
+            :for={link <- @meal.links}
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-sm"
+          >
+            <.icon name="hero-book-open-mini" class="size-4" /> {URI.parse(link).host}
+          </a>
+          <a
+            :for={file <- @meal.files}
+            href={~p"/files/#{file.id}"}
+            target="_blank"
+            class="btn btn-sm"
+          >
+            <.icon name="hero-document-text-mini" class="size-4" /> {file.filename}
+          </a>
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  attr :date, Date, required: true
+  attr :meal, :any, default: nil, doc: "a meal, :eating_out, or nil"
+
+  # A menu item with the day's dinner or "Choose dinner", and a clear button. The menu
+  # highlights the whole item, clear button included.
+  defp dinner(assigns) do
+    ~H"""
+    <li class="min-w-0 flex-nowrap">
+      <div class="flex min-w-0 items-center gap-1 px-1.5 py-0.5">
+        <button
+          id={"pick-#{@date}"}
+          phx-click={JS.push("pick", loading: "#meal-picker") |> show_picker()}
+          phx-value-date={@date}
+          class="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
+        >
+          <span :if={@meal == :eating_out} class="flex items-center gap-1.5 text-base-content/70">
+            <.icon name="hero-building-storefront-mini" class="size-4 shrink-0 opacity-60" />
+            <span data-fly-title class="truncate font-medium">{gettext("Eating out")}</span>
+          </span>
+          <span :if={is_map(@meal)} data-fly-title class="truncate font-medium">{@meal.title}</span>
+          <span :if={!@meal} class="flex items-center gap-1 text-sm text-base-content/40">
+            <.icon name="hero-plus-mini" class="size-4" /> {gettext("Choose dinner")}
+          </span>
+        </button>
+        <button
+          :if={@meal}
+          id={"clear-#{@date}"}
+          phx-click="clear"
+          phx-value-date={@date}
+          class="btn btn-ghost btn-xs btn-circle shrink-0 text-base-content/40 hover:text-error"
+          aria-label={gettext("Clear %{day}'s dinner", day: weekday(@date))}
+        >
+          <.icon name="hero-x-mark-mini" class="size-4" />
+        </button>
+      </div>
+    </li>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :on, :boolean, required: true
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  defp chip(assigns) do
+    ~H"""
+    <button
+      id={@id}
+      aria-pressed={to_string(@on)}
+      class={[
+        "btn btn-sm rounded-full transition",
+        (@on && "btn-soft btn-primary") || "btn-ghost line-through opacity-50"
+      ]}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </button>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :at, DateTime, required: true
+
+  defp sent_at(assigns) do
+    ~H"""
+    <time id={@id} phx-hook=".LocalTime" datetime={DateTime.to_iso8601(@at)}>
+      {Calendar.strftime(@at, "%a %-d %b, %H:%M UTC")}
+    </time>
+    """
+  end
+
+  slot :inner_block, required: true
+
+  defp sticky_bar(assigns) do
+    ~H"""
+    <div class="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div class="mx-auto max-w-2xl drop-shadow-lg">
+        {render_slot(@inner_block)}
+      </div>
+    </div>
+    """
+  end
+
+  @impl true
+  def handle_event("step", %{"step" => step}, socket) when step in ~w(plan shop) do
+    {:noreply, assign(socket, step: String.to_existing_atom(step), reviewing: false)}
+  end
+
+  def handle_event("review", _params, socket), do: {:noreply, assign(socket, :reviewing, true)}
+
+  def handle_event("pick", %{"date" => date}, socket) do
+    {:noreply, socket |> assign(:picking, Date.from_iso8601!(date)) |> search("")}
+  end
+
+  def handle_event("search", %{"q" => q}, socket), do: {:noreply, search(socket, q)}
+
+  def handle_event("close_picker", _params, socket), do: {:noreply, reset_search(socket)}
+
+  # The picker keeps showing its day while it slides away.
+  def handle_event("choose", %{"meal" => meal_id}, socket) do
+    Kitchen.plan_day!(socket.assigns.picking, meal_id, scope: socket.assigns.current_scope)
+    {:noreply, socket |> load_week() |> reset_search()}
+  end
+
+  def handle_event("eat_out", _params, socket) do
+    Kitchen.plan_day!(socket.assigns.picking, nil, %{eating_out: true},
+      scope: socket.assigns.current_scope
+    )
+
+    {:noreply, socket |> load_week() |> reset_search()}
+  end
+
+  def handle_event("clear", %{"date" => date}, socket) do
+    Kitchen.plan_day!(Date.from_iso8601!(date), nil, scope: socket.assigns.current_scope)
+    {:noreply, load_week(socket)}
+  end
+
+  def handle_event("set_store", %{"ingredient" => id, "store" => list_id}, socket) do
+    id
+    |> Kitchen.get_ingredient!(scope: socket.assigns.current_scope)
+    |> Kitchen.set_ingredient_store!(list_id, scope: socket.assigns.current_scope)
+
+    {:noreply, load_week(socket)}
+  end
+
+  def handle_event("toggle_planned", %{"id" => id}, socket) do
+    {:noreply, socket |> update(:skip_planned, &toggle(&1, id)) |> load_week()}
+  end
+
+  def handle_event("toggle_staples", _params, socket) do
+    {:noreply, socket |> update(:include_staples, &(!&1)) |> load_week()}
+  end
+
+  def handle_event("toggle_item", %{"ingredient" => id}, socket) do
+    {:noreply, update(socket, :skip_ingredients, &toggle(&1, id))}
+  end
+
+  def handle_event("send", _params, socket) do
+    %{
+      monday: monday,
+      skip_planned: skip_planned,
+      skip_ingredients: skip_ingredients,
+      include_staples: include_staples
+    } = socket.assigns
+
+    socket =
+      case Kitchen.send_to_bring(monday, skip_planned, skip_ingredients, include_staples,
+             scope: socket.assigns.current_scope
+           ) do
+        :ok ->
+          socket |> assign(send_failed: nil, reviewing: false) |> load_week()
+
+        {:error, error} ->
+          assign(socket, :send_failed, %{
+            reason: error_message(error),
+            text: as_text(socket.assigns.shopping, skip_ingredients)
+          })
+      end
+
+    {:noreply, socket}
+  end
+
+  defp toggle(list, value),
+    do: if(value in list, do: List.delete(list, value), else: [value | list])
+
+  defp planned_meal(days, date), do: Enum.find(days, &(&1.date == date)).dinner
+
+  defp dinner_title(:eating_out), do: gettext("Eating out")
+  defp dinner_title(meal), do: meal.title
+
+  defp to_send(groups, skip),
+    do:
+      Enum.sum_by(groups, fn group -> Enum.count(group.items, &(&1.ingredient.id not in skip)) end)
+
+  # The next opening starts from every meal. Closing has moved focus back to the day by
+  # the time this lands, so LiveView updates the search field, which it won't while focused.
+  defp reset_search(%{assigns: %{query: ""}} = socket), do: socket
+  defp reset_search(socket), do: search(socket, "")
+
+  defp show_picker(js) do
+    js
+    |> JS.push_focus()
+    |> JS.add_class("modal-open", to: "#meal-picker")
+    |> JS.focus(to: "#meal-search input")
+  end
+
+  defp hide_picker(js \\ %JS{}) do
+    js
+    |> JS.remove_class("modal-open", to: "#meal-picker")
+    |> JS.pop_focus()
+  end
+
+  defp search(socket, q) do
+    socket
+    |> assign(:query, q)
+    |> stream(
+      :choices,
+      Kitchen.search_meals!(q,
+        load: [:times_cooked, :last_cooked_on],
+        scope: socket.assigns.current_scope
+      ),
+      reset: true
+    )
+  end
+
+  # The list as plain text, to paste into Bring! by hand.
+  defp as_text(groups, skip_ingredients) do
+    groups
+    |> Enum.map(fn group ->
+      %{group | items: Enum.reject(group.items, &(&1.ingredient.id in skip_ingredients))}
+    end)
+    |> Enum.reject(&(&1.items == []))
+    |> Enum.map_join("\n\n", fn group ->
+      lines =
+        Enum.map(group.items, fn item ->
+          Enum.join(Enum.reject([item.ingredient.name, item.amount], &is_nil/1), " – ")
+        end)
+
+      Enum.join([(group.store && group.store.name) || "?" | lines], "\n")
+    end)
+  end
+
+  defp week_path(date), do: ~p"/?week=#{Date.to_iso8601(Date.beginning_of_week(date))}"
+
+  defp relative_week(monday) do
+    case Date.diff(monday, Date.beginning_of_week(Date.utc_today())) do
+      0 -> gettext("This week")
+      7 -> gettext("Next week")
+      -7 -> gettext("Last week")
+      _ -> week_label(monday)
+    end
+  end
+
+  defp weekday(date) do
+    Enum.at(
+      [
+        gettext("Mon"),
+        gettext("Tue"),
+        gettext("Wed"),
+        gettext("Thu"),
+        gettext("Fri"),
+        gettext("Sat"),
+        gettext("Sun")
+      ],
+      Date.day_of_week(date) - 1
+    )
+  end
+
+  defp week_label(monday) do
+    sunday = Date.add(monday, 6)
+    gettext("%{from} – %{to}", from: short_date(monday), to: short_date(sunday))
+  end
+
+  defp short_date(date), do: "#{date.day}/#{date.month}"
+end

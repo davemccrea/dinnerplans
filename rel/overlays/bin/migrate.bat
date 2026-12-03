@@ -1,1 +1,1 @@
-call "%~dp0\easymeals" eval Easymeals.Release.migrate
+call "%~dp0\dinner_plans" eval DinnerPlans.Release.migrate

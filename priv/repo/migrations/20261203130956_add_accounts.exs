@@ -1,4 +1,4 @@
-defmodule Easymeals.Repo.Migrations.AddAccounts do
+defmodule DinnerPlans.Repo.Migrations.AddAccounts do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 

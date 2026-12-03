@@ -89,7 +89,7 @@
     "global": false,
     "strategy": "attribute"
   },
-  "repo": "Elixir.Easymeals.Repo",
+  "repo": "Elixir.DinnerPlans.Repo",
   "schema": null,
   "table": "bring_lists",
   "temporal": null

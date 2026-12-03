@@ -1,4 +1,4 @@
-# Runs Easymeals and its Postgres on the home server. Set the variables in a
+# Runs DinnerPlans and its Postgres on the home server. Set the variables in a
 # `.env` file next to this one (see .env.example), then `docker compose up -d --build`.
 services:
   app:
@@ -11,6 +11,7 @@ services:
     ports:
       - "127.0.0.1:${PORT:-4000}:4000"
     environment:
+      # The database keeps the old app name so existing data stays put.
       DATABASE_URL: ecto://postgres:postgres@db/easymeals
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?run mix phx.gen.secret and put it in .env}
       PHX_HOST: ${PHX_HOST:?set to the server's tailnet name, e.g. homeserver.tail1234.ts.net}
@@ -18,7 +19,7 @@ services:
     command: ["sh", "-c", "/app/bin/migrate && exec /app/bin/server"]
 
   db:
-    # Easymeals.Repo.min_pg_version is 17.
+    # DinnerPlans.Repo.min_pg_version is 17.
     image: postgres:17
     restart: unless-stopped
     environment:

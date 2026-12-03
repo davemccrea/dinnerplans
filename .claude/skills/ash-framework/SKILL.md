@@ -1,6 +1,6 @@
 ---
 name: ash-framework
-description: "Load before editing anything in lib/easymeals or calling a Kitchen code interface: Ash resources, actions, calculations, changes, AshPhoenix forms, AshPostgres migrations, AshOban jobs, or debugging an Ash.Error."
+description: "Load before editing anything in lib/dinner_plans or calling a Kitchen code interface: Ash resources, actions, calculations, changes, AshPhoenix forms, AshPostgres migrations, AshOban jobs, or debugging an Ash.Error."
 metadata:
   managed-by: usage-rules
 ---

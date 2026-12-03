@@ -1,6 +1,6 @@
 ---
 name: phoenix-framework
-description: "Load before editing anything in lib/easymeals_web or test/easymeals_web: LiveViews, HEEx templates, components, forms, router, controllers, LiveView tests."
+description: "Load before editing anything in lib/dinner_plans_web or test/dinner_plans_web: LiveViews, HEEx templates, components, forms, router, controllers, LiveView tests."
 metadata:
   managed-by: usage-rules
 ---

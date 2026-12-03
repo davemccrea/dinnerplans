@@ -128,7 +128,7 @@
     "global": false,
     "strategy": "attribute"
   },
-  "repo": "Elixir.Easymeals.Repo",
+  "repo": "Elixir.DinnerPlans.Repo",
   "schema": null,
   "table": "meal_ingredients",
   "temporal": null

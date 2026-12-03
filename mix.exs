@@ -1,9 +1,9 @@
-defmodule Easymeals.MixProject do
+defmodule DinnerPlans.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :easymeals,
+      app: :dinner_plans,
       version: "0.1.0",
       elixir: "~> 1.17",
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -19,12 +19,12 @@ defmodule Easymeals.MixProject do
           build: [
             "ash-framework": [
               description:
-                "Load before editing anything in lib/easymeals or calling a Kitchen code interface: Ash resources, actions, calculations, changes, AshPhoenix forms, AshPostgres migrations, AshOban jobs, or debugging an Ash.Error.",
+                "Load before editing anything in lib/dinner_plans or calling a Kitchen code interface: Ash resources, actions, calculations, changes, AshPhoenix forms, AshPostgres migrations, AshOban jobs, or debugging an Ash.Error.",
               usage_rules: [:ash, ~r/^ash_/, :spark, :reactor]
             ],
             "phoenix-framework": [
               description:
-                "Load before editing anything in lib/easymeals_web or test/easymeals_web: LiveViews, HEEx templates, components, forms, router, controllers, LiveView tests.",
+                "Load before editing anything in lib/dinner_plans_web or test/dinner_plans_web: LiveViews, HEEx templates, components, forms, router, controllers, LiveView tests.",
               usage_rules: [:phoenix, ~r/^phoenix_/]
             ],
             "elixir-otp": [
@@ -48,7 +48,7 @@ defmodule Easymeals.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {Easymeals.Application, []},
+      mod: {DinnerPlans.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end
@@ -125,10 +125,10 @@ defmodule Easymeals.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ash.setup --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["compile", "tailwind easymeals", "esbuild easymeals"],
+      "assets.build": ["compile", "tailwind dinner_plans", "esbuild dinner_plans"],
       "assets.deploy": [
-        "tailwind easymeals --minify",
-        "esbuild easymeals --minify",
+        "tailwind dinner_plans --minify",
+        "esbuild dinner_plans --minify",
         "phx.digest"
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]

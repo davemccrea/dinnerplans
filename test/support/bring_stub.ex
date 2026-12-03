@@ -1,4 +1,4 @@
-defmodule Easymeals.BringStub do
+defmodule DinnerPlans.BringStub do
   @moduledoc "Stands in for Bring!'s API in tests. Records saved items to the test process."
   import Plug.Conn
 
@@ -6,7 +6,7 @@ defmodule Easymeals.BringStub do
   def stub(lists, catalog \\ [%{key: "Zwiebeln", name: "Onions"}], listed \\ %{}) do
     test = self()
 
-    Req.Test.stub(Easymeals.Bring.Client, fn conn ->
+    Req.Test.stub(DinnerPlans.Bring.Client, fn conn ->
       case {conn.method, conn.request_path} do
         {"POST", "/rest/v2/bringauth"} ->
           {:ok, body, conn} = read_body(conn)

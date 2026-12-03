@@ -9,13 +9,13 @@ import Config
 
 config :ash_oban, pro?: false
 
-config :easymeals, Oban,
+config :dinner_plans, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
   queues: [default: 10],
   lifeline: [rescue_after: {2, :hours}],
   pruner: [max_age: {1, :day}],
-  repo: Easymeals.Repo,
+  repo: DinnerPlans.Repo,
   cron: [crontab: []]
 
 # These enable behaviors that will become the default in the next major
@@ -65,20 +65,20 @@ config :spark,
     "Ash.Domain": [section_order: [:resources, :policies, :authorization, :domain, :execution]]
   ]
 
-config :easymeals,
-  ecto_repos: [Easymeals.Repo],
+config :dinner_plans,
+  ecto_repos: [DinnerPlans.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Easymeals.Accounts, Easymeals.Kitchen]
+  ash_domains: [DinnerPlans.Accounts, DinnerPlans.Kitchen]
 
 # Configure the endpoint
-config :easymeals, EasymealsWeb.Endpoint,
+config :dinner_plans, DinnerPlansWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
-    formats: [html: EasymealsWeb.ErrorHTML, json: EasymealsWeb.ErrorJSON],
+    formats: [html: DinnerPlansWeb.ErrorHTML, json: DinnerPlansWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: Easymeals.PubSub,
+  pubsub_server: DinnerPlans.PubSub,
   live_view: [signing_salt: "nfgZupLI"]
 
 # Configure LiveView
@@ -93,12 +93,12 @@ config :phoenix_live_view,
 #
 # For production it's recommended to configure a different adapter
 # at the `config/runtime.exs`.
-config :easymeals, Easymeals.Mailer, adapter: Swoosh.Adapters.Local
+config :dinner_plans, DinnerPlans.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.25.4",
-  easymeals: [
+  dinner_plans: [
     args:
       ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
@@ -108,7 +108,7 @@ config :esbuild,
 # Configure tailwind (the version is required)
 config :tailwind,
   version: "4.3.3",
-  easymeals: [
+  dinner_plans: [
     args: ~w(
       --input=assets/css/app.css
       --output=priv/static/assets/css/app.css

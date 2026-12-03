@@ -1,4 +1,4 @@
-defmodule EasymealsWeb.ConnCase do
+defmodule DinnerPlansWeb.ConnCase do
   @moduledoc """
   This module defines the test case to be used by
   tests that require setting up a connection.
@@ -11,7 +11,7 @@ defmodule EasymealsWeb.ConnCase do
   we enable the SQL sandbox, so changes done to the database
   are reverted at the end of every test. If you are using
   PostgreSQL, you can even run database tests asynchronously
-  by setting `use EasymealsWeb.ConnCase, async: true`, although
+  by setting `use DinnerPlansWeb.ConnCase, async: true`, although
   this option is not recommended for other databases.
   """
 
@@ -20,28 +20,28 @@ defmodule EasymealsWeb.ConnCase do
   using do
     quote do
       # The default endpoint for testing
-      @endpoint EasymealsWeb.Endpoint
+      @endpoint DinnerPlansWeb.Endpoint
 
-      use EasymealsWeb, :verified_routes
+      use DinnerPlansWeb, :verified_routes
 
       # Import conveniences for testing with connections
       import Plug.Conn
       import Phoenix.ConnTest
-      import EasymealsWeb.ConnCase
-      import Easymeals.DataCase, only: [account_fixture: 0, account_fixture: 1]
+      import DinnerPlansWeb.ConnCase
+      import DinnerPlans.DataCase, only: [account_fixture: 0, account_fixture: 1]
     end
   end
 
   @doc "Setup that signs `conn` in to a new account: `setup :sign_in`."
   def sign_in(%{conn: conn}) do
-    account = Easymeals.DataCase.account_fixture()
+    account = DinnerPlans.DataCase.account_fixture()
     %{conn: sign_in(conn, account), account: account}
   end
 
   def sign_in(conn, account), do: Plug.Test.init_test_session(conn, account_id: account.id)
 
   setup tags do
-    Easymeals.DataCase.setup_sandbox(tags)
+    DinnerPlans.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 end

@@ -86,7 +86,7 @@
     "global": null,
     "strategy": null
   },
-  "repo": "Elixir.Easymeals.Repo",
+  "repo": "Elixir.DinnerPlans.Repo",
   "schema": null,
   "table": "planned_days",
   "temporal": null

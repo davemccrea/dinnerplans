@@ -1,4 +1,4 @@
-# Easymeals
+# DinnerPlans
 
 Plan the week's dinners and send what you need to your Bring! shopping list.
 

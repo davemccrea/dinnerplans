@@ -1,6 +1,6 @@
 import Config
 
-config :easymeals, Oban, testing: :manual
+config :dinner_plans, Oban, testing: :manual
 
 config :ash,
   policies: [show_policy_breakdowns?: true],
@@ -12,7 +12,7 @@ config :ash,
 # The MIX_TEST_PARTITION environment variable can be used
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
-config :easymeals, Easymeals.Repo,
+config :dinner_plans, DinnerPlans.Repo,
   username: "david",
   password: nil,
   hostname: "localhost",
@@ -22,13 +22,13 @@ config :easymeals, Easymeals.Repo,
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
-config :easymeals, EasymealsWeb.Endpoint,
+config :dinner_plans, DinnerPlansWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
   secret_key_base: "2cpltSLMo7uxkyyNCuTO9cwNRwFkmjiOgOQnN60AUOoJjn9l5HJHIn/bu3w4vMaW",
   server: false
 
 # In test we don't send emails
-config :easymeals, Easymeals.Mailer, adapter: Swoosh.Adapters.Test
+config :dinner_plans, DinnerPlans.Mailer, adapter: Swoosh.Adapters.Test
 
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false
@@ -47,5 +47,5 @@ config :phoenix_live_view,
 config :phoenix,
   sort_verified_routes_query_params: true
 
-config :easymeals, allowed_emails: ["family@example.com"]
-config :easymeals, bring_req_options: [plug: {Req.Test, Easymeals.Bring.Client}]
+config :dinner_plans, allowed_emails: ["family@example.com"]
+config :dinner_plans, bring_req_options: [plug: {Req.Test, DinnerPlans.Bring.Client}]

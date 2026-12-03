@@ -1,0 +1,148 @@
+defmodule DinnerPlansWeb.MealLiveTest do
+  use DinnerPlansWeb.ConnCase
+
+  import Phoenix.LiveViewTest
+  alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.Ingredient
+
+  setup :sign_in
+
+  setup %{account: account} do
+    Ash.create!(Ingredient, %{key: "Zwiebeln", names: %{"en-GB" => "Onions"}},
+      action: :import_catalog_item,
+      tenant: account.id
+    )
+
+    Kitchen.create_meal!(%{title: "Old", meal_ingredients: [%{ingredient_name: "Gochujang"}]},
+      scope: account
+    )
+
+    :ok
+  end
+
+  test "removes ingredient rows and links before saving", %{account: account, conn: conn} do
+    [meal] = Kitchen.list_meals!(scope: account)
+
+    meal =
+      Kitchen.update_meal!(meal, %{links: ["https://a.example", "https://b.example"]},
+        scope: account
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
+
+    view |> element("#ingredient-0 button") |> render_click()
+    view |> element("#link-0 button") |> render_click()
+
+    refute has_element?(view, ~s(#ingredient-0-name[value="Gochujang"]))
+    assert has_element?(view, ~s(#link-0-url[value="https://b.example"]))
+
+    {:ok, _show, _html} =
+      view |> form("#meal-form") |> render_submit() |> follow_redirect(conn)
+
+    meal = Kitchen.get_meal!(meal.id, load: :meal_ingredients, scope: account)
+    assert meal.meal_ingredients == []
+    assert meal.links == ["https://b.example"]
+  end
+
+  test "suggests the existing ingredient for a close new name", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+
+    type =
+      &render_change(view, "validate", %{
+        meal: %{meal_ingredients: %{"0" => %{ingredient_name: &1}}}
+      })
+
+    type.("Onoins")
+    assert view |> element("#ingredient-0-suggestion") |> render() =~ "Did you mean Onions?"
+
+    for name <- ["onions", "Garlic powder", ""] do
+      type.(name)
+      refute has_element?(view, "#ingredient-0-suggestion")
+    end
+  end
+
+  test "creates a meal with ingredients, a link and a file, then deletes it", %{
+    account: account,
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+
+    # Catalog and custom ingredients are suggested.
+    assert has_element?(view, ~s(#ingredient-names option[value="Onions"]))
+    assert has_element?(view, ~s(#ingredient-names option[value="Gochujang"]))
+
+    # Typing in the empty last row adds another.
+    view
+    |> form("#meal-form",
+      meal: %{
+        title: "Soup",
+        meal_ingredients: %{"0" => %{ingredient_name: "Onions", amount: "2"}},
+        links: ["https://www.bbc.co.uk/food/soup"]
+      }
+    )
+    |> render_change()
+
+    assert has_element?(view, "#ingredient-1-name")
+    # The submit below also sends the new blank link row.
+    assert has_element?(view, "#link-1-url")
+
+    file =
+      file_input(view, "#meal-form", :files, [
+        %{name: "recipe.pdf", content: "%PDF-1.4 soup", type: "application/pdf"}
+      ])
+
+    render_upload(file, "recipe.pdf")
+
+    {:ok, show, _html} =
+      view
+      |> form("#meal-form",
+        meal: %{
+          title: "Soup",
+          meal_ingredients: %{"0" => %{ingredient_name: "Onions", amount: "2"}},
+          links: ["https://www.bbc.co.uk/food/soup"]
+        }
+      )
+      |> render_submit()
+      |> follow_redirect(conn)
+
+    assert has_element?(show, "#meal-ingredients", "Onions")
+    assert has_element?(show, "#meal-links a[target=_blank]", "www.bbc.co.uk")
+    assert has_element?(show, "#meal-files a[target=_blank]", "recipe.pdf")
+
+    [file] = Ash.read!(Kitchen.MealFile, tenant: account.id)
+    file_conn = get(conn, ~p"/files/#{file.id}")
+    assert file_conn.resp_body == "%PDF-1.4 soup"
+    assert get_resp_header(file_conn, "content-type") == ["application/pdf"]
+
+    {:ok, _index, _html} =
+      show |> element("#delete-meal") |> render_click() |> follow_redirect(conn, ~p"/meals")
+
+    assert Ash.read!(Kitchen.MealFile, tenant: account.id) == []
+  end
+
+  test "editing keeps rows and shows a bad link's error", %{account: account, conn: conn} do
+    [meal] = Kitchen.list_meals!(scope: account)
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
+
+    assert has_element?(view, ~s(#ingredient-0-name[value="Gochujang"]))
+    assert has_element?(view, "#ingredient-1-name")
+
+    view
+    |> form("#meal-form", meal: %{title: "Old", links: ["javascript:alert(1)"]})
+    |> render_submit()
+
+    assert has_element?(view, "#meal-error")
+  end
+
+  test "saves notes and shows them on the meal", %{account: account, conn: conn} do
+    [meal] = Kitchen.list_meals!(scope: account)
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
+
+    view
+    |> form("#meal-form", meal: %{notes: "Freezes well"})
+    |> render_submit()
+
+    {:ok, _view, html} = live(conn, ~p"/meals/#{meal}")
+    assert html =~ "Freezes well"
+  end
+end

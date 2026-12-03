@@ -12,20 +12,20 @@ import Config
 # If you use `mix release`, you need to explicitly enable the server
 # by passing the PHX_SERVER=true when you start it:
 #
-#     PHX_SERVER=true bin/easymeals start
+#     PHX_SERVER=true bin/dinner_plans start
 #
 # Alternatively, you can use `mix phx.gen.release` to generate a `bin/server`
 # script that automatically sets the env var above.
 if System.get_env("PHX_SERVER") do
-  config :easymeals, EasymealsWeb.Endpoint, server: true
+  config :dinner_plans, DinnerPlansWeb.Endpoint, server: true
 end
 
-config :easymeals, EasymealsWeb.Endpoint,
+config :dinner_plans, DinnerPlansWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
 if config_env() != :test do
   # The Bring! emails that may sign in, comma-separated.
-  config :easymeals,
+  config :dinner_plans,
     allowed_emails:
       System.get_env("ALLOWED_EMAILS", "")
       |> String.split(",", trim: true)
@@ -34,7 +34,7 @@ end
 
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
-  config :easymeals, EasymealsWeb.Endpoint,
+  config :dinner_plans, DinnerPlansWeb.Endpoint,
     live_reload: [
       web_console_logger: true,
       patterns: [
@@ -43,8 +43,8 @@ if config_env() == :dev do
         # Gettext translations
         ~r"priv/gettext/.*\.po$"E,
         # Router, Controllers, LiveViews and LiveComponents
-        ~r"lib/easymeals_web/router\.ex$"E,
-        ~r"lib/easymeals_web/(controllers|live|components)/.*\.(ex|heex)$"E
+        ~r"lib/dinner_plans_web/router\.ex$"E,
+        ~r"lib/dinner_plans_web/(controllers|live|components)/.*\.(ex|heex)$"E
       ]
     ]
 end
@@ -59,7 +59,7 @@ if config_env() == :prod do
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
-  config :easymeals, Easymeals.Repo,
+  config :dinner_plans, DinnerPlans.Repo,
     # ssl: true,
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
@@ -81,9 +81,9 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
-  config :easymeals, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
+  config :dinner_plans, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
-  config :easymeals, EasymealsWeb.Endpoint,
+  config :dinner_plans, DinnerPlansWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
       # Enable IPv6 and bind on all interfaces.
@@ -109,7 +109,7 @@ if config_env() == :prod do
   # To get SSL working, you will need to add the `https` key
   # to your endpoint configuration:
   #
-  #     config :easymeals, EasymealsWeb.Endpoint,
+  #     config :dinner_plans, DinnerPlansWeb.Endpoint,
   #       https: [
   #         ...,
   #         port: 443,
@@ -131,7 +131,7 @@ if config_env() == :prod do
   # We also recommend setting `force_ssl` in your config/prod.exs,
   # ensuring no data is ever sent via http, always redirecting to https:
   #
-  #     config :easymeals, EasymealsWeb.Endpoint,
+  #     config :dinner_plans, DinnerPlansWeb.Endpoint,
   #       force_ssl: [hsts: true]
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
@@ -141,7 +141,7 @@ if config_env() == :prod do
   # In production you need to configure the mailer to use a different adapter.
   # Here is an example configuration for Mailgun:
   #
-  #     config :easymeals, Easymeals.Mailer,
+  #     config :dinner_plans, DinnerPlans.Mailer,
   #       adapter: Swoosh.Adapters.Mailgun,
   #       api_key: System.get_env("MAILGUN_API_KEY"),
   #       domain: System.get_env("MAILGUN_DOMAIN")

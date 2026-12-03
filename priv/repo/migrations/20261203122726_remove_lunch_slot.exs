@@ -1,4 +1,4 @@
-defmodule Easymeals.Repo.Migrations.RemoveLunchSlot do
+defmodule DinnerPlans.Repo.Migrations.RemoveLunchSlot do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 

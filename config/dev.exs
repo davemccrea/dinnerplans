@@ -5,7 +5,7 @@ config :ash,
   keyset_signing_secret: "6uLdkZG6ncdDOXNv6MAPCns0sOkhfi9Y6gmRr9XcpO0"
 
 # Configure your database
-config :easymeals, Easymeals.Repo,
+config :dinner_plans, DinnerPlans.Repo,
   username: "david",
   password: nil,
   hostname: "localhost",
@@ -20,7 +20,7 @@ config :easymeals, Easymeals.Repo,
 # The watchers configuration can be used to run external
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
-config :easymeals, EasymealsWeb.Endpoint,
+config :dinner_plans, DinnerPlansWeb.Endpoint,
   # All interfaces, so phones on the network can reach it.
   http: [ip: {0, 0, 0, 0}],
   check_origin: false,
@@ -28,8 +28,8 @@ config :easymeals, EasymealsWeb.Endpoint,
   debug_errors: true,
   secret_key_base: "0eqACzNSb2ZVS+0TBSuww0UMFISrupDqqrfoMGA36QD8KIGze5IcZDcMGCegDM4h",
   watchers: [
-    esbuild: {Esbuild, :install_and_run, [:easymeals, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:easymeals, ~w(--watch)]}
+    esbuild: {Esbuild, :install_and_run, [:dinner_plans, ~w(--sourcemap=inline --watch)]},
+    tailwind: {Tailwind, :install_and_run, [:dinner_plans, ~w(--watch)]}
   ]
 
 # ## SSL Support
@@ -56,7 +56,7 @@ config :easymeals, EasymealsWeb.Endpoint,
 # different ports.
 
 # Enable dev routes for dashboard and mailbox
-config :easymeals, dev_routes: true
+config :dinner_plans, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"

@@ -2,4 +2,4 @@
 set -eu
 
 cd -P -- "$(dirname -- "$0")"
-exec ./easymeals eval Easymeals.Release.migrate
+exec ./dinner_plans eval DinnerPlans.Release.migrate

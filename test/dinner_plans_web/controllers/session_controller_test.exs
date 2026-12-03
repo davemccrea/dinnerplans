@@ -1,0 +1,60 @@
+defmodule DinnerPlansWeb.SessionControllerTest do
+  use DinnerPlansWeb.ConnCase
+
+  import Phoenix.LiveViewTest
+  alias DinnerPlans.{BringStub, Kitchen}
+
+  setup do
+    BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
+    :ok
+  end
+
+  defp sign_in_with(conn, email, password) do
+    post(conn, ~p"/sign-in", %{"account" => %{"email" => email, "password" => password}})
+  end
+
+  test "pages need an account", %{conn: conn} do
+    assert redirected_to(get(conn, ~p"/meals")) == ~p"/sign-in"
+    assert redirected_to(get(conn, ~p"/files/#{Ecto.UUID.generate()}")) == ~p"/sign-in"
+    assert html_response(get(conn, ~p"/sign-in"), 200) =~ "Bring! email"
+  end
+
+  test "an invited Bring! account signs in and gets its lists", %{conn: conn} do
+    conn = sign_in_with(conn, " Family@Example.com ", "secret")
+    assert redirected_to(conn) == ~p"/"
+    # A persistent cookie, so a browser restart keeps the phone signed in.
+    assert conn.resp_cookies["_dinner_plans_key"].max_age > 365 * 24 * 60 * 60
+
+    account = DinnerPlans.Accounts.get_signed_in_account!(get_session(conn, :account_id))
+    assert [%{uuid: "lidl"}] = Kitchen.list_bring_lists!(scope: account)
+    assert {:ok, _view, _html} = live(recycle(conn), ~p"/")
+  end
+
+  test "an email not on the allow-list is refused without asking Bring!", %{conn: conn} do
+    Req.Test.stub(DinnerPlans.Bring.Client, fn _ -> raise "Bring! was asked" end)
+    conn = sign_in_with(conn, "stranger@example.com", "secret")
+
+    assert html_response(conn, 200) =~ "isn&#39;t invited"
+    refute get_session(conn, :account_id)
+  end
+
+  test "a wrong password is refused", %{conn: conn} do
+    conn = sign_in_with(conn, "family@example.com", "wrong")
+
+    assert html_response(conn, 200) =~ "doesn&#39;t know that email and password"
+    refute get_session(conn, :account_id)
+  end
+
+  test "each account sees only its own meals", %{conn: conn} do
+    mine = account_fixture()
+    theirs = account_fixture(%{bring_uuid: "user-2", email: "friend@example.com"})
+    Kitchen.create_meal!(%{title: "My soup"}, scope: mine)
+    their_pie = Kitchen.create_meal!(%{title: "Their pie"}, scope: theirs)
+
+    {:ok, _view, html} = live(sign_in(conn, mine), ~p"/meals")
+    assert html =~ "My soup"
+    refute html =~ "Their pie"
+
+    assert_raise Ash.Error.Invalid, fn -> live(sign_in(conn, mine), ~p"/meals/#{their_pie}") end
+  end
+end
