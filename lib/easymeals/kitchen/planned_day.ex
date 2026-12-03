@@ -36,12 +36,15 @@ defmodule Easymeals.Kitchen.PlannedDay do
       """
 
       argument :monday, :date, allow_nil?: false
+      argument :skip_dates, {:array, :date}, default: []
       run Easymeals.Kitchen.ShoppingList
     end
 
     action :send_to_bring do
-      description "Puts the week's shopping list on each store's Bring! list."
+      description "Puts the week's shopping list, less the skipped days and ingredients, on each store's Bring! list."
       argument :monday, :date, allow_nil?: false
+      argument :skip_dates, {:array, :date}, default: []
+      argument :skip_ingredients, {:array, :uuid}, default: []
       run Easymeals.Kitchen.SendToBring
     end
   end

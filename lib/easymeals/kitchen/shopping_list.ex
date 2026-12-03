@@ -14,7 +14,7 @@ defmodule Easymeals.Kitchen.ShoppingList do
 
     input.arguments.monday
     |> Kitchen.list_week!(load: [meal: [meal_ingredients: [ingredient: [:name, :store_list]]]])
-    |> Enum.filter(& &1.meal)
+    |> Enum.filter(&(&1.meal && &1.date not in input.arguments.skip_dates))
     |> Enum.flat_map(& &1.meal.meal_ingredients)
     |> Enum.group_by(& &1.ingredient.id)
     |> Enum.map(fn {_id, [first | _] = rows} ->

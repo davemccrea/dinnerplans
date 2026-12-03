@@ -63,6 +63,23 @@ defmodule EasymealsWeb.ShoppingListTest do
     refute has_element?(view, "#send-failed")
   end
 
+  test "unticked days and ingredients stay off the Bring! list", %{
+    conn: conn,
+    gochujang: gochujang
+  } do
+    {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
+
+    view |> element("#shop-day-2026-11-30") |> render_click()
+    assert has_element?(view, "#store-lidl li", "2")
+    refute has_element?(view, "#store-lidl li", "1 + 2")
+
+    view |> element("#shop-item-#{gochujang.id}") |> render_click()
+    view |> element("#send-to-bring") |> render_click()
+
+    assert_received {:bring_saved, "lidl",
+                     %{"changes" => [%{"itemId" => "Zwiebeln", "spec" => "2"}]}}
+  end
+
   test "a failed send shows the error and the list as text", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
     System.delete_env("BRING_PASSWORD")

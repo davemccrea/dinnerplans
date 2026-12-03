@@ -33,8 +33,11 @@ defmodule Easymeals.Kitchen do
     resource Easymeals.Kitchen.PlannedDay do
       define :list_week, action: :week, args: [:monday]
       define :plan_day, action: :plan, args: [:date, :meal_id]
-      define :shopping_list, action: :shopping_list, args: [:monday]
-      define :send_to_bring, action: :send_to_bring, args: [:monday]
+      define :shopping_list, action: :shopping_list, args: [:monday, {:optional, :skip_dates}]
+
+      define :send_to_bring,
+        action: :send_to_bring,
+        args: [:monday, {:optional, :skip_dates}, {:optional, :skip_ingredients}]
     end
 
     resource Easymeals.Kitchen.MealFile do

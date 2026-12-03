@@ -7,8 +7,14 @@ defmodule Easymeals.Kitchen.SendToBring do
 
   @impl true
   def run(input, _opts, _context) do
+    skip = input.arguments.skip_ingredients
+
     input.arguments.monday
-    |> Kitchen.shopping_list!()
+    |> Kitchen.shopping_list!(input.arguments.skip_dates)
+    |> Enum.map(fn group ->
+      %{group | items: Enum.reject(group.items, &(&1.ingredient.id in skip))}
+    end)
+    |> Enum.reject(&(&1.items == []))
     |> Enum.reduce_while(:ok, fn
       %{store: nil}, _ ->
         {:halt, {:error, "no Bring! lists yet; sync them in Settings"}}

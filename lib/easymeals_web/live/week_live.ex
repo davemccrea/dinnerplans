@@ -23,6 +23,8 @@ defmodule EasymealsWeb.WeekLive do
      |> assign(:monday, monday)
      |> assign(:picking, nil)
      |> assign(:send_failed, nil)
+     |> assign(:skip_dates, [])
+     |> assign(:skip_ingredients, [])
      |> load_week()}
   end
 
@@ -41,7 +43,7 @@ defmodule EasymealsWeb.WeekLive do
 
     socket
     |> assign(:days, days)
-    |> assign(:shopping, Kitchen.shopping_list!(socket.assigns.monday))
+    |> assign(:shopping, Kitchen.shopping_list!(socket.assigns.monday, socket.assigns.skip_dates))
   end
 
   @impl true
@@ -73,11 +75,11 @@ defmodule EasymealsWeb.WeekLive do
       </div>
 
       <ol id="days" class="menu w-full rounded-box border border-base-300">
-        <li :for={{date, meal} <- @days} id={"day-#{date}"}>
+        <li :for={{date, meal} <- @days} id={"day-#{date}"} class="flex-row items-center">
           <button
             phx-click="pick"
             phx-value-date={date}
-            class={["gap-4 py-3", date == Date.utc_today() && "bg-base-200"]}
+            class={["grow gap-4 py-3", date == Date.utc_today() && "bg-base-200"]}
           >
             <span class="w-12 shrink-0 text-sm text-base-content/60">
               <span class="block font-medium text-base-content">{weekday(date)}</span>
@@ -86,6 +88,17 @@ defmodule EasymealsWeb.WeekLive do
             <span :if={meal} class="font-medium">{meal.title}</span>
             <span :if={!meal} class="text-base-content/40">{gettext("Choose dinner")}</span>
           </button>
+          <.input
+            :if={meal}
+            type="checkbox"
+            id={"shop-day-#{date}"}
+            name="shop_day"
+            checked={date not in @skip_dates}
+            phx-click="toggle_day"
+            phx-value-date={date}
+            aria-label={gettext("Shop for %{meal}", meal: meal.title)}
+            wrapper_class="px-3"
+          />
         </li>
       </ol>
 
@@ -129,7 +142,20 @@ defmodule EasymealsWeb.WeekLive do
               id={"item-#{item.ingredient.id}"}
               class="list-row items-center py-2"
             >
-              <span class="list-col-grow truncate">
+              <.input
+                type="checkbox"
+                id={"shop-item-#{item.ingredient.id}"}
+                name="shop_item"
+                checked={item.ingredient.id not in @skip_ingredients}
+                phx-click="toggle_item"
+                phx-value-ingredient={item.ingredient.id}
+                aria-label={gettext("Shop for %{ingredient}", ingredient: item.ingredient.name)}
+                wrapper_class={nil}
+              />
+              <span class={[
+                "list-col-grow truncate transition-opacity",
+                item.ingredient.id in @skip_ingredients && "line-through opacity-40"
+              ]}>
                 {item.ingredient.name}
                 <span :if={item.amount} class="text-base-content/60">{item.amount}</span>
               </span>
@@ -218,29 +244,49 @@ defmodule EasymealsWeb.WeekLive do
     {:noreply, load_week(socket)}
   end
 
+  def handle_event("toggle_day", %{"date" => date}, socket) do
+    socket = update(socket, :skip_dates, &toggle(&1, Date.from_iso8601!(date)))
+    {:noreply, load_week(socket)}
+  end
+
+  def handle_event("toggle_item", %{"ingredient" => id}, socket) do
+    {:noreply, update(socket, :skip_ingredients, &toggle(&1, id))}
+  end
+
   def handle_event("send", _params, socket) do
+    %{monday: monday, skip_dates: skip_dates, skip_ingredients: skip_ingredients} =
+      socket.assigns
+
     socket =
-      case Kitchen.send_to_bring(socket.assigns.monday) do
+      case Kitchen.send_to_bring(monday, skip_dates, skip_ingredients) do
         :ok ->
           socket |> assign(:send_failed, nil) |> put_flash(:info, gettext("Sent to Bring!"))
 
         {:error, error} ->
           assign(socket, :send_failed, %{
             reason: error_message(error),
-            text: as_text(socket.assigns.shopping)
+            text: as_text(socket.assigns.shopping, skip_ingredients)
           })
       end
 
     {:noreply, socket}
   end
 
+  defp toggle(list, value),
+    do: if(value in list, do: List.delete(list, value), else: [value | list])
+
   defp search(socket, q) do
     stream(socket, :choices, Kitchen.search_meals!(q), reset: true)
   end
 
   # The list as plain text, to paste into Bring! by hand.
-  defp as_text(groups) do
-    Enum.map_join(groups, "\n\n", fn group ->
+  defp as_text(groups, skip_ingredients) do
+    groups
+    |> Enum.map(fn group ->
+      %{group | items: Enum.reject(group.items, &(&1.ingredient.id in skip_ingredients))}
+    end)
+    |> Enum.reject(&(&1.items == []))
+    |> Enum.map_join("\n\n", fn group ->
       lines =
         Enum.map(group.items, fn item ->
           Enum.join(Enum.reject([item.ingredient.name, item.amount], &is_nil/1), " – ")
