@@ -19,7 +19,7 @@ defmodule DinnerPlansWeb.StaplesLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:week}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:staples}>
       <section class="space-y-4">
         <.link navigate={~p"/"} class="btn btn-ghost btn-sm -ml-3">
           <.icon name="hero-chevron-left-mini" class="size-4" /> {gettext("Week")}
