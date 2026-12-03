@@ -1,10 +1,10 @@
 ---
 id: TASK-1
 title: Sync Bring! lists and catalog into the app
-status: ready-for-human
+status: done
 assignee: []
 created_date: '2026-12-03 07:53'
-updated_date: '2026-12-03 08:07'
+updated_date: '2026-12-03 08:21'
 labels:
   - spec
   - family
@@ -77,6 +77,15 @@ created: 2026-12-03 08:07
 ---
 
 Left for David: put BRING_EMAIL and BRING_PASSWORD in `.env`, run `just dev`, open /settings and press Sync now. Check the lists appear and pick Lidl as the default. If Bring! rejects the login or list calls, the client is in lib/easymeals/bring/client.ex.
+
+---
+
+author: @claude
+created: 2026-12-03 08:21
+
+---
+
+Verified against the real account on 2026-12-03: login and list reads work. Sync stored Lidl (default) and Home, plus 370 en-GB catalog ingredients.
 
 ---
 <!-- COMMENTS:END -->
