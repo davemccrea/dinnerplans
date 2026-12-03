@@ -39,7 +39,8 @@ defmodule EasymealsWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="sticky top-0 z-10 border-b border-base-300 bg-base-100/90 backdrop-blur">
+    <%!-- Its own view-transition name keeps it in place while the page under it moves (app.css). --%>
+    <header class="sticky top-0 z-10 [view-transition-name:site-header] border-b border-base-300 bg-base-100/90 backdrop-blur">
       <nav class="navbar mx-auto max-w-2xl gap-1">
         <.link navigate={~p"/"} class="btn btn-ghost mr-auto px-2 text-lg tracking-tight">
           EasyMeals

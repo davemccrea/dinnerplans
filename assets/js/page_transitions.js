@@ -1,0 +1,77 @@
+// On phones, page changes animate like a native app (app.css). Only link and server
+// navigations animate. Browser back and forward swap instantly, as does every
+// other diff, such as the week arrows' patches.
+let pending = null
+
+const pathOf = (href) => new URL(href, location.href).pathname.replace(/\/$/, "")
+
+const isInside = (path, ancestor) => path.startsWith(`${ancestor}/`)
+
+// The nav bar's sections ("" is the week).
+const tabs = ["", "/meals", "/settings"]
+
+// As on iOS: switching section is like changing tabs, which swaps instantly;
+// opening something pushes, and going up to a page above pops.
+export function transitionBetween(from, to) {
+  if (from === to) return null
+  if (tabs.includes(from) && tabs.includes(to)) return null
+  if (isInside(to, from)) return "push"
+  if (isInside(from, to)) return "pop"
+  if (tabs.includes(to)) return null
+  return "push"
+}
+
+window.addEventListener("phx:page-loading-start", ({detail}) => {
+  if (detail.kind !== "redirect") return
+  // location still holds the page being left.
+  pending = transitionBetween(pathOf(location.href), pathOf(detail.to))
+})
+window.addEventListener("phx:page-loading-stop", () => (pending = null))
+
+// LiveView applies updates in the order they arrive. A view transition delays
+// its update by a frame, so any update that arrives meanwhile waits behind it.
+// Applied early, LiveView (1.2.x) stamps it with the old joinCount and discards
+// it as belonging to the page being left. To check whether this is still
+// needed, remove it and look for "discarded diff from previous join" with
+// liveSocket.enableDebug() on.
+let heldPatches = null
+
+// LiveView swaps in the new page inside `start`, so the view transition
+// captures the old page, runs `start` and animates to the result.
+export function onDocumentPatch(start) {
+  if (heldPatches) return heldPatches.push(start)
+
+  const kind = pending
+  pending = null
+
+  // Only phone-sized screens animate, as a native app would. On wider screens a
+  // page-wide slide crosses too much ground, and pages swap straight away as on
+  // most web apps. Same breakpoint as Eden's photo morph (Tailwind's md).
+  if (!document.startViewTransition || !matchMedia("(width < 48rem)").matches) return start()
+
+  // An open modal would be snapshotted mid-page, so its links swap instantly.
+  if (!kind || document.querySelector(".modal-open")) return start()
+
+  // LiveView scrolls the new page to the top a frame after the swap, by which
+  // time the transition has captured it: a scrolled page would slide in at the
+  // old scroll, then jump.
+  transition(kind, start, () => window.scrollTo(0, 0))
+}
+
+function transition(kind, start, afterStart = () => {}) {
+  const root = document.documentElement
+  root.dataset.pageTransition = kind
+  heldPatches = []
+  const vt = document.startViewTransition(() => {
+    try {
+      start()
+    } finally {
+      const held = heldPatches
+      heldPatches = null
+      held.forEach((patch) => patch())
+    }
+    afterStart()
+  })
+  vt.finished.finally(() => delete root.dataset.pageTransition)
+  return vt
+}

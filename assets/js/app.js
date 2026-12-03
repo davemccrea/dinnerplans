@@ -24,19 +24,21 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/easymeals"
 import topbar from "../vendor/topbar"
+import {onDocumentPatch} from "./page_transitions"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
   hooks: {...colocatedHooks},
+  dom: {onDocumentPatch},
 })
 
 // Show progress bar on live navigation and form submits
 // In the theme's accent colour, read on each show so a theme switch is picked up.
 const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--color-accent")
 window.addEventListener("phx:page-loading-start", _info => {
-  topbar.config({barColors: {0: accent()}, shadowColor: "rgba(0, 0, 0, .3)"})
+  topbar.config({barColors: {0: accent()}, shadowColor: "rgba(0, 0, 0, .3)", className: "topbar"})
   topbar.show(300)
 })
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())

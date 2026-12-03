@@ -99,3 +99,63 @@
 @media (pointer: coarse) {
   input, select, textarea { font-size: max(1rem, 1em); }
 }
+
+/* Page transitions, started in page_transitions.js. The header carries its own
+   view-transition-name, so it stays put while the page under it moves. */
+::view-transition-group(site-header) {
+  z-index: 1;
+}
+
+/* A snapshot drops the header's backdrop blur, so the page sliding beneath would
+   show through its translucent background; keep it solid while pages move. */
+html[data-page-transition="push"] header,
+html[data-page-transition="pop"] header {
+  background-color: var(--color-base-100);
+}
+
+/* The page-loading bar stays at the top too, rather than sliding with the page. */
+.topbar {
+  view-transition-name: topbar;
+}
+::view-transition-group(topbar) {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-page-transition="push"],
+  html[data-page-transition="pop"] {
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+      animation-duration: 400ms;
+      animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+      animation-fill-mode: both;
+      /* The default plus-lighter blend washes out where the pages overlap. */
+      mix-blend-mode: normal;
+    }
+  }
+
+  /* The page on top casts a shadow on the one beneath, as on iOS. */
+  html[data-page-transition="push"]::view-transition-new(root),
+  html[data-page-transition="pop"]::view-transition-old(root) {
+    box-shadow: -8px 0 24px rgb(0 0 0 / 0.12);
+  }
+
+  html[data-page-transition="push"] {
+    &::view-transition-old(root) { animation-name: page-recede; }
+    &::view-transition-new(root) { animation-name: page-enter; }
+  }
+
+  /* The leaving page slides off on top of the one it uncovers. */
+  html[data-page-transition="pop"] {
+    &::view-transition-old(root) {
+      z-index: 1;
+      animation-name: page-leave;
+    }
+    &::view-transition-new(root) { animation-name: page-return; }
+  }
+}
+
+@keyframes page-enter { from { translate: 100% 0; } }
+@keyframes page-recede { to { translate: -30% 0; } }
+@keyframes page-leave { to { translate: 100% 0; } }
+@keyframes page-return { from { translate: -30% 0; } }
