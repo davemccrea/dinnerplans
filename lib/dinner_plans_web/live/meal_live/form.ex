@@ -74,8 +74,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
           <legend class={legend_class()}>{gettext("Ingredients")}</legend>
           <.inputs_for :let={row} field={@form[:meal_ingredients]}>
             <div id={"ingredient-#{row.index}"} class="max-sm:pb-2">
-              <%!-- Phones stack name over details: side by side, both placeholders get cut off --%>
-              <div class="grid gap-2 sm:grid-cols-2">
+              <%!-- Phones stack name over details, joined into one block so each ingredient reads as one --%>
+              <div class="grid sm:grid-cols-2 sm:gap-2">
                 <.input
                   field={row[:ingredient_name]}
                   id={"ingredient-#{row.index}-name"}
@@ -83,9 +83,10 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   placeholder={gettext("Ingredient")}
                   aria-label={gettext("Ingredient")}
                   autocomplete="off"
+                  enterkeyhint="next"
                   data-row-input
                   wrapper_class="min-w-0"
-                  class="input w-full"
+                  class="input relative w-full max-sm:rounded-b-none focus:z-10"
                 />
                 <div class="relative min-w-0">
                   <.input
@@ -94,9 +95,10 @@ defmodule DinnerPlansWeb.MealLive.Form do
                     placeholder={gettext("Details, e.g. whole grain 200 g")}
                     aria-label={gettext("Details")}
                     autocomplete="off"
+                    enterkeyhint="next"
                     data-row-input
                     wrapper_class="min-w-0"
-                    class="input w-full pr-10"
+                    class="input w-full pr-10 max-sm:-mt-px max-sm:rounded-t-none"
                   />
                   <.remove_button
                     :if={!last_row?(@form, row)}
@@ -152,6 +154,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
               placeholder="https://"
               aria-label={gettext("Link")}
               autocomplete="off"
+              enterkeyhint="next"
               data-row-input
               wrapper_class="min-w-0"
               class="input w-full pr-10"
