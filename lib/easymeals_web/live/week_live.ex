@@ -18,8 +18,7 @@ defmodule EasymealsWeb.WeekLive do
        Kitchen.list_bring_lists!(query: [sort: :name], scope: socket.assigns.current_scope)
      )
      |> assign(:staples_count, length(Kitchen.list_staples!(scope: socket.assigns.current_scope)))
-     |> assign(:query, "")
-     |> stream(:choices, [])}
+     |> search("")}
   end
 
   @impl true
@@ -377,23 +376,27 @@ defmodule EasymealsWeb.WeekLive do
         </.sticky_bar>
       </div>
 
+      <%!-- A daisyUI modal: a sheet on phones, a dialog on wider screens. It stays in the page
+           and JS commands toggle modal-open, so daisyUI animates it both ways and opening
+           doesn't wait for the server. --%>
       <div
-        :if={@picking}
         id="meal-picker"
-        class="modal modal-open modal-bottom sm:modal-middle"
-        phx-window-keydown="close_picker"
+        class="modal modal-bottom sm:modal-middle"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="meal-picker-title"
+        phx-window-keydown={hide_picker() |> JS.push("close_picker")}
         phx-key="Escape"
       >
-        <div class="modal-box flex max-h-[80vh] flex-col" phx-click-away="close_picker">
-          <div class="mb-3 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <h2 class="font-semibold">
-                {weekday(@picking)} {@picking.day}
-              </h2>
-              <p :if={@picked} class="truncate text-xs text-base-content/50">
-                {gettext("Now: %{meal}", meal: @picked.title)}
-              </p>
-            </div>
+        <.focus_wrap id="meal-picker-box" class="modal-box flex max-h-[80vh] flex-col">
+          <%!-- Hidden until the server answers, so a reopened picker never shows the last day. --%>
+          <div class="mb-3 min-w-0 phx-click-loading:invisible">
+            <h2 id="meal-picker-title" class="min-h-6 font-semibold">
+              <span :if={@picking}>{weekday(@picking)} {@picking.day}</span>
+            </h2>
+            <p class="min-h-4 truncate text-xs text-base-content/50">
+              {@picked && gettext("Now: %{meal}", meal: @picked.title)}
+            </p>
           </div>
           <.form for={%{}} id="meal-search" phx-change="search" phx-submit="search">
             <.input
@@ -403,7 +406,6 @@ defmodule EasymealsWeb.WeekLive do
               placeholder={gettext("Search meals")}
               autocomplete="off"
               phx-debounce="100"
-              phx-mounted={JS.focus()}
               class="input w-full"
             />
           </.form>
@@ -415,9 +417,14 @@ defmodule EasymealsWeb.WeekLive do
               {gettext("No meals found.")}
             </li>
             <li :for={{id, meal} <- @streams.choices} id={id}>
-              <button phx-click="choose" phx-value-meal={meal.id} class="justify-between">
+              <button
+                phx-click={JS.push("choose") |> hide_picker()}
+                phx-value-meal={meal.id}
+                data-fly-to={@picking}
+                class="justify-between"
+              >
                 <span class="flex flex-col items-start">
-                  {meal.title}
+                  <span data-fly-title>{meal.title}</span>
                   <.cooked meal={meal} />
                 </span>
                 <.icon
@@ -437,7 +444,14 @@ defmodule EasymealsWeb.WeekLive do
             <.icon name="hero-plus-mini" class="size-4" />
             {gettext("Add “%{title}” as a new meal", title: String.trim(@query))}
           </.link>
-        </div>
+        </.focus_wrap>
+        <button
+          type="button"
+          class="modal-backdrop"
+          phx-click={hide_picker() |> JS.push("close_picker")}
+        >
+          {gettext("Close")}
+        </button>
       </div>
 
       <script :type={Phoenix.LiveView.ColocatedHook} name=".LocalTime">
@@ -502,11 +516,11 @@ defmodule EasymealsWeb.WeekLive do
       <div class="flex min-w-0 items-center gap-1 px-1.5 py-0.5">
         <button
           id={"pick-#{@date}"}
-          phx-click="pick"
+          phx-click={JS.push("pick", loading: "#meal-picker") |> show_picker()}
           phx-value-date={@date}
           class="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
         >
-          <span :if={@meal} class="truncate font-medium">{@meal.title}</span>
+          <span :if={@meal} data-fly-title class="truncate font-medium">{@meal.title}</span>
           <span :if={!@meal} class="flex items-center gap-1 text-sm text-base-content/40">
             <.icon name="hero-plus-mini" class="size-4" /> {gettext("Choose dinner")}
           </span>
@@ -583,11 +597,12 @@ defmodule EasymealsWeb.WeekLive do
 
   def handle_event("search", %{"q" => q}, socket), do: {:noreply, search(socket, q)}
 
-  def handle_event("close_picker", _params, socket), do: {:noreply, assign(socket, :picking, nil)}
+  def handle_event("close_picker", _params, socket), do: {:noreply, reset_search(socket)}
 
+  # The picker keeps showing its day while it slides away.
   def handle_event("choose", %{"meal" => meal_id}, socket) do
     Kitchen.plan_day!(socket.assigns.picking, meal_id, scope: socket.assigns.current_scope)
-    {:noreply, socket |> assign(:picking, nil) |> load_week()}
+    {:noreply, socket |> load_week() |> reset_search()}
   end
 
   def handle_event("clear", %{"date" => date}, socket) do
@@ -648,6 +663,24 @@ defmodule EasymealsWeb.WeekLive do
   defp to_send(groups, skip),
     do:
       Enum.sum_by(groups, fn group -> Enum.count(group.items, &(&1.ingredient.id not in skip)) end)
+
+  # The next opening starts from every meal. Closing has moved focus back to the day by
+  # the time this lands, so LiveView updates the search field, which it won't while focused.
+  defp reset_search(%{assigns: %{query: ""}} = socket), do: socket
+  defp reset_search(socket), do: search(socket, "")
+
+  defp show_picker(js) do
+    js
+    |> JS.push_focus()
+    |> JS.add_class("modal-open", to: "#meal-picker")
+    |> JS.focus(to: "#meal-search input")
+  end
+
+  defp hide_picker(js \\ %JS{}) do
+    js
+    |> JS.remove_class("modal-open", to: "#meal-picker")
+    |> JS.pop_focus()
+  end
 
   defp search(socket, q) do
     socket

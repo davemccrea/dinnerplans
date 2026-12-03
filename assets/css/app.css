@@ -155,6 +155,19 @@ html[data-page-transition="pop"] header {
   }
 }
 
+/* A meal chosen in the picker flies into its day's row (page_transitions.js).
+   The page underneath is live, so the sheet's own exit plays beneath it. */
+html[data-page-transition="fly"] {
+  &::view-transition-old(root) { display: none; }
+  &::view-transition-new(root) { animation: none; }
+  /* The header must dim with the page under the sheet's backdrop. */
+  & header { view-transition-name: none; }
+}
+::view-transition-group(flying-meal) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @keyframes page-enter { from { translate: 100% 0; } }
 @keyframes page-recede { to { translate: -30% 0; } }
 @keyframes page-leave { to { translate: 100% 0; } }

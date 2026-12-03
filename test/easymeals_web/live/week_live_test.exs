@@ -30,14 +30,14 @@ defmodule EasymealsWeb.WeekLiveTest do
 
     view |> element("#choices button", "Tacos") |> render_click()
     assert has_element?(view, "#day-2026-12-02", "Tacos")
-    refute has_element?(view, "#meal-picker")
+    # Choosing clears the search for next time.
+    assert has_element?(view, "#choices button", "Soup")
 
     # Reopening a planned day shows its meal, and choosing another swaps it.
     view |> element("#pick-2026-12-02") |> render_click()
     assert has_element?(view, "#meal-picker", "Now: Tacos")
     view |> element("#choices button", "Soup") |> render_click()
     assert has_element?(view, "#day-2026-12-02", "Soup")
-    refute has_element?(view, "#meal-picker")
 
     view |> element("#next-week") |> render_click()
     assert has_element?(view, "#day-2026-12-07")
