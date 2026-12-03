@@ -25,6 +25,16 @@
   --border: 1px;
   --depth: 0;
   --noise: 0;
+  /* Orange accent, for marking today. */
+  --color-accent: oklch(62% 0.19 45);
+  --color-accent-content: oklch(98% 0.016 73.684);
+}
+
+@plugin "daisyui/packages/bundle/daisyui-theme" {
+  name: "coffee";
+  prefersdark: true;
+  --color-accent: oklch(74% 0.16 55);
+  --color-accent-content: oklch(20% 0.03 55);
 }
 
 /* Add variants based on LiveView classes */
