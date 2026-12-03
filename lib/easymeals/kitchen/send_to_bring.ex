@@ -14,6 +14,12 @@ defmodule Easymeals.Kitchen.SendToBring do
     |> Enum.map(fn group ->
       %{group | items: Enum.reject(group.items, &(&1.ingredient.id in skip))}
     end)
+    |> save_groups()
+  end
+
+  @doc "Saves `[%{store: _, items: [%{ingredient: _, amount: _}]}]` to Bring!, skipping empty groups."
+  def save_groups(groups) do
+    groups
     |> Enum.reject(&(&1.items == []))
     |> Enum.reduce_while(:ok, fn
       %{store: nil}, _ ->

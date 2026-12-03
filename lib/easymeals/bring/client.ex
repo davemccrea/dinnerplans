@@ -33,6 +33,14 @@ defmodule Easymeals.Bring.Client do
     end
   end
 
+  @doc "The keys or custom names of the items still to buy on a list."
+  def list_items(list_uuid) do
+    with {:ok, session} <- login(),
+         {:ok, body} <- get(session, "/v2/bringlists/#{list_uuid}") do
+      {:ok, Enum.map(body["items"]["purchase"], & &1["itemId"])}
+    end
+  end
+
   @doc """
   Puts items on a list. Each item is `%{name: key_or_custom_name, specification: amount}`.
   An item already on the list gets the new specification rather than a duplicate.

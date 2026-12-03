@@ -2,7 +2,8 @@ defmodule Easymeals.BringStub do
   @moduledoc "Stands in for Bring!'s API in tests. Records saved items to the test process."
   import Plug.Conn
 
-  def stub(lists, catalog \\ [%{key: "Zwiebeln", name: "Onions"}]) do
+  @doc "`listed` maps a list's uuid to the item ids already on it."
+  def stub(lists, catalog \\ [%{key: "Zwiebeln", name: "Onions"}], listed \\ %{}) do
     test = self()
 
     Req.Test.stub(Easymeals.Bring.Client, fn conn ->
@@ -18,6 +19,14 @@ defmodule Easymeals.BringStub do
         {"GET", "/locale/catalog.en-GB.json"} ->
           items = Enum.map(catalog, &%{"itemId" => &1.key, "name" => &1.name})
           Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
+
+        {"GET", "/rest/v2/bringlists/" <> uuid} ->
+          items = Enum.map(Map.get(listed, uuid, []), &%{"itemId" => &1, "specification" => ""})
+
+          Req.Test.json(conn, %{
+            "uuid" => uuid,
+            "items" => %{"purchase" => items, "recently" => []}
+          })
 
         {"PUT", "/rest/v2/bringlists/" <> rest} ->
           {:ok, body, conn} = read_body(conn)

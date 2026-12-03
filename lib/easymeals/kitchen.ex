@@ -17,6 +17,10 @@ defmodule Easymeals.Kitchen do
       define :find_ingredient_by_name, action: :by_name, args: [:name], not_found_error?: false
       define :create_custom_ingredient, action: :create_custom, args: [:custom_name]
       define :set_ingredient_store, action: :set_store, args: [:store_list_id]
+      define :list_staples, action: :staples
+      define :set_staple, action: :set_staple, args: [:staple]
+      define :add_staple, action: :add_staple, args: [:name]
+      define :send_staples, action: :send_staples
     end
 
     resource Easymeals.Kitchen.Meal do

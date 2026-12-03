@@ -45,6 +45,36 @@ defmodule Easymeals.Kitchen.Ingredient do
     update :set_store do
       accept [:store_list_id]
     end
+
+    read :staples do
+      description "Ingredients bought most weeks, whatever the meals."
+      filter expr(staple == true)
+    end
+
+    update :set_staple do
+      accept [:staple]
+    end
+
+    action :add_staple, :struct do
+      description "Marks the ingredient with this name as a staple, creating a custom one if none matches."
+      constraints instance_of: __MODULE__
+      argument :name, :string, allow_nil?: false
+
+      run fn input, _context ->
+        name = String.trim(input.arguments.name)
+
+        ingredient =
+          Easymeals.Kitchen.find_ingredient_by_name!(name) ||
+            Easymeals.Kitchen.create_custom_ingredient!(name)
+
+        Easymeals.Kitchen.set_staple(ingredient, true)
+      end
+    end
+
+    action :send_staples do
+      description "Puts every staple on its store's Bring! list."
+      run Easymeals.Kitchen.SendStaples
+    end
   end
 
   attributes do
@@ -52,6 +82,7 @@ defmodule Easymeals.Kitchen.Ingredient do
     attribute :key, :string, public?: true
     attribute :names, :map, default: %{}, allow_nil?: false, public?: true
     attribute :custom_name, :string, public?: true
+    attribute :staple, :boolean, default: false, allow_nil?: false, public?: true
   end
 
   relationships do

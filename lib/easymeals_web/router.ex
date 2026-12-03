@@ -18,6 +18,7 @@ defmodule EasymealsWeb.Router do
     pipe_through :browser
 
     live "/", WeekLive
+    live "/staples", StaplesLive
     live "/settings", SettingsLive
     live "/meals", MealLive.Index
     live "/meals/new", MealLive.Form
