@@ -52,7 +52,27 @@ defmodule DinnerPlansWeb.MealLive.Form do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:meals}>
-      <h1 class="text-2xl font-semibold tracking-tight">{@page_title}</h1>
+      <div class="flex items-center justify-between gap-4">
+        <h1 class="text-2xl font-semibold tracking-tight">{@page_title}</h1>
+        <div class="flex shrink-0 gap-2">
+          <.button
+            variant="ghost"
+            navigate={if @meal, do: ~p"/meals/#{@meal}", else: ~p"/meals"}
+          >
+            {gettext("Cancel")}
+          </.button>
+          <%!-- Outside the form, so it names the form it submits --%>
+          <.button
+            id="save-meal"
+            type="submit"
+            form="meal-form"
+            variant="primary"
+            phx-disable-with={gettext("Saving…")}
+          >
+            {gettext("Save")}
+          </.button>
+        </div>
+      </div>
 
       <.form for={@form} id="meal-form" phx-change="validate" phx-submit="save" class="space-y-4">
         <fieldset class="fieldset gap-2">
@@ -215,15 +235,6 @@ defmodule DinnerPlansWeb.MealLive.Form do
           <div>
             <p :for={message <- errors(@form)}>{message}</p>
           </div>
-        </div>
-
-        <div class="flex justify-end gap-2">
-          <.button variant="ghost" navigate={if @meal, do: ~p"/meals/#{@meal}", else: ~p"/meals"}>
-            {gettext("Cancel")}
-          </.button>
-          <.button id="save-meal" variant="primary" phx-disable-with={gettext("Saving…")}>
-            {gettext("Save")}
-          </.button>
         </div>
       </.form>
 
