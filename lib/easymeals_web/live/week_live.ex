@@ -175,7 +175,7 @@ defmodule EasymealsWeb.WeekLive do
           <li :for={day <- @days} id={"day-#{day.date}"} class="list-row items-center gap-3 py-2">
             <span class={[
               "w-14 shrink-0 whitespace-nowrap text-sm",
-              day.date == Date.utc_today() && "text-accent"
+              day.date == Date.utc_today() && "text-primary"
             ]}>
               <span class="font-semibold">{weekday(day.date)}</span>
               <span class={day.date != Date.utc_today() && "text-base-content/50"}>
