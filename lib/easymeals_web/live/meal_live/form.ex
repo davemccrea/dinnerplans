@@ -67,41 +67,45 @@ defmodule EasymealsWeb.MealLive.Form do
               wrapper_class="min-w-0 flex-1"
               class="input w-full"
             />
-            <span class="btn btn-square btn-ghost invisible shrink-0" aria-hidden="true" />
           </div>
         </fieldset>
 
         <fieldset id="ingredient-rows" phx-hook=".EnterMovesOn" class="fieldset gap-2">
           <legend class={legend_class()}>{gettext("Ingredients")}</legend>
           <.inputs_for :let={row} field={@form[:meal_ingredients]}>
-            <div id={"ingredient-#{row.index}"} class="flex items-center gap-2">
-              <.input
-                field={row[:ingredient_name]}
-                id={"ingredient-#{row.index}-name"}
-                list="ingredient-names"
-                placeholder={gettext("Ingredient")}
-                aria-label={gettext("Ingredient")}
-                autocomplete="off"
-                data-row-input
-                wrapper_class="min-w-0 flex-1"
-                class="input w-full"
-              />
-              <.input
-                field={row[:amount]}
-                id={"ingredient-#{row.index}-amount"}
-                placeholder={gettext("Details, e.g. whole grain 200 g")}
-                aria-label={gettext("Details")}
-                autocomplete="off"
-                data-row-input
-                wrapper_class="min-w-0 flex-1"
-                class="input w-full"
-              />
-              <.remove_button :if={!last_row?(@form, row)} event="remove_row" path={row.name} />
-              <span
-                :if={last_row?(@form, row)}
-                class="btn btn-square btn-ghost invisible shrink-0"
-                aria-hidden="true"
-              />
+            <div id={"ingredient-#{row.index}"} class="max-sm:pb-2">
+              <%!-- Phones stack name over details: side by side, both placeholders get cut off --%>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <.input
+                  field={row[:ingredient_name]}
+                  id={"ingredient-#{row.index}-name"}
+                  list="ingredient-names"
+                  placeholder={gettext("Ingredient")}
+                  aria-label={gettext("Ingredient")}
+                  autocomplete="off"
+                  data-row-input
+                  wrapper_class="min-w-0"
+                  class="input w-full"
+                />
+                <div class="relative min-w-0">
+                  <.input
+                    field={row[:amount]}
+                    id={"ingredient-#{row.index}-amount"}
+                    placeholder={gettext("Details, e.g. whole grain 200 g")}
+                    aria-label={gettext("Details")}
+                    autocomplete="off"
+                    data-row-input
+                    wrapper_class="min-w-0"
+                    class="input w-full pr-10"
+                  />
+                  <.remove_button
+                    :if={!last_row?(@form, row)}
+                    event="remove_row"
+                    path={row.name}
+                    class={inset_button_class()}
+                  />
+                </div>
+              </div>
             </div>
             <p
               :if={match = suggestion(row[:ingredient_name].value, @ingredient_names)}
@@ -130,7 +134,6 @@ defmodule EasymealsWeb.MealLive.Form do
               wrapper_class="min-w-0 flex-1"
               class="textarea w-full"
             />
-            <span class="btn btn-square btn-ghost invisible shrink-0" aria-hidden="true" />
           </div>
         </fieldset>
 
@@ -139,7 +142,7 @@ defmodule EasymealsWeb.MealLive.Form do
           <div
             :for={{link, i} <- Enum.with_index(links(@form))}
             id={"link-#{i}"}
-            class="flex items-center gap-2"
+            class="relative"
           >
             <.input
               id={"link-#{i}-url"}
@@ -150,14 +153,14 @@ defmodule EasymealsWeb.MealLive.Form do
               aria-label={gettext("Link")}
               autocomplete="off"
               data-row-input
-              wrapper_class="min-w-0 flex-1"
-              class="input w-full"
+              wrapper_class="min-w-0"
+              class="input w-full pr-10"
             />
-            <.remove_button :if={i < length(links(@form)) - 1} event="remove_link" index={i} />
-            <span
-              :if={i == length(links(@form)) - 1}
-              class="btn btn-square btn-ghost invisible shrink-0"
-              aria-hidden="true"
+            <.remove_button
+              :if={i < length(links(@form)) - 1}
+              event="remove_link"
+              index={i}
+              class={inset_button_class()}
             />
           </div>
         </fieldset>
@@ -195,7 +198,6 @@ defmodule EasymealsWeb.MealLive.Form do
           </ul>
           <div class="flex items-center gap-2">
             <.live_file_input upload={@uploads.files} class="file-input min-w-0 flex-1" />
-            <span class="btn btn-square btn-ghost invisible shrink-0" aria-hidden="true" />
           </div>
           <p class="label">{gettext("PDF or photo, up to 20 MB")}</p>
         </fieldset>
@@ -239,6 +241,9 @@ defmodule EasymealsWeb.MealLive.Form do
     """
   end
 
+  # Sits inside the input's right end, so rows with a ✕ stay as wide as the rest.
+  defp inset_button_class, do: "btn-sm absolute right-1 top-1"
+
   # Matches the section headings on the meal page, so a meal reads the same in both.
   defp legend_class, do: "fieldset-legend pt-0 text-sm font-medium text-base-content/60"
 
@@ -247,13 +252,14 @@ defmodule EasymealsWeb.MealLive.Form do
   attr :path, :string, default: nil
   attr :id, :string, default: nil
   attr :ref, :string, default: nil
+  attr :class, :string, default: nil
 
   defp remove_button(assigns) do
     ~H"""
     <.button
       type="button"
       variant="ghost"
-      class="btn-square shrink-0 text-base-content/40 hover:text-error"
+      class={["btn-square shrink-0 text-base-content/40 hover:text-error", @class]}
       phx-click={@event}
       phx-value-index={@index}
       phx-value-path={@path}
