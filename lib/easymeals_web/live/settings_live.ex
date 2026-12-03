@@ -11,15 +11,10 @@ defmodule EasymealsWeb.SettingsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} active={:settings}>
       <section class="space-y-4">
         <div class="flex items-center justify-between gap-4">
-          <div>
-            <h1 class="text-2xl font-semibold tracking-tight">{gettext("Settings")}</h1>
-            <p class="text-sm text-base-content/60">
-              {gettext("Each Bring! list is a shop. New ingredients go to the default list.")}
-            </p>
-          </div>
+          <h1 class="text-2xl font-semibold tracking-tight">{gettext("Settings")}</h1>
           <.button
             id="sync-now"
             variant="primary"
@@ -30,6 +25,9 @@ defmodule EasymealsWeb.SettingsLive do
             {gettext("Sync now")}
           </.button>
         </div>
+        <p class="text-sm text-base-content/60">
+          {gettext("Each Bring! list is a shop. New ingredients go to the default list.")}
+        </p>
 
         <.form
           for={%{}}

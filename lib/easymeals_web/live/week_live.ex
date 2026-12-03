@@ -47,7 +47,7 @@ defmodule EasymealsWeb.WeekLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} active={:week}>
       <div class="flex items-center justify-between gap-2">
         <.button
           id="previous-week"

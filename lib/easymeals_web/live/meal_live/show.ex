@@ -12,7 +12,7 @@ defmodule EasymealsWeb.MealLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} active={:meals}>
       <div class="flex items-start justify-between gap-4">
         <h1 class="text-2xl font-semibold tracking-tight">{@meal.title}</h1>
         <div class="flex shrink-0 gap-2">

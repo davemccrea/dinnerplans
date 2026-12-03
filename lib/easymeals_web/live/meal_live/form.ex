@@ -38,21 +38,24 @@ defmodule EasymealsWeb.MealLive.Form do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} active={:meals}>
       <h1 class="text-2xl font-semibold tracking-tight">{@page_title}</h1>
 
       <.form for={@form} id="meal-form" phx-change="validate" phx-submit="save" class="space-y-4">
-        <.input
-          field={@form[:title]}
-          id="meal-title"
-          placeholder={gettext("Title, e.g. Spaghetti bolognese")}
-          autocomplete="off"
-          required
-          class="input input-lg w-full font-medium"
-        />
+        <fieldset class="fieldset gap-2">
+          <legend class={legend_class()}>{gettext("Title")}</legend>
+          <.input
+            field={@form[:title]}
+            id="meal-title"
+            placeholder={gettext("e.g. Spaghetti bolognese")}
+            autocomplete="off"
+            required
+            class="input w-full"
+          />
+        </fieldset>
 
         <fieldset id="ingredient-rows" phx-hook=".EnterMovesOn" class="fieldset gap-2">
-          <legend class="fieldset-legend">{gettext("Ingredients")}</legend>
+          <legend class={legend_class()}>{gettext("Ingredients")}</legend>
           <.inputs_for :let={row} field={@form[:meal_ingredients]}>
             <div id={"ingredient-#{row.index}"} class="flex items-center gap-2">
               <.input
@@ -60,6 +63,7 @@ defmodule EasymealsWeb.MealLive.Form do
                 id={"ingredient-#{row.index}-name"}
                 list="ingredient-names"
                 placeholder={gettext("Ingredient")}
+                aria-label={gettext("Ingredient")}
                 autocomplete="off"
                 data-row-input
                 wrapper_class="min-w-0 flex-1"
@@ -69,13 +73,18 @@ defmodule EasymealsWeb.MealLive.Form do
                 field={row[:amount]}
                 id={"ingredient-#{row.index}-amount"}
                 placeholder={gettext("Details, e.g. whole grain 200 g")}
+                aria-label={gettext("Details")}
                 autocomplete="off"
                 data-row-input
                 wrapper_class="min-w-0 flex-1"
                 class="input w-full"
               />
               <.remove_button :if={!last_row?(@form, row)} event="remove_row" path={row.name} />
-              <span :if={last_row?(@form, row)} class="w-10 shrink-0" />
+              <span
+                :if={last_row?(@form, row)}
+                class="btn btn-square btn-ghost invisible shrink-0"
+                aria-hidden="true"
+              />
             </div>
           </.inputs_for>
           <datalist id="ingredient-names">
@@ -84,7 +93,7 @@ defmodule EasymealsWeb.MealLive.Form do
         </fieldset>
 
         <fieldset id="link-rows" phx-hook=".EnterMovesOn" class="fieldset gap-2">
-          <legend class="fieldset-legend">{gettext("Links")}</legend>
+          <legend class={legend_class()}>{gettext("Links")}</legend>
           <div
             :for={{link, i} <- Enum.with_index(links(@form))}
             id={"link-#{i}"}
@@ -96,18 +105,23 @@ defmodule EasymealsWeb.MealLive.Form do
               name={@form[:links].name <> "[]"}
               value={link}
               placeholder="https://"
+              aria-label={gettext("Link")}
               autocomplete="off"
               data-row-input
               wrapper_class="min-w-0 flex-1"
               class="input w-full"
             />
             <.remove_button :if={i < length(links(@form)) - 1} event="remove_link" index={i} />
-            <span :if={i == length(links(@form)) - 1} class="w-10 shrink-0" />
+            <span
+              :if={i == length(links(@form)) - 1}
+              class="btn btn-square btn-ghost invisible shrink-0"
+              aria-hidden="true"
+            />
           </div>
         </fieldset>
 
         <fieldset class="fieldset gap-2">
-          <legend class="fieldset-legend">{gettext("Files")}</legend>
+          <legend class={legend_class()}>{gettext("Files")}</legend>
           <ul
             :if={@files != [] or @uploads.files.entries != []}
             class="list rounded-box border border-base-300"
@@ -179,6 +193,9 @@ defmodule EasymealsWeb.MealLive.Form do
     </Layouts.app>
     """
   end
+
+  # Matches the section headings on the meal page, so a meal reads the same in both.
+  defp legend_class, do: "fieldset-legend pt-0 text-sm font-medium text-base-content/60"
 
   attr :event, :string, required: true
   attr :index, :integer, default: nil

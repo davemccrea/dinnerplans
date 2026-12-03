@@ -31,16 +31,25 @@ defmodule EasymealsWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :active, :atom,
+    default: nil,
+    doc: "the nav section to mark current: :week, :meals or :settings"
+
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
     <header class="sticky top-0 z-10 border-b border-base-300 bg-base-100/90 backdrop-blur">
       <nav class="navbar mx-auto max-w-2xl gap-1">
-        <.link navigate={~p"/"} class="btn btn-ghost mr-auto text-lg tracking-tight">
+        <.link navigate={~p"/"} class="btn btn-ghost mr-auto px-2 text-lg tracking-tight">
           Easymeals
         </.link>
-        <.link :for={{label, path} <- nav_items()} navigate={path} class="btn btn-ghost btn-sm">
+        <.link
+          :for={{key, label, path} <- nav_items()}
+          navigate={path}
+          aria-current={@active == key && "page"}
+          class={["btn btn-ghost btn-sm px-2.5 sm:px-3", @active == key && "btn-active"]}
+        >
           {label}
         </.link>
       </nav>
@@ -58,9 +67,9 @@ defmodule EasymealsWeb.Layouts do
 
   defp nav_items do
     [
-      {gettext("Week"), ~p"/"},
-      {gettext("Meals"), ~p"/meals"},
-      {gettext("Settings"), ~p"/settings"}
+      {:week, gettext("Week"), ~p"/"},
+      {:meals, gettext("Meals"), ~p"/meals"},
+      {:settings, gettext("Settings"), ~p"/settings"}
     ]
   end
 
