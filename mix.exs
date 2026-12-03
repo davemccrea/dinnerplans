@@ -12,7 +12,30 @@ defmodule Easymeals.MixProject do
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
       listeners: [Phoenix.CodeReloader],
-      consolidate_protocols: Mix.env() != :dev
+      consolidate_protocols: Mix.env() != :dev,
+      usage_rules: [
+        skills: [
+          location: ".claude/skills",
+          build: [
+            "ash-framework": [
+              description: "Expert on the Ash Framework ecosystem.",
+              usage_rules: [:ash, ~r/^ash_/, :spark, :reactor]
+            ],
+            "phoenix-framework": [
+              description: "Expert on the Phoenix Framework.",
+              usage_rules: [:phoenix, ~r/^phoenix_/]
+            ],
+            "elixir-otp": [
+              description: "Expert on Elixir and OTP.",
+              usage_rules: [:usage_rules]
+            ],
+            igniter: [
+              description: "Expert on Igniter.",
+              usage_rules: [:igniter]
+            ]
+          ]
+        ]
+      ]
     ]
   end
 
@@ -41,7 +64,7 @@ defmodule Easymeals.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:usage_rules, "~> 1.0", only: [:dev]},
+      {:usage_rules, "~> 1.1", only: [:dev]},
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:ash_phoenix, "~> 2.0"},
       {:ash, "~> 3.0"},
