@@ -1,10 +1,10 @@
 ---
 id: TASK-4
 title: 'Send the week''s shopping list to Bring!, each item to its shop''s list'
-status: ready-for-human
+status: done
 assignee: []
 created_date: '2026-12-03 07:53'
-updated_date: '2026-12-03 08:13'
+updated_date: '2026-12-03 08:23'
 labels:
   - spec
   - family
@@ -57,6 +57,15 @@ created: 2026-12-03 08:13
 ---
 
 Left for David: with real Bring! credentials, plan a couple of meals, press Send to Bring! and check in the Bring! app that the items land on the right lists with their amounts and catalog icons. Then press it again and check amounts are overwritten, not duplicated.
+
+---
+
+author: @claude
+created: 2026-12-03 08:23
+
+---
+
+Verified against the real account on 2026-12-03: two sends of Zwiebeln "1 + 2" and a custom "Easymeals test" to Lidl left exactly one of each on the list with its amount. The batch PUT works and repeating it overwrites rather than duplicates. The test items are still on Lidl for David to remove.
 
 ---
 <!-- COMMENTS:END -->
