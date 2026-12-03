@@ -570,7 +570,7 @@ defmodule EasymealsWeb.WeekLive do
   defp sticky_bar(assigns) do
     ~H"""
     <div class="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div class="mx-auto max-w-2xl rounded-box bg-base-100/90 p-2 shadow-lg backdrop-blur">
+      <div class="mx-auto max-w-2xl drop-shadow-lg">
         {render_slot(@inner_block)}
       </div>
     </div>
