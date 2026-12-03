@@ -453,7 +453,11 @@ defmodule EasymealsWeb.WeekLive do
       <div class="card-body gap-3 p-5">
         <p class="text-xs font-medium uppercase tracking-wider opacity-70">{gettext("Tonight")}</p>
         <h2 class="text-2xl font-semibold tracking-tight">{@meal.title}</h2>
-        <div :if={@meal.links != [] or @meal.files != []} class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2">
+          <.link navigate={~p"/meals/#{@meal}"} class="btn btn-sm">
+            <.icon name="hero-clipboard-document-list-mini" class="size-4" />
+            {gettext("Ingredients and notes")}
+          </.link>
           <a
             :for={link <- @meal.links}
             href={link}
@@ -472,9 +476,6 @@ defmodule EasymealsWeb.WeekLive do
             <.icon name="hero-document-text-mini" class="size-4" /> {file.filename}
           </a>
         </div>
-        <.link navigate={~p"/meals/#{@meal}"} class="link text-sm opacity-80">
-          {gettext("Ingredients and notes")}
-        </.link>
       </div>
     </section>
     """
