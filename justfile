@@ -43,3 +43,9 @@ reset-db:
 [group('development')]
 seed-db:
     mix run priv/repo/seeds.exs
+
+# Pull the latest code and rebuild and restart the app (run on the server)
+[group('server')]
+deploy:
+    git pull --ff-only
+    docker compose up -d --build

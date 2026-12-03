@@ -31,7 +31,7 @@ docker compose up -d --build
 
 Open `https://<PHX_HOST>`.
 
-Update: `git pull && docker compose up -d --build`
+Update: `just deploy` (or `git pull && docker compose up -d --build` without just)
 
 There are no backups. Data lives in the `db` Docker volume.
 
