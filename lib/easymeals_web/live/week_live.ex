@@ -492,19 +492,19 @@ defmodule EasymealsWeb.WeekLive do
   # Lunch and dinner look alike: a small label, the meal or "+ Add", and a clear button.
   defp meal_slot(assigns) do
     ~H"""
-    <div class="flex items-center gap-1">
+    <div class="-mx-1.5 flex items-center rounded-field pr-1 transition-colors hover:bg-base-content/5">
       <button
         id={"pick-#{@date}-#{@slot}"}
         phx-click="pick"
         phx-value-date={@date}
         phx-value-slot={@slot}
-        class="flex min-w-0 flex-1 items-baseline gap-2 rounded-field px-1.5 py-1.5 text-left transition hover:bg-base-content/5 active:scale-[0.99]"
+        class="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1.5 text-left"
       >
         <span class="w-12 shrink-0 text-[0.6875rem] uppercase tracking-wider text-base-content/40">
           {slot_label(@slot)}
         </span>
         <span :if={@meal} class="truncate font-medium">{@meal.title}</span>
-        <span :if={!@meal} class="flex items-center gap-1 self-center text-sm text-base-content/40">
+        <span :if={!@meal} class="flex items-center gap-1 text-sm text-base-content/40">
           <.icon name="hero-plus-mini" class="size-4" /> {gettext("Add")}
         </span>
       </button>
