@@ -502,4 +502,11 @@ defmodule EasymealsWeb.CoreComponents do
   def translate_errors(errors, field) when is_list(errors) do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
   end
+
+  @doc """
+  A failed Ash action's message. An action that failed with a plain string
+  (such as the Bring! client's) shows that string rather than Ash's wrapped report.
+  """
+  def error_message(%{errors: [%{error: message} | _]}) when is_binary(message), do: message
+  def error_message(error), do: Exception.message(error)
 end

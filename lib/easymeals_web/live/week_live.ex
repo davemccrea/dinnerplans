@@ -2,7 +2,6 @@ defmodule EasymealsWeb.WeekLive do
   use EasymealsWeb, :live_view
 
   alias Easymeals.Kitchen
-  alias Easymeals.Kitchen.{Ingredient, ShoppingList}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -42,7 +41,7 @@ defmodule EasymealsWeb.WeekLive do
 
     socket
     |> assign(:days, days)
-    |> assign(:shopping, ShoppingList.for_week(socket.assigns.monday))
+    |> assign(:shopping, Kitchen.shopping_list!(socket.assigns.monday))
   end
 
   @impl true
@@ -131,7 +130,7 @@ defmodule EasymealsWeb.WeekLive do
               class="flex items-center gap-3 px-4 py-2"
             >
               <span class="min-w-0 flex-1 truncate">
-                {Ingredient.name(item.ingredient)}
+                {item.ingredient.name}
                 <span :if={item.amount} class="text-base-content/60">{item.amount}</span>
               </span>
               <form phx-change="set_store" id={"store-form-#{item.ingredient.id}"}>
@@ -230,28 +229,35 @@ defmodule EasymealsWeb.WeekLive do
   end
 
   def handle_event("send", _params, socket) do
-    groups = socket.assigns.shopping
-
     socket =
-      case ShoppingList.send_to_bring(groups) do
+      case Kitchen.send_to_bring(socket.assigns.monday) do
         :ok ->
           socket |> assign(:send_failed, nil) |> put_flash(:info, gettext("Sent to Bring!"))
 
-        {:error, reason} ->
-          assign(socket, :send_failed, %{reason: reason, text: ShoppingList.as_text(groups)})
+        {:error, error} ->
+          assign(socket, :send_failed, %{
+            reason: error_message(error),
+            text: as_text(socket.assigns.shopping)
+          })
       end
 
     {:noreply, socket}
   end
 
   defp search(socket, q) do
-    q = String.downcase(String.trim(q))
+    stream(socket, :choices, Kitchen.search_meals!(q), reset: true)
+  end
 
-    meals =
-      Kitchen.list_meals!(query: [sort: :title])
-      |> Enum.filter(&String.contains?(String.downcase(&1.title), q))
+  # The list as plain text, to paste into Bring! by hand.
+  defp as_text(groups) do
+    Enum.map_join(groups, "\n\n", fn group ->
+      lines =
+        Enum.map(group.items, fn item ->
+          Enum.join(Enum.reject([item.ingredient.name, item.amount], &is_nil/1), " – ")
+        end)
 
-    stream(socket, :choices, meals, reset: true)
+      Enum.join([(group.store && group.store.name) || "?" | lines], "\n")
+    end)
   end
 
   defp weekday(date) do

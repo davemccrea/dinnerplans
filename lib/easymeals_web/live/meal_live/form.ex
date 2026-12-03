@@ -2,47 +2,37 @@ defmodule EasymealsWeb.MealLive.Form do
   use EasymealsWeb, :live_view
 
   alias Easymeals.Kitchen
-  alias Easymeals.Kitchen.{Ingredient, MealFile}
-
-  @empty_row %{"name" => "", "amount" => ""}
+  alias Easymeals.Kitchen.MealFile
 
   @impl true
   def mount(params, _session, socket) do
     {:ok,
      socket
      |> load(params)
-     |> assign(:error, nil)
      |> assign(:ingredient_names, ingredient_names())
      |> allow_upload(:files,
-       accept: MealFile.extensions(),
+       accept: Map.keys(MealFile.types()),
        max_entries: 10,
        max_file_size: 20_000_000
      )}
   end
 
   defp load(socket, %{"id" => id}) do
-    meal = Kitchen.get_meal!(id, load: [meal_ingredients: :ingredient, files: []])
-
-    rows =
-      Enum.map(meal.meal_ingredients, fn row ->
-        %{"name" => Ingredient.name(row.ingredient), "amount" => row.amount || ""}
-      end)
+    meal = Kitchen.get_meal!(id, load: [meal_ingredients: :ingredient_name, files: []])
 
     socket
     |> assign(:page_title, gettext("Edit meal"))
     |> assign(:meal, meal)
-    |> assign(:title, meal.title)
-    |> assign(:rows, with_empty_last(rows, @empty_row))
-    |> assign(:links, with_empty_last(meal.links, ""))
+    |> assign(:files, meal.files)
+    |> assign_form(Kitchen.form_to_update_meal(meal, as: "meal"))
   end
 
   defp load(socket, _params) do
     socket
     |> assign(:page_title, gettext("New meal"))
     |> assign(:meal, nil)
-    |> assign(:title, "")
-    |> assign(:rows, [@empty_row])
-    |> assign(:links, [""])
+    |> assign(:files, [])
+    |> assign_form(Kitchen.form_to_create_meal(as: "meal"))
   end
 
   @impl true
@@ -51,11 +41,11 @@ defmodule EasymealsWeb.MealLive.Form do
     <Layouts.app flash={@flash}>
       <h1 class="text-2xl font-semibold tracking-tight">{@page_title}</h1>
 
-      <form id="meal-form" phx-change="change" phx-submit="save" class="space-y-6">
+      <.form for={@form} id="meal-form" phx-change="validate" phx-submit="save" class="space-y-6">
         <input
           id="meal-title"
-          name="meal[title]"
-          value={@title}
+          name={@form[:title].name}
+          value={@form[:title].value}
           placeholder={gettext("Title, e.g. Spaghetti bolognese")}
           autocomplete="off"
           required
@@ -69,33 +59,31 @@ defmodule EasymealsWeb.MealLive.Form do
             phx-hook=".EnterMovesOn"
             class="divide-y divide-base-300 rounded-2xl border border-base-300"
           >
-            <div
-              :for={{row, i} <- Enum.with_index(@rows)}
-              id={"ingredient-#{i}"}
-              class="flex items-center"
-            >
-              <input
-                id={"ingredient-#{i}-name"}
-                name={"meal[ingredients][#{i}][name]"}
-                value={row["name"]}
-                list="ingredient-names"
-                placeholder={gettext("Ingredient")}
-                autocomplete="off"
-                data-row-input
-                class={[row_input(), "min-w-0 flex-1"]}
-              />
-              <input
-                id={"ingredient-#{i}-amount"}
-                name={"meal[ingredients][#{i}][amount]"}
-                value={row["amount"]}
-                placeholder={gettext("Amount")}
-                autocomplete="off"
-                data-row-input
-                class={[row_input(), "w-28 text-right text-base-content/70"]}
-              />
-              <.remove_button :if={i < length(@rows) - 1} event="remove_row" index={i} />
-              <span :if={i == length(@rows) - 1} class="w-10" />
-            </div>
+            <.inputs_for :let={row} field={@form[:meal_ingredients]}>
+              <div id={"ingredient-#{row.index}"} class="flex items-center">
+                <input
+                  id={"ingredient-#{row.index}-name"}
+                  name={row[:ingredient_name].name}
+                  value={row[:ingredient_name].value}
+                  list="ingredient-names"
+                  placeholder={gettext("Ingredient")}
+                  autocomplete="off"
+                  data-row-input
+                  class={[row_input(), "min-w-0 flex-1"]}
+                />
+                <input
+                  id={"ingredient-#{row.index}-amount"}
+                  name={row[:amount].name}
+                  value={row[:amount].value}
+                  placeholder={gettext("Amount")}
+                  autocomplete="off"
+                  data-row-input
+                  class={[row_input(), "w-28 text-right text-base-content/70"]}
+                />
+                <.remove_button :if={!last_row?(@form, row)} event="remove_row" path={row.name} />
+                <span :if={last_row?(@form, row)} class="w-10" />
+              </div>
+            </.inputs_for>
           </div>
           <datalist id="ingredient-names">
             <option :for={name <- @ingredient_names} value={name} />
@@ -110,21 +98,21 @@ defmodule EasymealsWeb.MealLive.Form do
             class="divide-y divide-base-300 rounded-2xl border border-base-300"
           >
             <div
-              :for={{link, i} <- Enum.with_index(@links)}
+              :for={{link, i} <- Enum.with_index(links(@form))}
               id={"link-#{i}"}
               class="flex items-center"
             >
               <input
                 id={"link-#{i}-url"}
                 type="url"
-                name={"meal[links][#{i}]"}
+                name={@form[:links].name <> "[]"}
                 value={link}
                 placeholder="https://"
                 autocomplete="off"
                 data-row-input
                 class={[row_input(), "min-w-0 flex-1"]}
               />
-              <.remove_button :if={i < length(@links) - 1} event="remove_link" index={i} />
+              <.remove_button :if={i < length(links(@form)) - 1} event="remove_link" index={i} />
             </div>
           </div>
         </section>
@@ -133,7 +121,7 @@ defmodule EasymealsWeb.MealLive.Form do
           <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Files")}</h2>
           <div class="space-y-2">
             <div
-              :for={file <- (@meal && @meal.files) || []}
+              :for={file <- @files}
               id={"file-#{file.id}"}
               class="flex items-center justify-between rounded-xl border border-base-300 px-4 py-2 text-sm"
             >
@@ -161,9 +149,13 @@ defmodule EasymealsWeb.MealLive.Form do
           </div>
         </section>
 
-        <p :if={@error} id="meal-error" class="rounded-xl bg-error/10 px-4 py-3 text-sm text-error">
-          {@error}
-        </p>
+        <div
+          :if={errors(@form) != []}
+          id="meal-error"
+          class="rounded-xl bg-error/10 px-4 py-3 text-sm text-error"
+        >
+          <p :for={message <- errors(@form)}>{message}</p>
+        </div>
 
         <div class="flex justify-end gap-2">
           <.link
@@ -180,7 +172,7 @@ defmodule EasymealsWeb.MealLive.Form do
             {gettext("Save")}
           </button>
         </div>
-      </form>
+      </.form>
 
       <script :type={Phoenix.LiveView.ColocatedHook} name=".EnterMovesOn">
         export default {
@@ -201,6 +193,7 @@ defmodule EasymealsWeb.MealLive.Form do
 
   attr :event, :string, required: true
   attr :index, :integer, default: nil
+  attr :path, :string, default: nil
   attr :id, :string, default: nil
   attr :ref, :string, default: nil
 
@@ -210,6 +203,7 @@ defmodule EasymealsWeb.MealLive.Form do
       type="button"
       phx-click={@event}
       phx-value-index={@index}
+      phx-value-path={@path}
       phx-value-id={@id}
       phx-value-ref={@ref}
       aria-label={gettext("Remove")}
@@ -225,20 +219,19 @@ defmodule EasymealsWeb.MealLive.Form do
       "bg-transparent px-4 py-3 outline-none placeholder:text-base-content/35 focus:bg-base-200/60"
 
   @impl true
-  def handle_event("change", %{"meal" => params}, socket) do
+  def handle_event("validate", %{"meal" => params}, socket) do
     {:noreply,
-     socket
-     |> assign(:title, params["title"] || "")
-     |> assign(:rows, with_empty_last(indexed(params["ingredients"]), @empty_row))
-     |> assign(:links, with_empty_last(indexed(params["links"]), ""))}
+     assign_form(socket, AshPhoenix.Form.validate(socket.assigns.form, params, errors: false))}
   end
 
-  def handle_event("remove_row", %{"index" => i}, socket) do
-    {:noreply, update(socket, :rows, &List.delete_at(&1, String.to_integer(i)))}
+  def handle_event("remove_row", %{"path" => path}, socket) do
+    {:noreply, assign_form(socket, AshPhoenix.Form.remove_form(socket.assigns.form, path))}
   end
 
   def handle_event("remove_link", %{"index" => i}, socket) do
-    {:noreply, update(socket, :links, &List.delete_at(&1, String.to_integer(i)))}
+    links = List.delete_at(links(socket.assigns.form), String.to_integer(i))
+    form = AshPhoenix.Form.update_params(socket.assigns.form, &Map.put(&1, "links", links))
+    {:noreply, assign_form(socket, form)}
   end
 
   def handle_event("cancel_upload", %{"ref" => ref}, socket) do
@@ -246,66 +239,68 @@ defmodule EasymealsWeb.MealLive.Form do
   end
 
   def handle_event("delete_file", %{"id" => id}, socket) do
-    id |> Kitchen.get_meal_file!(query: [select: [:id]]) |> Kitchen.destroy_meal_file!()
-    {:noreply, load(socket, %{"id" => socket.assigns.meal.id}) |> keep_unsaved(socket)}
+    {[file], files} = Enum.split_with(socket.assigns.files, &(&1.id == id))
+    Kitchen.destroy_meal_file!(file)
+    {:noreply, assign(socket, :files, files)}
   end
 
   def handle_event("save", %{"meal" => params}, socket) do
-    attrs = %{
-      title: params["title"],
-      links: indexed(params["links"]),
-      ingredients: indexed(params["ingredients"])
-    }
+    # Rows without a name, like the empty last row, aren't ingredients.
+    params =
+      Map.update(params, "meal_ingredients", %{}, fn rows ->
+        Map.reject(rows, fn {_i, row} -> String.trim(row["ingredient_name"] || "") == "" end)
+      end)
 
-    result =
-      case socket.assigns.meal do
-        nil -> Kitchen.create_meal(attrs)
-        meal -> Kitchen.update_meal(meal, attrs)
-      end
-
-    case result do
+    case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
       {:ok, meal} ->
         consume_uploaded_entries(socket, :files, fn %{path: path}, entry ->
-          {:ok,
-           Kitchen.add_meal_file!(%{
-             meal_id: meal.id,
-             filename: entry.client_name,
-             content_type: MealFile.content_type(entry.client_name),
-             data: File.read!(path)
-           })}
+          {:ok, Kitchen.add_meal_file!(meal.id, entry.client_name, File.read!(path))}
         end)
 
         {:noreply, push_navigate(socket, to: ~p"/meals/#{meal}")}
 
-      {:error, error} ->
-        {:noreply, assign(socket, :error, error_message(error))}
+      {:error, form} ->
+        {:noreply, assign_form(socket, form)}
     end
   end
 
-  # Deleting a file reloads the meal; keep what was typed but not yet saved.
-  defp keep_unsaved(reloaded, socket) do
-    assign(reloaded, Map.take(socket.assigns, [:title, :rows, :links]))
+  # There is always an empty ingredient row at the end to type the next one into.
+  defp assign_form(socket, form) do
+    rows = ingredient_forms(form)
+
+    form =
+      if rows != [] and blank_row?(List.last(rows)),
+        do: form,
+        else: AshPhoenix.Form.add_form(form, :meal_ingredients, validate?: false)
+
+    assign(socket, :form, to_form(form))
   end
 
-  # Form params come as %{"0" => _, "1" => _}; keep their order.
-  defp indexed(nil), do: []
+  defp ingredient_forms(%Phoenix.HTML.Form{source: form}), do: ingredient_forms(form)
+  defp ingredient_forms(form), do: form.forms[:meal_ingredients] || []
 
-  defp indexed(map) do
-    map |> Enum.sort_by(fn {i, _} -> String.to_integer(i) end) |> Enum.map(&elem(&1, 1))
+  defp blank_row?(row) do
+    Enum.all?(
+      [:ingredient_name, :amount],
+      &(String.trim(AshPhoenix.Form.value(row, &1) || "") == "")
+    )
   end
 
-  defp with_empty_last(items, empty) do
-    if items != [] and blank?(List.last(items)), do: items, else: items ++ [empty]
+  defp last_row?(form, row), do: row.index == length(ingredient_forms(form)) - 1
+
+  # The typed links, or the meal's before any typing; always ending in an empty one.
+  defp links(form) do
+    links = form.source.params["links"] || AshPhoenix.Form.value(form, :links) || []
+    if links != [] and String.trim(List.last(links)) == "", do: links, else: links ++ [""]
   end
 
-  defp blank?(%{} = row), do: Enum.all?(row, fn {_, v} -> String.trim(v || "") == "" end)
-  defp blank?(value), do: String.trim(value) == ""
+  defp errors(form), do: AshPhoenix.Form.errors(form, format: :plaintext)
 
   defp ingredient_names do
-    Kitchen.list_ingredients!() |> Enum.map(&Ingredient.name/1) |> Enum.uniq() |> Enum.sort()
+    Kitchen.list_ingredients!(load: :name, query: [sort: :name])
+    |> Enum.map(& &1.name)
+    |> Enum.uniq()
   end
-
-  defp error_message(%{errors: errors}), do: Enum.map_join(errors, ". ", &Exception.message/1)
 
   defp upload_error(:too_large), do: gettext("Over 20 MB")
   defp upload_error(:not_accepted), do: gettext("Only PDF, JPG, PNG or HEIC")

@@ -29,6 +29,14 @@ defmodule Easymeals.Kitchen.Ingredient do
       upsert_fields [:names]
     end
 
+    read :by_name do
+      description "The catalog or custom ingredient with this name, any case."
+      argument :name, :string, allow_nil?: false
+      get? true
+      filter expr(string_downcase(name) == string_downcase(^arg(:name)))
+      prepare build(limit: 1)
+    end
+
     create :create_custom do
       accept [:custom_name]
       validate present(:custom_name)
@@ -54,11 +62,13 @@ defmodule Easymeals.Kitchen.Ingredient do
       public?: true
   end
 
+  calculations do
+    calculate :name, :string, expr(custom_name || fragment("(?->>'en-GB')", names) || key) do
+      description "The en-GB catalog name, or the typed name of a custom ingredient."
+    end
+  end
+
   identities do
     identity :unique_key, [:key]
   end
-
-  @doc "The ingredient's name in a language, or its typed name if it's custom."
-  def name(ingredient, locale \\ "en-GB"),
-    do: ingredient.custom_name || ingredient.names[locale] || ingredient.key
 end

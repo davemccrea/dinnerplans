@@ -19,8 +19,7 @@ defmodule Easymeals.SyncBringTest do
     assert [%{uuid: "lidl", default: true}, %{uuid: "ica", default: false}] =
              Ash.read!(BringList) |> Enum.sort_by(& &1.name, :desc)
 
-    assert [%Ingredient{key: "Zwiebeln"} = onions] = Ash.read!(Ingredient)
-    assert Ingredient.name(onions) == "Onions"
+    assert [%Ingredient{key: "Zwiebeln", name: "Onions"}] = Kitchen.list_ingredients!(load: :name)
   end
 
   test "a list deleted in Bring! disappears and its ingredients fall back to the default" do

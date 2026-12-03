@@ -19,10 +19,9 @@ defmodule Easymeals.MealTest do
     meal =
       Kitchen.create_meal!(%{
         title: "Bibimbap",
-        ingredients: [
-          %{"name" => "gochujang", "amount" => "2 tbsp"},
-          %{"name" => " onions ", "amount" => ""},
-          %{"name" => "", "amount" => "ignored"}
+        meal_ingredients: [
+          %{ingredient_name: "gochujang", amount: "2 tbsp"},
+          %{ingredient_name: " onions ", amount: ""}
         ]
       })
       |> Ash.load!(meal_ingredients: :ingredient)
@@ -34,15 +33,23 @@ defmodule Easymeals.MealTest do
     assert onions_id == onions.id
 
     # A second meal reuses the custom ingredient rather than making another.
-    Kitchen.create_meal!(%{title: "Wings", ingredients: [%{"name" => "Gochujang"}]})
+    Kitchen.create_meal!(%{title: "Wings", meal_ingredients: [%{ingredient_name: "Gochujang"}]})
     assert length(Ash.read!(Ingredient)) == 2
   end
 
   test "updating a meal replaces its rows" do
-    meal = Kitchen.create_meal!(%{title: "Soup", ingredients: [%{"name" => "Onions"}]})
-    meal = Kitchen.update_meal!(meal, %{ingredients: [%{"name" => "Leeks", "amount" => "2"}]})
+    meal =
+      Kitchen.create_meal!(%{title: "Soup", meal_ingredients: [%{ingredient_name: "Onions"}]})
+
+    meal =
+      Kitchen.update_meal!(meal, %{meal_ingredients: [%{ingredient_name: "Leeks", amount: "2"}]})
 
     assert [%{amount: "2"}] = Ash.load!(meal, :meal_ingredients).meal_ingredients
+  end
+
+  test "an ingredient row needs a name" do
+    assert {:error, _} =
+             Kitchen.create_meal(%{title: "Soup", meal_ingredients: [%{ingredient_name: " "}]})
   end
 
   test "links must be http(s) and blanks are dropped" do
@@ -50,5 +57,12 @@ defmodule Easymeals.MealTest do
              Kitchen.create_meal!(%{title: "Pie", links: ["https://bbc.co.uk/food", " "]})
 
     assert {:error, _} = Kitchen.create_meal(%{title: "Pie", links: ["javascript:alert(1)"]})
+  end
+
+  test "a file is served by its extension, and only PDFs and photos are kept" do
+    meal = Kitchen.create_meal!(%{title: "Pie"})
+
+    assert %{content_type: "image/jpeg"} = Kitchen.add_meal_file!(meal.id, "Pie.JPG", "jpeg")
+    assert {:error, _} = Kitchen.add_meal_file(meal.id, "pie.exe", "MZ")
   end
 end

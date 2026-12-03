@@ -13,19 +13,38 @@ defmodule Easymeals.Kitchen.Meal do
   actions do
     defaults [:read, :destroy]
 
+    read :search do
+      argument :query, :string, default: ""
+
+      filter expr(
+               is_nil(^arg(:query)) or
+                 contains(string_downcase(title), string_downcase(^arg(:query)))
+             )
+
+      prepare build(sort: [title: :asc])
+    end
+
     create :create do
       accept [:title, :links]
-      argument :ingredients, {:array, :map}, default: []
+      argument :meal_ingredients, {:array, :map}
       change Easymeals.Kitchen.Changes.CleanLinks
-      change Easymeals.Kitchen.Changes.SetIngredients
+
+      change manage_relationship(:meal_ingredients,
+               type: :direct_control,
+               order_is_key: :position
+             )
     end
 
     update :update do
       accept [:title, :links]
-      argument :ingredients, {:array, :map}, default: []
+      argument :meal_ingredients, {:array, :map}
       require_atomic? false
       change Easymeals.Kitchen.Changes.CleanLinks
-      change Easymeals.Kitchen.Changes.SetIngredients
+
+      change manage_relationship(:meal_ingredients,
+               type: :direct_control,
+               order_is_key: :position
+             )
     end
   end
 

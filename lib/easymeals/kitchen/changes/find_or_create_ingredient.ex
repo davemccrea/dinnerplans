@@ -1,0 +1,19 @@
+defmodule Easymeals.Kitchen.Changes.FindOrCreateIngredient do
+  @moduledoc "Points the row at the ingredient named by `ingredient_name`, creating a custom one if none matches."
+  use Ash.Resource.Change
+
+  alias Easymeals.Kitchen
+
+  @impl true
+  def change(changeset, _opts, _context) do
+    # In a before_action so validating a form never creates ingredients.
+    Ash.Changeset.before_action(changeset, fn changeset ->
+      name = Ash.Changeset.get_argument(changeset, :ingredient_name)
+
+      ingredient =
+        Kitchen.find_ingredient_by_name!(name) || Kitchen.create_custom_ingredient!(name)
+
+      Ash.Changeset.force_change_attribute(changeset, :ingredient_id, ingredient.id)
+    end)
+  end
+end

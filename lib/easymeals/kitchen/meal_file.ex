@@ -15,7 +15,12 @@ defmodule Easymeals.Kitchen.MealFile do
   end
 
   actions do
-    defaults [:read, :destroy, create: [:meal_id, :filename, :content_type, :data]]
+    defaults [:read, :destroy]
+
+    create :create do
+      accept [:meal_id, :filename, :data]
+      change Easymeals.Kitchen.Changes.SetContentType
+    end
 
     read :list do
       description "Files without their contents."
@@ -34,17 +39,14 @@ defmodule Easymeals.Kitchen.MealFile do
     belongs_to :meal, Easymeals.Kitchen.Meal, allow_nil?: false, public?: true
   end
 
-  @types %{
-    ".pdf" => "application/pdf",
-    ".jpg" => "image/jpeg",
-    ".jpeg" => "image/jpeg",
-    ".png" => "image/png",
-    ".heic" => "image/heic"
-  }
-
-  @doc "The upload extensions allowed."
-  def extensions, do: Map.keys(@types)
-
-  @doc "The content type to serve a file as, from its extension rather than what the browser claimed."
-  def content_type(filename), do: Map.fetch!(@types, String.downcase(Path.extname(filename)))
+  @doc "The upload extensions allowed, with the content type each is served as."
+  def types do
+    %{
+      ".pdf" => "application/pdf",
+      ".jpg" => "image/jpeg",
+      ".jpeg" => "image/jpeg",
+      ".png" => "image/png",
+      ".heic" => "image/heic"
+    }
+  end
 end

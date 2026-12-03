@@ -76,7 +76,7 @@ defmodule EasymealsWeb.SettingsLive do
           put_flash(
             socket,
             :error,
-            gettext("Sync failed: %{error}", error: sync_error(error))
+            gettext("Sync failed: %{error}", error: error_message(error))
           )
       end
 
@@ -84,13 +84,9 @@ defmodule EasymealsWeb.SettingsLive do
   end
 
   def handle_event("make_default", %{"uuid" => uuid}, socket) do
-    Kitchen.BringList |> Ash.get!(uuid) |> Kitchen.make_default_list!()
+    uuid |> Kitchen.get_bring_list!() |> Kitchen.make_default_list!()
     {:noreply, load_lists(socket)}
   end
-
-  # Show the Bring! client's own message rather than Ash's wrapped report.
-  defp sync_error(%{errors: [%{error: message} | _]}) when is_binary(message), do: message
-  defp sync_error(error), do: Exception.message(error)
 
   defp load_lists(socket) do
     assign(socket, :lists, Kitchen.list_bring_lists!(query: [sort: :name]))

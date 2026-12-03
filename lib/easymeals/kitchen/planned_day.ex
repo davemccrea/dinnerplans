@@ -28,6 +28,22 @@ defmodule Easymeals.Kitchen.PlannedDay do
       upsert_identity :unique_date
       upsert_fields [:meal_id]
     end
+
+    action :shopping_list, {:array, :map} do
+      description """
+      The week's ingredients merged by ingredient and grouped by the Bring! list (shop)
+      they go to: `[%{store: %BringList{} | nil, items: [%{ingredient: _, amount: _}]}]`.
+      """
+
+      argument :monday, :date, allow_nil?: false
+      run Easymeals.Kitchen.ShoppingList
+    end
+
+    action :send_to_bring do
+      description "Puts the week's shopping list on each store's Bring! list."
+      argument :monday, :date, allow_nil?: false
+      run Easymeals.Kitchen.SendToBring
+    end
   end
 
   attributes do

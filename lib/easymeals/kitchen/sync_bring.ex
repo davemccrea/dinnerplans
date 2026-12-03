@@ -4,6 +4,7 @@ defmodule Easymeals.Kitchen.SyncBring do
 
   require Ash.Query
   alias Easymeals.Bring.Client
+  alias Easymeals.Kitchen
   alias Easymeals.Kitchen.{BringList, Ingredient}
 
   @locale "en-GB"
@@ -21,9 +22,9 @@ defmodule Easymeals.Kitchen.SyncBring do
       |> Ash.Query.filter(uuid not in ^uuids)
       |> Ash.bulk_destroy!(:destroy, %{})
 
-      unless Ash.read_one!(BringList, action: :default) do
+      unless Kitchen.default_bring_list!() do
         if first = List.first(lists),
-          do: BringList |> Ash.get!(first.uuid) |> Easymeals.Kitchen.make_default_list!()
+          do: first.uuid |> Kitchen.get_bring_list!() |> Kitchen.make_default_list!()
       end
 
       catalog

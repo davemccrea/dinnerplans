@@ -10,8 +10,27 @@ defmodule EasymealsWeb.MealLiveTest do
       action: :import_catalog_item
     )
 
-    Kitchen.create_meal!(%{title: "Old", ingredients: [%{"name" => "Gochujang"}]})
+    Kitchen.create_meal!(%{title: "Old", meal_ingredients: [%{ingredient_name: "Gochujang"}]})
     :ok
+  end
+
+  test "removes ingredient rows and links before saving", %{conn: conn} do
+    [meal] = Kitchen.list_meals!()
+    meal = Kitchen.update_meal!(meal, %{links: ["https://a.example", "https://b.example"]})
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
+
+    view |> element("#ingredient-0 button") |> render_click()
+    view |> element("#link-0 button") |> render_click()
+
+    refute has_element?(view, ~s(#ingredient-0-name[value="Gochujang"]))
+    assert has_element?(view, ~s(#link-0-url[value="https://b.example"]))
+
+    {:ok, _show, _html} =
+      view |> form("#meal-form") |> render_submit() |> follow_redirect(conn)
+
+    meal = Kitchen.get_meal!(meal.id, load: :meal_ingredients)
+    assert meal.meal_ingredients == []
+    assert meal.links == ["https://b.example"]
   end
 
   test "creates a meal with ingredients, a link and a file, then deletes it", %{conn: conn} do
@@ -26,8 +45,8 @@ defmodule EasymealsWeb.MealLiveTest do
     |> form("#meal-form",
       meal: %{
         title: "Soup",
-        ingredients: %{"0" => %{name: "Onions", amount: "2"}},
-        links: %{"0" => "https://www.bbc.co.uk/food/soup"}
+        meal_ingredients: %{"0" => %{ingredient_name: "Onions", amount: "2"}},
+        links: ["https://www.bbc.co.uk/food/soup"]
       }
     )
     |> render_change()
@@ -48,8 +67,8 @@ defmodule EasymealsWeb.MealLiveTest do
       |> form("#meal-form",
         meal: %{
           title: "Soup",
-          ingredients: %{"0" => %{name: "Onions", amount: "2"}},
-          links: %{"0" => "https://www.bbc.co.uk/food/soup"}
+          meal_ingredients: %{"0" => %{ingredient_name: "Onions", amount: "2"}},
+          links: ["https://www.bbc.co.uk/food/soup"]
         }
       )
       |> render_submit()
@@ -78,7 +97,7 @@ defmodule EasymealsWeb.MealLiveTest do
     assert has_element?(view, "#ingredient-1-name")
 
     view
-    |> form("#meal-form", meal: %{title: "Old", links: %{"0" => "javascript:alert(1)"}})
+    |> form("#meal-form", meal: %{title: "Old", links: ["javascript:alert(1)"]})
     |> render_submit()
 
     assert has_element?(view, "#meal-error")

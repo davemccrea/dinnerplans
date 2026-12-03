@@ -2,11 +2,10 @@ defmodule EasymealsWeb.MealLive.Show do
   use EasymealsWeb, :live_view
 
   alias Easymeals.Kitchen
-  alias Easymeals.Kitchen.Ingredient
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
-    meal = Kitchen.get_meal!(id, load: [meal_ingredients: :ingredient, files: []])
+    meal = Kitchen.get_meal!(id, load: [meal_ingredients: :ingredient_name, files: []])
     {:ok, socket |> assign(:page_title, meal.title) |> assign(:meal, meal)}
   end
 
@@ -39,7 +38,7 @@ defmodule EasymealsWeb.MealLive.Show do
         <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Ingredients")}</h2>
         <ul class="divide-y divide-base-300 rounded-2xl border border-base-300">
           <li :for={row <- @meal.meal_ingredients} class="flex justify-between gap-4 px-4 py-2.5">
-            <span>{Ingredient.name(row.ingredient)}</span>
+            <span>{row.ingredient_name}</span>
             <span class="text-base-content/60">{row.amount}</span>
           </li>
         </ul>

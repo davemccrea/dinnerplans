@@ -1,10 +1,12 @@
 defmodule Easymeals.Kitchen do
   @moduledoc "Bring! lists, ingredients, meals and the week's plan."
-  use Ash.Domain, otp_app: :easymeals
+  use Ash.Domain, otp_app: :easymeals, extensions: [AshPhoenix]
 
   resources do
     resource Easymeals.Kitchen.BringList do
       define :list_bring_lists, action: :read
+      define :get_bring_list, action: :read, get_by: [:uuid]
+      define :default_bring_list, action: :default, not_found_error?: false
       define :make_default_list, action: :make_default
       define :sync_bring, action: :sync
     end
@@ -12,11 +14,14 @@ defmodule Easymeals.Kitchen do
     resource Easymeals.Kitchen.Ingredient do
       define :list_ingredients, action: :read
       define :get_ingredient, action: :read, get_by: [:id]
+      define :find_ingredient_by_name, action: :by_name, args: [:name], not_found_error?: false
+      define :create_custom_ingredient, action: :create_custom, args: [:custom_name]
       define :set_ingredient_store, action: :set_store, args: [:store_list_id]
     end
 
     resource Easymeals.Kitchen.Meal do
       define :list_meals, action: :read
+      define :search_meals, action: :search, args: [:query]
       define :get_meal, action: :read, get_by: [:id]
       define :create_meal, action: :create
       define :update_meal, action: :update
@@ -28,10 +33,12 @@ defmodule Easymeals.Kitchen do
     resource Easymeals.Kitchen.PlannedDay do
       define :list_week, action: :week, args: [:monday]
       define :plan_day, action: :plan, args: [:date, :meal_id]
+      define :shopping_list, action: :shopping_list, args: [:monday]
+      define :send_to_bring, action: :send_to_bring, args: [:monday]
     end
 
     resource Easymeals.Kitchen.MealFile do
-      define :add_meal_file, action: :create
+      define :add_meal_file, action: :create, args: [:meal_id, :filename, :data]
       define :get_meal_file, action: :read, get_by: [:id]
       define :destroy_meal_file, action: :destroy
     end

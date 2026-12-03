@@ -16,13 +16,16 @@ defmodule EasymealsWeb.ShoppingListTest do
     soup =
       Kitchen.create_meal!(%{
         title: "Soup",
-        ingredients: [%{"name" => "Onions", "amount" => "1"}]
+        meal_ingredients: [%{ingredient_name: "Onions", amount: "1"}]
       })
 
     bibimbap =
       Kitchen.create_meal!(%{
         title: "Bibimbap",
-        ingredients: [%{"name" => "Onions", "amount" => "2"}, %{"name" => "Gochujang"}]
+        meal_ingredients: [
+          %{ingredient_name: "Onions", amount: "2"},
+          %{ingredient_name: "Gochujang"}
+        ]
       })
 
     Kitchen.plan_day!(~D[2026-11-30], soup.id)

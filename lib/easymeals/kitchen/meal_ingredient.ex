@@ -1,5 +1,9 @@
 defmodule Easymeals.Kitchen.MealIngredient do
-  @moduledoc "One ingredient row of a meal, with its free-text amount (Bring!'s specification)."
+  @moduledoc """
+  One ingredient row of a meal, with its free-text amount (Bring!'s specification).
+  The row names its ingredient; the name becomes the catalog item with that en-GB
+  name, or a new custom ingredient.
+  """
   use Ash.Resource,
     otp_app: :easymeals,
     domain: Easymeals.Kitchen,
@@ -15,7 +19,22 @@ defmodule Easymeals.Kitchen.MealIngredient do
   end
 
   actions do
-    defaults [:read, :destroy, create: [:meal_id, :ingredient_id, :amount, :position]]
+    defaults [:read, :destroy]
+
+    create :create do
+      primary? true
+      accept [:amount, :position]
+      argument :ingredient_name, :string, allow_nil?: false
+      change Easymeals.Kitchen.Changes.FindOrCreateIngredient
+    end
+
+    update :update do
+      primary? true
+      accept [:amount, :position]
+      argument :ingredient_name, :string, allow_nil?: false
+      require_atomic? false
+      change Easymeals.Kitchen.Changes.FindOrCreateIngredient
+    end
   end
 
   attributes do
@@ -27,5 +46,9 @@ defmodule Easymeals.Kitchen.MealIngredient do
   relationships do
     belongs_to :meal, Easymeals.Kitchen.Meal, allow_nil?: false, public?: true
     belongs_to :ingredient, Easymeals.Kitchen.Ingredient, allow_nil?: false, public?: true
+  end
+
+  calculations do
+    calculate :ingredient_name, :string, expr(ingredient.name)
   end
 end
