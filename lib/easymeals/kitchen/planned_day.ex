@@ -1,5 +1,5 @@
 defmodule Easymeals.Kitchen.PlannedDay do
-  @moduledoc "The lunch or dinner planned for one date. Deleting the meal empties the slot."
+  @moduledoc "The dinner planned for one date. Deleting the meal empties the day."
   use Ash.Resource,
     otp_app: :easymeals,
     domain: Easymeals.Kitchen,
@@ -23,9 +23,9 @@ defmodule Easymeals.Kitchen.PlannedDay do
     end
 
     create :plan do
-      accept [:date, :slot, :meal_id]
+      accept [:date, :meal_id]
       upsert? true
-      upsert_identity :unique_date_slot
+      upsert_identity :unique_date
       upsert_fields [:meal_id]
     end
 
@@ -56,12 +56,6 @@ defmodule Easymeals.Kitchen.PlannedDay do
   attributes do
     uuid_primary_key :id
     attribute :date, :date, allow_nil?: false, public?: true
-
-    attribute :slot, :atom,
-      constraints: [one_of: [:lunch, :dinner]],
-      default: :dinner,
-      allow_nil?: false,
-      public?: true
   end
 
   relationships do
@@ -69,6 +63,6 @@ defmodule Easymeals.Kitchen.PlannedDay do
   end
 
   identities do
-    identity :unique_date_slot, [:date, :slot]
+    identity :unique_date, [:date]
   end
 end

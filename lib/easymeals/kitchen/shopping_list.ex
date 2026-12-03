@@ -1,6 +1,6 @@
 defmodule Easymeals.Kitchen.ShoppingList do
   @moduledoc """
-  The week's ingredients, lunches and dinners, merged by ingredient and, if asked, the staples not
+  The week's dinners' ingredients merged by ingredient and, if asked, the staples not
   already among them, grouped by the Bring! list (shop) they go to. An ingredient
   without a store goes to the default list; a nil store means no lists are synced.
   """

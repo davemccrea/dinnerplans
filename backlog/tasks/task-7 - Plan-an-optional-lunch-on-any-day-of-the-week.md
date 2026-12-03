@@ -4,10 +4,11 @@ title: Plan an optional lunch on any day of the week
 status: done
 assignee: []
 created_date: '2026-12-03 11:35'
-updated_date: '2026-12-03 11:37'
+updated_date: '2026-12-03 12:28'
 labels:
   - spec
   - family
+  - wontfix
 dependencies:
   - TASK-6
 priority: medium
@@ -42,4 +43,6 @@ Any day can have a lunch planned as well as its dinner.
 
 <!-- SECTION:NOTES:BEGIN -->
 Each planned meal has a `slot` (lunch or dinner, default dinner), unique per date and slot. The shopping list skips planned meals by id instead of by date, so a lunch and a dinner on the same day can be left out separately. The migration only drops the old one-per-date index; existing plans become dinners.
+
+**Reverted 2026-12-03:** back to one dinner a day, as TASK-3 decided. Lunches made every day two rows long for something that might only be used now and then. The removal migration deletes any planned lunches. The feature can be restored from commit 6fe62cb if wanted later.
 <!-- SECTION:NOTES:END -->

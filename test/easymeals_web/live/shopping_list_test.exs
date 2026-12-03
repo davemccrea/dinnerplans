@@ -81,7 +81,7 @@ defmodule EasymealsWeb.ShoppingListTest do
   } do
     view = open_shop(conn)
 
-    view |> element("#shop-2026-11-30-dinner") |> render_click()
+    view |> element("#shop-2026-11-30") |> render_click()
     assert has_element?(view, "#store-lidl li", "2")
     refute has_element?(view, "#store-lidl li", "1 + 2")
 
@@ -92,21 +92,6 @@ defmodule EasymealsWeb.ShoppingListTest do
                      %{"changes" => [%{"itemId" => "Zwiebeln", "spec" => "2"}]}}
 
     assert Kitchen.get_sent_week!(~D[2026-11-30]).item_count == 1
-  end
-
-  test "a lunch's ingredients go on the list and can be left out", %{conn: conn} do
-    Kitchen.create_meal!(%{
-      title: "Sandwich",
-      meal_ingredients: [%{ingredient_name: "Bread"}]
-    })
-    |> then(&Kitchen.plan_day!(~D[2026-12-02], &1.id, :lunch))
-
-    view = open_shop(conn)
-    assert has_element?(view, "#store-lidl li", "Bread")
-
-    view |> element("#shop-2026-12-02-lunch") |> render_click()
-    refute has_element?(view, "#store-lidl li", "Bread")
-    assert has_element?(view, "#store-lidl li", "1 + 2")
   end
 
   test "staples go out with the week, once each, and can be left out", %{conn: conn} do

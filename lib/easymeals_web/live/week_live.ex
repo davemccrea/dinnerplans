@@ -1,6 +1,6 @@
 defmodule EasymealsWeb.WeekLive do
   @moduledoc """
-  The week in two steps: plan a dinner, and maybe a lunch, for each day, then shop:
+  The week in two steps: plan a dinner for each day, then shop:
   the chosen meals' ingredients and the staples in one list per shop, sent to Bring! in one go.
   Today's dinner sits on top, for the evening "what's for dinner?" look.
   """
@@ -52,21 +52,15 @@ defmodule EasymealsWeb.WeekLive do
       socket.assigns
 
     planned = Kitchen.list_week!(monday, load: :meal)
-    meals = Map.new(planned, &{{&1.date, &1.slot}, &1.meal})
-
-    days =
-      for i <- 0..6, date = Date.add(monday, i) do
-        %{date: date, lunch: meals[{date, :lunch}], dinner: meals[{date, :dinner}]}
-      end
+    meals = Map.new(planned, &{&1.date, &1.meal})
+    days = for i <- 0..6, date = Date.add(monday, i), do: %{date: date, dinner: meals[date]}
 
     socket
     |> assign(:days, days)
-    # The planned meals to choose from in Shop, lunch before dinner.
+    # The planned dinners to choose from in Shop.
     |> assign(
       :on_menu,
-      planned
-      |> Enum.filter(& &1.meal)
-      |> Enum.sort_by(&{Date.to_iso8601(&1.date), &1.slot == :dinner})
+      planned |> Enum.filter(& &1.meal) |> Enum.sort_by(& &1.date, Date)
     )
     |> assign(:shopping, Kitchen.shopping_list!(monday, skip_planned, include_staples))
     |> assign(:sent_week, Kitchen.get_sent_week!(monday))
@@ -178,9 +172,9 @@ defmodule EasymealsWeb.WeekLive do
         </div>
 
         <ul id="days" class="list rounded-box border border-base-300">
-          <li :for={day <- @days} id={"day-#{day.date}"} class="list-row items-start gap-3 py-2">
+          <li :for={day <- @days} id={"day-#{day.date}"} class="list-row items-center gap-3 py-2">
             <span class={[
-              "w-12 shrink-0 pt-1.5 text-sm",
+              "w-12 shrink-0 text-sm",
               day.date == Date.utc_today() && "text-accent"
             ]}>
               <span class="block font-semibold">{weekday(day.date)}</span>
@@ -189,8 +183,7 @@ defmodule EasymealsWeb.WeekLive do
               </span>
             </span>
             <ul class="menu list-col-grow w-full min-w-0 flex-nowrap p-0">
-              <.meal_slot date={day.date} slot={:lunch} meal={day.lunch} />
-              <.meal_slot date={day.date} slot={:dinner} meal={day.dinner} />
+              <.dinner date={day.date} meal={day.dinner} />
             </ul>
           </li>
         </ul>
@@ -247,12 +240,12 @@ defmodule EasymealsWeb.WeekLive do
           <div class="flex flex-wrap gap-2">
             <.chip
               :for={planned <- @on_menu}
-              id={"shop-#{planned.date}-#{planned.slot}"}
+              id={"shop-#{planned.date}"}
               on={planned.id not in @skip_planned}
               phx-click="toggle_planned"
               phx-value-id={planned.id}
             >
-              {weekday(planned.date)}{if planned.slot == :lunch, do: " " <> gettext("lunch")} · {planned.meal.title}
+              {weekday(planned.date)} · {planned.meal.title}
             </.chip>
             <.chip
               :if={@staples_count > 0}
@@ -388,7 +381,7 @@ defmodule EasymealsWeb.WeekLive do
           <div class="mb-3 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h2 class="font-semibold">
-                {weekday(@picking.date)} {@picking.date.day} · {slot_label(@picking.slot)}
+                {weekday(@picking)} {@picking.day}
               </h2>
               <p :if={@picked} class="truncate text-xs text-base-content/50">
                 {gettext("Now: %{meal}", meal: @picked.title)}
@@ -488,43 +481,32 @@ defmodule EasymealsWeb.WeekLive do
   end
 
   attr :date, Date, required: true
-  attr :slot, :atom, required: true
   attr :meal, :map, default: nil
 
-  # Lunch and dinner look alike: a menu item with a small label, the meal or "+ Add",
-  # and a clear button. The menu highlights the whole item, clear button included.
-  defp meal_slot(assigns) do
+  # A menu item with the day's dinner or "Choose dinner", and a clear button. The menu
+  # highlights the whole item, clear button included.
+  defp dinner(assigns) do
     ~H"""
     <li class="min-w-0 flex-nowrap">
       <div class="flex min-w-0 items-center gap-1 px-1.5 py-0.5">
         <button
-          id={"pick-#{@date}-#{@slot}"}
+          id={"pick-#{@date}"}
           phx-click="pick"
           phx-value-date={@date}
-          phx-value-slot={@slot}
           class="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
         >
-          <span class="w-12 shrink-0 text-[0.6875rem] uppercase tracking-wider text-base-content/40">
-            {slot_label(@slot)}
-          </span>
           <span :if={@meal} class="truncate font-medium">{@meal.title}</span>
           <span :if={!@meal} class="flex items-center gap-1 text-sm text-base-content/40">
-            <.icon name="hero-plus-mini" class="size-4" /> {gettext("Add")}
+            <.icon name="hero-plus-mini" class="size-4" /> {gettext("Choose dinner")}
           </span>
         </button>
         <button
           :if={@meal}
-          id={"clear-#{@date}-#{@slot}"}
+          id={"clear-#{@date}"}
           phx-click="clear"
           phx-value-date={@date}
-          phx-value-slot={@slot}
           class="btn btn-ghost btn-xs btn-circle shrink-0 text-base-content/40 hover:text-error"
-          aria-label={
-            gettext("Clear %{day}'s %{slot}",
-              day: weekday(@date),
-              slot: String.downcase(slot_label(@slot))
-            )
-          }
+          aria-label={gettext("Clear %{day}'s dinner", day: weekday(@date))}
         >
           <.icon name="hero-x-mark-mini" class="size-4" />
         </button>
@@ -584,9 +566,8 @@ defmodule EasymealsWeb.WeekLive do
 
   def handle_event("review", _params, socket), do: {:noreply, assign(socket, :reviewing, true)}
 
-  def handle_event("pick", %{"date" => date, "slot" => slot}, socket) do
-    picking = %{date: Date.from_iso8601!(date), slot: parse_slot(slot)}
-    {:noreply, socket |> assign(:picking, picking) |> search("")}
+  def handle_event("pick", %{"date" => date}, socket) do
+    {:noreply, socket |> assign(:picking, Date.from_iso8601!(date)) |> search("")}
   end
 
   def handle_event("search", %{"q" => q}, socket), do: {:noreply, search(socket, q)}
@@ -594,13 +575,12 @@ defmodule EasymealsWeb.WeekLive do
   def handle_event("close_picker", _params, socket), do: {:noreply, assign(socket, :picking, nil)}
 
   def handle_event("choose", %{"meal" => meal_id}, socket) do
-    %{date: date, slot: slot} = socket.assigns.picking
-    Kitchen.plan_day!(date, meal_id, slot)
+    Kitchen.plan_day!(socket.assigns.picking, meal_id)
     {:noreply, socket |> assign(:picking, nil) |> load_week()}
   end
 
-  def handle_event("clear", %{"date" => date, "slot" => slot}, socket) do
-    Kitchen.plan_day!(Date.from_iso8601!(date), nil, parse_slot(slot))
+  def handle_event("clear", %{"date" => date}, socket) do
+    Kitchen.plan_day!(Date.from_iso8601!(date), nil)
     {:noreply, load_week(socket)}
   end
 
@@ -647,14 +627,7 @@ defmodule EasymealsWeb.WeekLive do
   defp toggle(list, value),
     do: if(value in list, do: List.delete(list, value), else: [value | list])
 
-  defp planned_meal(days, %{date: date, slot: slot}),
-    do: days |> Enum.find(&(&1.date == date)) |> Map.fetch!(slot)
-
-  defp parse_slot("lunch"), do: :lunch
-  defp parse_slot("dinner"), do: :dinner
-
-  defp slot_label(:lunch), do: gettext("Lunch")
-  defp slot_label(:dinner), do: gettext("Dinner")
+  defp planned_meal(days, date), do: Enum.find(days, &(&1.date == date)).dinner
 
   defp to_send(groups, skip),
     do:
