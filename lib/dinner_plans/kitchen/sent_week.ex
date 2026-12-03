@@ -15,7 +15,7 @@ defmodule DinnerPlans.Kitchen.SentWeek do
   end
 
   actions do
-    defaults [:read]
+    defaults [:read, :destroy]
 
     create :record do
       accept [:monday, :item_count, :items]

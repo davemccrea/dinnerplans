@@ -43,6 +43,15 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(recycle(conn), ~p"/settings")
   end
 
+  test "Forget what was sent lets the whole list go out again", %{conn: conn, account: scope} do
+    monday = Date.beginning_of_week(Date.utc_today())
+    DinnerPlans.Kitchen.record_sent_week!(monday, 3, %{}, scope: scope)
+
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    assert view |> element("#forget-sent") |> render_click() =~ "Forgot what was sent"
+    refute DinnerPlans.Kitchen.get_sent_week!(monday, scope: scope)
+  end
+
   test "offers system, light and dark themes", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
 

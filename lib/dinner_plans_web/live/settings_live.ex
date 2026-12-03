@@ -2,6 +2,7 @@ defmodule DinnerPlansWeb.SettingsLive do
   use DinnerPlansWeb, :live_view
 
   alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.SentWeek
 
   @impl true
   def mount(_params, _session, socket) do
@@ -114,6 +115,25 @@ defmodule DinnerPlansWeb.SettingsLive do
       </section>
 
       <section class="space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Sent lists")}</h2>
+          <.button
+            id="forget-sent"
+            class="shrink-0"
+            phx-click="forget_sent"
+            data-confirm={gettext("Send every week's whole list again next time?")}
+          >
+            {gettext("Forget what was sent")}
+          </.button>
+        </div>
+        <p class="text-sm text-base-content/60">
+          {gettext(
+            "Once a week is sent, only new or changed items go out again. Forget it to send the whole list again."
+          )}
+        </p>
+      </section>
+
+      <section class="space-y-4">
         <h2 class="text-lg font-semibold tracking-tight">{gettext("Account")}</h2>
         <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 px-4 py-3">
           <p class="min-w-0 truncate text-sm">
@@ -152,6 +172,11 @@ defmodule DinnerPlansWeb.SettingsLive do
       end
 
     {:noreply, load_lists(socket)}
+  end
+
+  def handle_event("forget_sent", _params, socket) do
+    Ash.bulk_destroy!(SentWeek, :destroy, %{}, scope: socket.assigns.current_scope)
+    {:noreply, put_flash(socket, :info, gettext("Forgot what was sent"))}
   end
 
   def handle_event("make_default", %{"uuid" => uuid}, socket) do
