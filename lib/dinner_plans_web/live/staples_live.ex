@@ -69,7 +69,7 @@ defmodule DinnerPlansWeb.StaplesLive do
                 options={Enum.map(@lists, &{&1.name, &1.id})}
                 aria-label={gettext("Shop")}
                 wrapper_class={nil}
-                class="select select-sm"
+                class="select select-sm w-auto max-w-40"
               />
             </.form>
             <.button
