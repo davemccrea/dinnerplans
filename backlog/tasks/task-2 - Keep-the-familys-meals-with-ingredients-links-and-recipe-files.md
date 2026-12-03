@@ -1,9 +1,10 @@
 ---
 id: TASK-2
 title: 'Keep the family''s meals with ingredients, links and recipe files'
-status: ready-for-agent
+status: done
 assignee: []
 created_date: '2026-12-03 07:53'
+updated_date: '2026-12-03 08:11'
 labels:
   - spec
   - family
@@ -35,7 +36,13 @@ The family keeps its meals in the app: a title, ingredients with amounts, links 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A meal can be created, edited and deleted with ingredient rows, links and files
-- [ ] #2 The name field suggests catalog and existing custom ingredients
-- [ ] #3 Uploaded PDFs and images open in a new tab
+- [x] #1 A meal can be created, edited and deleted with ingredient rows, links and files
+- [x] #2 The name field suggests catalog and existing custom ingredients
+- [x] #3 Uploaded PDFs and images open in a new tab
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Shape: `Meal` (title, links array), `MealIngredient` (amount, position), `MealFile` (bytea data; the `:list` read leaves data out). Saving replaces the meal's rows; `SetIngredients` matches each name case-insensitively against en-GB catalog names and custom names, and otherwise creates a custom ingredient. `CleanLinks` drops blank rows and refuses anything but http(s), because links become hrefs. Files are served at /files/:id inline, with the content type taken from the extension rather than what the browser claimed. Name suggestions use a native <datalist>. A colocated hook moves Enter to the next row input. Not checked in a real browser (the Chrome extension wasn't connected); covered by LiveView tests.
+<!-- SECTION:NOTES:END -->

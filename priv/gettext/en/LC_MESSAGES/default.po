@@ -22,7 +22,7 @@ msgstr ""
 msgid "Attempting to reconnect"
 msgstr ""
 
-#: lib/easymeals_web/live/settings_live.ex:41
+#: lib/easymeals_web/live/settings_live.ex:45
 #, elixir-autogen, elixir-format
 msgid "Default"
 msgstr ""
@@ -32,7 +32,7 @@ msgstr ""
 msgid "Each Bring! list is a shop. New ingredients go to the default list."
 msgstr ""
 
-#: lib/easymeals_web/live/settings_live.ex:52
+#: lib/easymeals_web/live/settings_live.ex:60
 #, elixir-autogen, elixir-format
 msgid "No Bring! lists yet. Press Sync now."
 msgstr ""
@@ -49,7 +49,7 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/easymeals_web/live/settings_live.ex:68
+#: lib/easymeals_web/live/settings_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Sync failed: %{error}"
 msgstr ""
@@ -59,7 +59,7 @@ msgstr ""
 msgid "Sync now"
 msgstr ""
 
-#: lib/easymeals_web/live/settings_live.ex:65
+#: lib/easymeals_web/live/settings_live.ex:73
 #, elixir-autogen, elixir-format
 msgid "Synced with Bring!"
 msgstr ""
@@ -77,4 +77,120 @@ msgstr ""
 #: lib/easymeals_web/components/core_components.ex:81
 #, elixir-autogen, elixir-format
 msgid "close"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:150
+#, elixir-autogen, elixir-format
+msgid "Add PDF or photo (up to 20 MB)"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:87
+#, elixir-autogen, elixir-format
+msgid "Amount"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:165
+#, elixir-autogen, elixir-format
+msgid "Cancel"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/show.ex:33
+#, elixir-autogen, elixir-format
+msgid "Delete"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/show.ex:30
+#, elixir-autogen, elixir-format
+msgid "Delete this meal?"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/show.ex:25
+#, elixir-autogen, elixir-format
+msgid "Edit"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:32
+#, elixir-autogen, elixir-format
+msgid "Edit meal"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:125
+#: lib/easymeals_web/live/meal_live/show.ex:65
+#, elixir-autogen, elixir-format
+msgid "Files"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:78
+#, elixir-autogen, elixir-format
+msgid "Ingredient"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:66
+#: lib/easymeals_web/live/meal_live/show.ex:39
+#, elixir-autogen, elixir-format
+msgid "Ingredients"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:102
+#: lib/easymeals_web/live/meal_live/show.ex:49
+#, elixir-autogen, elixir-format
+msgid "Links"
+msgstr ""
+
+#: lib/easymeals_web/components/layouts.ex:64
+#: lib/easymeals_web/live/meal_live/index.ex:10
+#: lib/easymeals_web/live/meal_live/index.ex:19
+#, elixir-autogen, elixir-format
+msgid "Meals"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:41
+#: lib/easymeals_web/live/meal_live/index.ex:25
+#, elixir-autogen, elixir-format
+msgid "New meal"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/index.ex:35
+#, elixir-autogen, elixir-format
+msgid "No meals yet."
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:302
+#, elixir-autogen, elixir-format
+msgid "Only PDF, JPG, PNG or HEIC"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:301
+#, elixir-autogen, elixir-format
+msgid "Over 20 MB"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:207
+#, elixir-autogen, elixir-format
+msgid "Remove"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:172
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:169
+#, elixir-autogen, elixir-format
+msgid "Saving…"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:59
+#, elixir-autogen, elixir-format
+msgid "Title, e.g. Spaghetti bolognese"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:303
+#, elixir-autogen, elixir-format
+msgid "Too many files"
+msgstr ""
+
+#: lib/easymeals_web/live/meal_live/form.ex:304
+#, elixir-autogen, elixir-format
+msgid "Upload failed"
 msgstr ""

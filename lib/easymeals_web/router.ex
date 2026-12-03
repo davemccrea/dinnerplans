@@ -19,6 +19,11 @@ defmodule EasymealsWeb.Router do
 
     get "/", PageController, :home
     live "/settings", SettingsLive
+    live "/meals", MealLive.Index
+    live "/meals/new", MealLive.Form
+    live "/meals/:id", MealLive.Show
+    live "/meals/:id/edit", MealLive.Form
+    get "/files/:id", MealFileController, :show
   end
 
   # Other scopes may use custom stacks.

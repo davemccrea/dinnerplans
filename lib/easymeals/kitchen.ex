@@ -9,6 +9,24 @@ defmodule Easymeals.Kitchen do
       define :sync_bring, action: :sync
     end
 
-    resource Easymeals.Kitchen.Ingredient
+    resource Easymeals.Kitchen.Ingredient do
+      define :list_ingredients, action: :read
+    end
+
+    resource Easymeals.Kitchen.Meal do
+      define :list_meals, action: :read
+      define :get_meal, action: :read, get_by: [:id]
+      define :create_meal, action: :create
+      define :update_meal, action: :update
+      define :destroy_meal, action: :destroy
+    end
+
+    resource Easymeals.Kitchen.MealIngredient
+
+    resource Easymeals.Kitchen.MealFile do
+      define :add_meal_file, action: :create
+      define :get_meal_file, action: :read, get_by: [:id]
+      define :destroy_meal_file, action: :destroy
+    end
   end
 end
