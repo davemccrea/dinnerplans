@@ -25,7 +25,7 @@ Any day can have a lunch planned as well as its dinner.
 ## Decisions (grilled 2026-12-03)
 
 - This reverses TASK-3's "one dinner per day; no other meal slots".
-- Lunch is **optional per day**. Lunch and dinner look the same on the day card: a small label, then the meal or "+ Add", and a × to clear it.
+- Lunch is **optional per day**. Lunch and dinner are two identical rows under each day: a small label, then the meal or "+ Add", and a × to clear it.
 - Lunches come from the **same meal list** as dinners, through the same picker.
 - Lunch ingredients go on the **shopping list** like dinners, and each lunch gets its own chip in Shop so it can be left out.
 - The **Tonight** card and the "Week sorted" moment stay about **dinner** only.

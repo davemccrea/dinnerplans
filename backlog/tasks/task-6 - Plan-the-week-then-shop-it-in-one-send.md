@@ -27,7 +27,7 @@ The Week page becomes two steps: **Plan** the week's dinners, then **Shop**: one
 
 - Variant B of the Week prototype won over A (a tuned version of the current list).
 - A **Tonight** card above the steps shows today's dinner with its recipe links and files.
-- **Plan:** the days as a 2-column grid of cards with a progress bar. Today is marked by a coloured label, not a ring.
+- **Plan:** the days as a one-column list with a progress bar (a 2-column grid of cards was tried and dropped). Today is marked by a coloured label, not a ring.
 - Tapping a day opens the picker; choosing a meal closes it (no moving on to the next day, which got in the way of editing). The picker shows the day's current meal. A planned day has its own × to clear it. A search that finds nothing offers to add a new meal with that title.
 - Planning all 7 days gets a short "Week sorted" moment.
 - **Shop:** chips choose which dinners, and whether the staples, go into the list (this replaces the unlabelled tick on each day). One list per shop, with staples tagged. A ⋯ menu per item moves it to another shop. One Send button.

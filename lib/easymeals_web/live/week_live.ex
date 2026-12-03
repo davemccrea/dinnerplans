@@ -177,27 +177,27 @@ defmodule EasymealsWeb.WeekLive do
           </p>
         </div>
 
-        <div id="days" class="grid grid-cols-2 gap-2">
-          <div
+        <ol id="days" class="rounded-box border border-base-300">
+          <li
             :for={day <- @days}
             id={"day-#{day.date}"}
-            class={[
-              "flex flex-col gap-1 rounded-box p-3 last:col-span-2",
-              ((day.lunch || day.dinner) && "bg-base-200") ||
-                "border-2 border-dashed border-base-300"
-            ]}
+            class="flex gap-3 border-b border-base-300 px-3 py-2 last:border-b-0"
           >
             <span class={[
-              "text-xs font-medium uppercase tracking-wider",
-              (day.date == Date.utc_today() && "font-semibold text-info") || "text-base-content/50"
+              "w-12 shrink-0 pt-1.5 text-sm",
+              day.date == Date.utc_today() && "text-info"
             ]}>
-              {weekday(day.date)} {day.date.day}
-              <span :if={day.date == Date.utc_today()}>· {gettext("today")}</span>
+              <span class="block font-semibold">{weekday(day.date)}</span>
+              <span class={day.date != Date.utc_today() && "text-base-content/50"}>
+                {day.date.day}
+              </span>
             </span>
-            <.meal_slot date={day.date} slot={:lunch} meal={day.lunch} />
-            <.meal_slot date={day.date} slot={:dinner} meal={day.dinner} />
-          </div>
-        </div>
+            <div class="min-w-0 flex-1">
+              <.meal_slot date={day.date} slot={:lunch} meal={day.lunch} />
+              <.meal_slot date={day.date} slot={:dinner} meal={day.dinner} />
+            </div>
+          </li>
+        </ol>
 
         <.sticky_bar>
           <.button
@@ -492,21 +492,19 @@ defmodule EasymealsWeb.WeekLive do
   # Lunch and dinner look alike: a small label, the meal or "+ Add", and a clear button.
   defp meal_slot(assigns) do
     ~H"""
-    <div class="-mx-1.5 flex items-start gap-1">
+    <div class="flex items-center gap-1">
       <button
         id={"pick-#{@date}-#{@slot}"}
         phx-click="pick"
         phx-value-date={@date}
         phx-value-slot={@slot}
-        class="min-w-0 flex-1 rounded-field px-1.5 py-1 text-left transition hover:bg-base-content/5 active:scale-[0.98]"
+        class="flex min-w-0 flex-1 items-baseline gap-2 rounded-field px-1.5 py-1.5 text-left transition hover:bg-base-content/5 active:scale-[0.99]"
       >
-        <span class="block text-[0.6875rem] uppercase tracking-wider text-base-content/40">
+        <span class="w-12 shrink-0 text-[0.6875rem] uppercase tracking-wider text-base-content/40">
           {slot_label(@slot)}
         </span>
-        <span :if={@meal} class="line-clamp-2 text-sm font-semibold leading-snug">
-          {@meal.title}
-        </span>
-        <span :if={!@meal} class="flex items-center gap-1 text-sm text-base-content/40">
+        <span :if={@meal} class="truncate font-medium">{@meal.title}</span>
+        <span :if={!@meal} class="flex items-center gap-1 self-center text-sm text-base-content/40">
           <.icon name="hero-plus-mini" class="size-4" /> {gettext("Add")}
         </span>
       </button>
@@ -516,7 +514,7 @@ defmodule EasymealsWeb.WeekLive do
         phx-click="clear"
         phx-value-date={@date}
         phx-value-slot={@slot}
-        class="btn btn-ghost btn-xs btn-circle mt-1 shrink-0 text-base-content/40 hover:text-error"
+        class="btn btn-ghost btn-xs btn-circle shrink-0 text-base-content/40 hover:text-error"
         aria-label={
           gettext("Clear %{day}'s %{slot}",
             day: weekday(@date),
