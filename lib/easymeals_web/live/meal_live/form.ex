@@ -68,11 +68,11 @@ defmodule EasymealsWeb.MealLive.Form do
               <.input
                 field={row[:amount]}
                 id={"ingredient-#{row.index}-amount"}
-                placeholder={gettext("Amount")}
+                placeholder={gettext("Details, e.g. whole grain 200 g")}
                 autocomplete="off"
                 data-row-input
-                wrapper_class="w-28"
-                class="input w-full text-right"
+                wrapper_class="min-w-0 flex-1"
+                class="input w-full"
               />
               <.remove_button :if={!last_row?(@form, row)} event="remove_row" path={row.name} />
               <span :if={last_row?(@form, row)} class="w-10 shrink-0" />

@@ -86,7 +86,7 @@ msgstr ""
 
 #: lib/easymeals_web/live/meal_live/form.ex:91
 #, elixir-autogen, elixir-format
-msgid "Amount"
+msgid "Details, e.g. whole grain 200 g"
 msgstr ""
 
 #: lib/easymeals_web/live/meal_live/form.ex:173
