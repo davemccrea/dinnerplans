@@ -35,10 +35,10 @@ const liveSocket = new LiveSocket("/live", Socket, {
 })
 
 // Show progress bar on live navigation and form submits
-// In the theme's accent colour, read on each show so a theme switch is picked up.
-const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--color-accent")
+// In the theme's primary colour, read on each show so a theme switch is picked up.
+const primary = () => getComputedStyle(document.documentElement).getPropertyValue("--color-primary")
 window.addEventListener("phx:page-loading-start", _info => {
-  topbar.config({barColors: {0: accent()}, shadowColor: "rgba(0, 0, 0, .3)", className: "topbar"})
+  topbar.config({barColors: {0: primary()}, shadowColor: "rgba(0, 0, 0, .3)", className: "topbar"})
   topbar.show(300)
 })
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
