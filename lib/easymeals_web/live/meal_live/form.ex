@@ -44,14 +44,18 @@ defmodule EasymealsWeb.MealLive.Form do
       <.form for={@form} id="meal-form" phx-change="validate" phx-submit="save" class="space-y-4">
         <fieldset class="fieldset gap-2">
           <legend class={legend_class()}>{gettext("Title")}</legend>
-          <.input
-            field={@form[:title]}
-            id="meal-title"
-            placeholder={gettext("e.g. Spaghetti bolognese")}
-            autocomplete="off"
-            required
-            class="input w-full"
-          />
+          <div class="flex items-center gap-2">
+            <.input
+              field={@form[:title]}
+              id="meal-title"
+              placeholder={gettext("e.g. Spaghetti bolognese")}
+              autocomplete="off"
+              required
+              wrapper_class="min-w-0 flex-1"
+              class="input w-full"
+            />
+            <span class="btn btn-square btn-ghost invisible shrink-0" aria-hidden="true" />
+          </div>
         </fieldset>
 
         <fieldset id="ingredient-rows" phx-hook=".EnterMovesOn" class="fieldset gap-2">
@@ -151,7 +155,10 @@ defmodule EasymealsWeb.MealLive.Form do
               <.remove_button event="cancel_upload" ref={entry.ref} />
             </li>
           </ul>
-          <.live_file_input upload={@uploads.files} class="file-input w-full" />
+          <div class="flex items-center gap-2">
+            <.live_file_input upload={@uploads.files} class="file-input min-w-0 flex-1" />
+            <span class="btn btn-square btn-ghost invisible shrink-0" aria-hidden="true" />
+          </div>
           <p class="label">{gettext("PDF or photo, up to 20 MB")}</p>
         </fieldset>
 
