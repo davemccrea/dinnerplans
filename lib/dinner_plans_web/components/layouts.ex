@@ -68,7 +68,7 @@ defmodule DinnerPlansWeb.Layouts do
 
   defp nav_items do
     [
-      {:week, gettext("Week"), ~p"/"},
+      {:week, gettext("Plan"), ~p"/"},
       {:meals, gettext("Meals"), ~p"/meals"},
       {:staples, gettext("Staples"), ~p"/staples"},
       {:settings, gettext("Settings"), ~p"/settings"}

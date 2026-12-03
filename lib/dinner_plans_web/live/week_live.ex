@@ -13,7 +13,7 @@ defmodule DinnerPlansWeb.WeekLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, gettext("Week"))
+     |> assign(:page_title, gettext("Plan"))
      |> assign(
        :lists,
        Kitchen.list_bring_lists!(query: [sort: :name], scope: socket.assigns.current_scope)
@@ -227,7 +227,7 @@ defmodule DinnerPlansWeb.WeekLive do
             phx-value-step="shop"
             data-transition="step-next"
           >
-            {gettext("Next: shopping list")}
+            {gettext("Next: groceries")}
             <.icon name="hero-arrow-right-mini" class="size-4" />
           </.button>
         </.sticky_bar>
