@@ -41,136 +41,125 @@ defmodule EasymealsWeb.MealLive.Form do
     <Layouts.app flash={@flash}>
       <h1 class="text-2xl font-semibold tracking-tight">{@page_title}</h1>
 
-      <.form for={@form} id="meal-form" phx-change="validate" phx-submit="save" class="space-y-6">
-        <input
+      <.form for={@form} id="meal-form" phx-change="validate" phx-submit="save" class="space-y-4">
+        <.input
+          field={@form[:title]}
           id="meal-title"
-          name={@form[:title].name}
-          value={@form[:title].value}
           placeholder={gettext("Title, e.g. Spaghetti bolognese")}
           autocomplete="off"
           required
-          class="w-full rounded-2xl border border-base-300 bg-base-100 px-4 py-3 text-lg font-medium outline-none transition focus:border-base-content/40"
+          class="input input-lg w-full font-medium"
         />
 
-        <section>
-          <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Ingredients")}</h2>
-          <div
-            id="ingredient-rows"
-            phx-hook=".EnterMovesOn"
-            class="divide-y divide-base-300 rounded-2xl border border-base-300"
-          >
-            <.inputs_for :let={row} field={@form[:meal_ingredients]}>
-              <div id={"ingredient-#{row.index}"} class="flex items-center">
-                <input
-                  id={"ingredient-#{row.index}-name"}
-                  name={row[:ingredient_name].name}
-                  value={row[:ingredient_name].value}
-                  list="ingredient-names"
-                  placeholder={gettext("Ingredient")}
-                  autocomplete="off"
-                  data-row-input
-                  class={[row_input(), "min-w-0 flex-1"]}
-                />
-                <input
-                  id={"ingredient-#{row.index}-amount"}
-                  name={row[:amount].name}
-                  value={row[:amount].value}
-                  placeholder={gettext("Amount")}
-                  autocomplete="off"
-                  data-row-input
-                  class={[row_input(), "w-28 text-right text-base-content/70"]}
-                />
-                <.remove_button :if={!last_row?(@form, row)} event="remove_row" path={row.name} />
-                <span :if={last_row?(@form, row)} class="w-10" />
-              </div>
-            </.inputs_for>
-          </div>
+        <fieldset id="ingredient-rows" phx-hook=".EnterMovesOn" class="fieldset gap-2">
+          <legend class="fieldset-legend">{gettext("Ingredients")}</legend>
+          <.inputs_for :let={row} field={@form[:meal_ingredients]}>
+            <div id={"ingredient-#{row.index}"} class="flex items-center gap-2">
+              <.input
+                field={row[:ingredient_name]}
+                id={"ingredient-#{row.index}-name"}
+                list="ingredient-names"
+                placeholder={gettext("Ingredient")}
+                autocomplete="off"
+                data-row-input
+                wrapper_class="min-w-0 flex-1"
+                class="input w-full"
+              />
+              <.input
+                field={row[:amount]}
+                id={"ingredient-#{row.index}-amount"}
+                placeholder={gettext("Amount")}
+                autocomplete="off"
+                data-row-input
+                wrapper_class="w-28"
+                class="input w-full text-right"
+              />
+              <.remove_button :if={!last_row?(@form, row)} event="remove_row" path={row.name} />
+              <span :if={last_row?(@form, row)} class="w-10 shrink-0" />
+            </div>
+          </.inputs_for>
           <datalist id="ingredient-names">
             <option :for={name <- @ingredient_names} value={name} />
           </datalist>
-        </section>
+        </fieldset>
 
-        <section>
-          <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Links")}</h2>
+        <fieldset id="link-rows" phx-hook=".EnterMovesOn" class="fieldset gap-2">
+          <legend class="fieldset-legend">{gettext("Links")}</legend>
           <div
-            id="link-rows"
-            phx-hook=".EnterMovesOn"
-            class="divide-y divide-base-300 rounded-2xl border border-base-300"
+            :for={{link, i} <- Enum.with_index(links(@form))}
+            id={"link-#{i}"}
+            class="flex items-center gap-2"
           >
-            <div
-              :for={{link, i} <- Enum.with_index(links(@form))}
-              id={"link-#{i}"}
-              class="flex items-center"
-            >
-              <input
-                id={"link-#{i}-url"}
-                type="url"
-                name={@form[:links].name <> "[]"}
-                value={link}
-                placeholder="https://"
-                autocomplete="off"
-                data-row-input
-                class={[row_input(), "min-w-0 flex-1"]}
-              />
-              <.remove_button :if={i < length(links(@form)) - 1} event="remove_link" index={i} />
-            </div>
+            <.input
+              id={"link-#{i}-url"}
+              type="url"
+              name={@form[:links].name <> "[]"}
+              value={link}
+              placeholder="https://"
+              autocomplete="off"
+              data-row-input
+              wrapper_class="min-w-0 flex-1"
+              class="input w-full"
+            />
+            <.remove_button :if={i < length(links(@form)) - 1} event="remove_link" index={i} />
+            <span :if={i == length(links(@form)) - 1} class="w-10 shrink-0" />
           </div>
-        </section>
+        </fieldset>
 
-        <section>
-          <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Files")}</h2>
-          <div class="space-y-2">
-            <div
-              :for={file <- @files}
-              id={"file-#{file.id}"}
-              class="flex items-center justify-between rounded-xl border border-base-300 px-4 py-2 text-sm"
-            >
-              <a href={~p"/files/#{file.id}"} target="_blank" class="truncate hover:underline">
+        <fieldset class="fieldset gap-2">
+          <legend class="fieldset-legend">{gettext("Files")}</legend>
+          <ul
+            :if={@files != [] or @uploads.files.entries != []}
+            class="list rounded-box border border-base-300"
+          >
+            <li :for={file <- @files} id={"file-#{file.id}"} class="list-row items-center py-1">
+              <a
+                href={~p"/files/#{file.id}"}
+                target="_blank"
+                class="list-col-grow link link-hover truncate"
+              >
                 {file.filename}
               </a>
               <.remove_button event="delete_file" id={file.id} />
-            </div>
-            <div
+            </li>
+            <li
               :for={entry <- @uploads.files.entries}
               id={"upload-#{entry.ref}"}
-              class="flex items-center justify-between rounded-xl border border-dashed border-base-300 px-4 py-2 text-sm"
+              class="list-row items-center py-1"
             >
-              <span class="truncate">{entry.client_name}</span>
-              <span :for={err <- upload_errors(@uploads.files, entry)} class="text-error">
+              <span class="list-col-grow truncate">{entry.client_name}</span>
+              <span
+                :for={err <- upload_errors(@uploads.files, entry)}
+                class="badge badge-error badge-soft"
+              >
                 {upload_error(err)}
               </span>
               <.remove_button event="cancel_upload" ref={entry.ref} />
-            </div>
-            <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-base-300 px-4 py-3 text-sm text-base-content/60 transition hover:bg-base-200">
-              <.icon name="hero-arrow-up-tray-mini" class="size-4" />
-              {gettext("Add PDF or photo (up to 20 MB)")}
-              <.live_file_input upload={@uploads.files} class="sr-only" />
-            </label>
-          </div>
-        </section>
+            </li>
+          </ul>
+          <.live_file_input upload={@uploads.files} class="file-input w-full" />
+          <p class="label">{gettext("PDF or photo, up to 20 MB")}</p>
+        </fieldset>
 
         <div
           :if={errors(@form) != []}
           id="meal-error"
-          class="rounded-xl bg-error/10 px-4 py-3 text-sm text-error"
+          role="alert"
+          class="alert alert-error alert-soft"
         >
-          <p :for={message <- errors(@form)}>{message}</p>
+          <.icon name="hero-exclamation-circle" class="size-5" />
+          <div>
+            <p :for={message <- errors(@form)}>{message}</p>
+          </div>
         </div>
 
         <div class="flex justify-end gap-2">
-          <.link
-            navigate={if @meal, do: ~p"/meals/#{@meal}", else: ~p"/meals"}
-            class="rounded-full px-4 py-2 text-sm font-medium transition hover:bg-base-200"
-          >
+          <.button variant="ghost" navigate={if @meal, do: ~p"/meals/#{@meal}", else: ~p"/meals"}>
             {gettext("Cancel")}
-          </.link>
-          <button
-            id="save-meal"
-            phx-disable-with={gettext("Saving…")}
-            class="rounded-full bg-base-content px-5 py-2 text-sm font-medium text-base-100 transition hover:opacity-85 active:scale-95"
-          >
+          </.button>
+          <.button id="save-meal" variant="primary" phx-disable-with={gettext("Saving…")}>
             {gettext("Save")}
-          </button>
+          </.button>
         </div>
       </.form>
 
@@ -199,24 +188,21 @@ defmodule EasymealsWeb.MealLive.Form do
 
   defp remove_button(assigns) do
     ~H"""
-    <button
+    <.button
       type="button"
+      variant="ghost"
+      class="btn-square shrink-0 text-base-content/40 hover:text-error"
       phx-click={@event}
       phx-value-index={@index}
       phx-value-path={@path}
       phx-value-id={@id}
       phx-value-ref={@ref}
       aria-label={gettext("Remove")}
-      class="grid size-10 shrink-0 place-items-center text-base-content/40 transition hover:text-error"
     >
       <.icon name="hero-x-mark-mini" class="size-4" />
-    </button>
+    </.button>
     """
   end
-
-  defp row_input,
-    do:
-      "bg-transparent px-4 py-3 outline-none placeholder:text-base-content/35 focus:bg-base-200/60"
 
   @impl true
   def handle_event("validate", %{"meal" => params}, socket) do

@@ -49,39 +49,35 @@ defmodule EasymealsWeb.WeekLive do
     ~H"""
     <Layouts.app flash={@flash}>
       <div class="flex items-center justify-between gap-2">
-        <.link
+        <.button
           id="previous-week"
+          variant="ghost"
+          class="btn-circle"
           patch={~p"/?week=#{Date.to_iso8601(Date.add(@monday, -7))}"}
           aria-label={gettext("Previous week")}
-          class="grid size-10 place-items-center rounded-full transition hover:bg-base-200"
         >
           <.icon name="hero-chevron-left" class="size-5" />
-        </.link>
+        </.button>
         <h1 id="week-title" class="text-center text-lg font-semibold tracking-tight">
           {week_label(@monday)}
         </h1>
-        <.link
+        <.button
           id="next-week"
+          variant="ghost"
+          class="btn-circle"
           patch={~p"/?week=#{Date.to_iso8601(Date.add(@monday, 7))}"}
           aria-label={gettext("Next week")}
-          class="grid size-10 place-items-center rounded-full transition hover:bg-base-200"
         >
           <.icon name="hero-chevron-right" class="size-5" />
-        </.link>
+        </.button>
       </div>
 
-      <ol
-        id="days"
-        class="divide-y divide-base-300 overflow-hidden rounded-2xl border border-base-300"
-      >
+      <ol id="days" class="menu w-full rounded-box border border-base-300">
         <li :for={{date, meal} <- @days} id={"day-#{date}"}>
           <button
             phx-click="pick"
             phx-value-date={date}
-            class={[
-              "flex w-full items-center gap-4 px-4 py-3 text-left transition hover:bg-base-200",
-              date == Date.utc_today() && "bg-base-200/60"
-            ]}
+            class={["gap-4 py-3", date == Date.utc_today() && "bg-base-200"]}
           >
             <span class="w-12 shrink-0 text-sm text-base-content/60">
               <span class="block font-medium text-base-content">{weekday(date)}</span>
@@ -96,59 +92,59 @@ defmodule EasymealsWeb.WeekLive do
       <section :if={@shopping != []} id="shopping-list" class="space-y-4">
         <div class="flex items-center justify-between gap-4">
           <h2 class="text-lg font-semibold tracking-tight">{gettext("Shopping list")}</h2>
-          <button
+          <.button
             id="send-to-bring"
+            variant="primary"
             phx-click="send"
             phx-disable-with={gettext("Sending…")}
-            class="rounded-full bg-base-content px-4 py-2 text-sm font-medium text-base-100 transition hover:opacity-85 active:scale-95"
           >
             {gettext("Send to Bring!")}
-          </button>
+          </.button>
         </div>
 
-        <div :if={@send_failed} id="send-failed" class="space-y-2 rounded-2xl bg-error/10 p-4">
-          <p class="text-sm text-error">{@send_failed.reason}</p>
-          <p class="text-sm text-base-content/70">
-            {gettext("Copy the list and paste it into Bring! by hand:")}
-          </p>
-          <textarea
+        <div :if={@send_failed} id="send-failed" class="space-y-2">
+          <div role="alert" class="alert alert-error alert-soft">
+            <.icon name="hero-exclamation-circle" class="size-5" />
+            <span>{@send_failed.reason}</span>
+          </div>
+          <.input
+            type="textarea"
             id="shopping-text"
+            name="shopping_text"
+            label={gettext("Copy the list and paste it into Bring! by hand:")}
+            value={@send_failed.text}
             readonly
             rows="8"
-            class="w-full rounded-xl border border-base-300 bg-base-100 p-3 font-mono text-sm"
-          >{@send_failed.text}</textarea>
+            class="textarea w-full font-mono"
+          />
         </div>
 
         <div :for={group <- @shopping} id={"store-#{(group.store && group.store.uuid) || "none"}"}>
           <h3 class="mb-2 text-sm font-medium text-base-content/60">
             {(group.store && group.store.name) || gettext("No Bring! list yet")}
           </h3>
-          <ul class="divide-y divide-base-300 rounded-2xl border border-base-300">
+          <ul class="list rounded-box border border-base-300">
             <li
               :for={item <- group.items}
               id={"item-#{item.ingredient.id}"}
-              class="flex items-center gap-3 px-4 py-2"
+              class="list-row items-center py-2"
             >
-              <span class="min-w-0 flex-1 truncate">
+              <span class="list-col-grow truncate">
                 {item.ingredient.name}
                 <span :if={item.amount} class="text-base-content/60">{item.amount}</span>
               </span>
-              <form phx-change="set_store" id={"store-form-#{item.ingredient.id}"}>
-                <input type="hidden" name="ingredient" value={item.ingredient.id} />
-                <select
+              <.form for={%{}} phx-change="set_store" id={"store-form-#{item.ingredient.id}"}>
+                <.input type="hidden" name="ingredient" value={item.ingredient.id} />
+                <.input
+                  type="select"
                   name="store"
+                  value={group.store && group.store.uuid}
+                  options={Enum.map(@lists, &{&1.name, &1.uuid})}
                   aria-label={gettext("Shop")}
-                  class="rounded-lg border border-base-300 bg-base-100 py-1 pl-2 pr-7 text-sm"
-                >
-                  <option
-                    :for={list <- @lists}
-                    value={list.uuid}
-                    selected={group.store && group.store.uuid == list.uuid}
-                  >
-                    {list.name}
-                  </option>
-                </select>
-              </form>
+                  wrapper_class={nil}
+                  class="select select-sm"
+                />
+              </.form>
             </li>
           </ul>
         </div>
@@ -157,36 +153,36 @@ defmodule EasymealsWeb.WeekLive do
       <div
         :if={@picking}
         id="meal-picker"
-        class="fixed inset-0 z-20 flex items-end justify-center bg-black/30 sm:items-center"
+        class="modal modal-open modal-bottom sm:modal-middle"
         phx-window-keydown="close_picker"
         phx-key="Escape"
       >
-        <div
-          class="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-3xl bg-base-100 p-4 shadow-xl sm:rounded-3xl"
-          phx-click-away="close_picker"
-        >
+        <div class="modal-box flex max-h-[80vh] flex-col" phx-click-away="close_picker">
           <div class="mb-3 flex items-center justify-between">
             <h2 class="font-semibold">{weekday(@picking)} {@picking.day}</h2>
-            <button
+            <.button
               id="clear-day"
+              variant="ghost"
+              class="btn-sm hover:text-error"
               phx-click="choose"
               phx-value-meal=""
-              class="text-sm text-base-content/60 transition hover:text-error"
             >
               {gettext("Clear")}
-            </button>
+            </.button>
           </div>
-          <form id="meal-search" phx-change="search" phx-submit="search">
-            <input
+          <.form for={%{}} id="meal-search" phx-change="search" phx-submit="search">
+            <.input
+              type="search"
               name="q"
+              value=""
               placeholder={gettext("Search meals")}
               autocomplete="off"
               phx-debounce="100"
               phx-mounted={JS.focus()}
-              class="mb-2 w-full rounded-xl border border-base-300 bg-base-100 px-4 py-2.5 outline-none focus:border-base-content/40"
+              class="input w-full"
             />
-          </form>
-          <ul id="choices" phx-update="stream" class="-mx-2 overflow-y-auto">
+          </.form>
+          <ul id="choices" phx-update="stream" class="menu -mx-2 w-auto flex-nowrap overflow-y-auto">
             <li
               id="choices-empty"
               class="hidden px-2 py-6 text-center text-sm text-base-content/60 only:block"
@@ -194,13 +190,7 @@ defmodule EasymealsWeb.WeekLive do
               {gettext("No meals found.")}
             </li>
             <li :for={{id, meal} <- @streams.choices} id={id}>
-              <button
-                phx-click="choose"
-                phx-value-meal={meal.id}
-                class="w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-base-200"
-              >
-                {meal.title}
-              </button>
+              <button phx-click="choose" phx-value-meal={meal.id}>{meal.title}</button>
             </li>
           </ul>
         </div>

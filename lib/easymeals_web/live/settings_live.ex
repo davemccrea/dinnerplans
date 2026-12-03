@@ -20,35 +20,39 @@ defmodule EasymealsWeb.SettingsLive do
               {gettext("Each Bring! list is a shop. New ingredients go to the default list.")}
             </p>
           </div>
-          <button
+          <.button
             id="sync-now"
+            variant="primary"
+            class="shrink-0"
             phx-click="sync"
             phx-disable-with={gettext("Syncing…")}
-            class="shrink-0 rounded-full bg-base-content px-4 py-2 text-sm font-medium text-base-100 transition hover:opacity-85 active:scale-95"
           >
             {gettext("Sync now")}
-          </button>
+          </.button>
         </div>
 
-        <form
+        <.form
+          for={%{}}
           id="default-list-form"
           phx-change="make_default"
-          class="divide-y divide-base-300 overflow-hidden rounded-2xl border border-base-300"
+          class="list rounded-box border border-base-300"
         >
           <label
             :for={list <- @lists}
             id={"list-#{list.uuid}"}
-            class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 transition hover:bg-base-200"
+            class="list-row cursor-pointer items-center hover:bg-base-200"
           >
-            <span class="font-medium">{list.name}</span>
+            <span class="list-col-grow font-medium">{list.name}</span>
             <span class="flex items-center gap-2 text-sm text-base-content/60">
-              <span :if={list.default}>{gettext("Default")}</span>
-              <input
+              <span :if={list.default} class="badge badge-ghost">{gettext("Default")}</span>
+              <.input
                 type="radio"
+                id={"list-#{list.uuid}-radio"}
                 name="uuid"
                 value={list.uuid}
                 checked={list.default}
-                class="size-5 accent-base-content"
+                wrapper_class="flex"
+                class="radio radio-primary"
               />
             </span>
           </label>
@@ -59,7 +63,7 @@ defmodule EasymealsWeb.SettingsLive do
           >
             {gettext("No Bring! lists yet. Press Sync now.")}
           </p>
-        </form>
+        </.form>
       </section>
     </Layouts.app>
     """

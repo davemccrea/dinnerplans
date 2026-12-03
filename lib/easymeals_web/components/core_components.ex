@@ -95,18 +95,23 @@ defmodule EasymealsWeb.CoreComponents do
       <.button phx-click="go" variant="primary">Send!</.button>
       <.button navigate={~p"/"}>Home</.button>
   """
-  attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
-  attr :class, :any
-  attr :variant, :string, values: ~w(primary)
+  attr :rest, :global,
+    include: ~w(href navigate patch method download name value disabled type form)
+
+  attr :class, :any, default: nil, doc: "daisyUI modifiers added to the button, e.g. btn-sm"
+  attr :variant, :string, values: [nil | ~w(primary ghost soft-error)], default: nil
   slot :inner_block, required: true
 
   def button(%{rest: rest} = assigns) do
-    variants = %{"primary" => "btn-primary", nil => "btn-primary btn-soft"}
+    variants = %{
+      "primary" => "btn-primary",
+      "ghost" => "btn-ghost",
+      "soft-error" => "btn-error btn-soft",
+      nil => nil
+    }
 
     assigns =
-      assign_new(assigns, :class, fn ->
-        ["btn", Map.fetch!(variants, assigns[:variant])]
-      end)
+      assign(assigns, :class, ["btn", Map.fetch!(variants, assigns.variant), assigns.class])
 
     if rest[:href] || rest[:navigate] || rest[:patch] do
       ~H"""
@@ -171,7 +176,7 @@ defmodule EasymealsWeb.CoreComponents do
   attr :type, :string,
     default: "text",
     values: ~w(checkbox color date datetime-local email file month number password
-               search select tel text textarea time url week hidden)
+               radio search select tel text textarea time url week hidden)
 
   attr :field, Phoenix.HTML.FormField,
     doc: "a form field struct retrieved from the form, for example: @form[:email]"
@@ -183,6 +188,7 @@ defmodule EasymealsWeb.CoreComponents do
   attr :multiple, :boolean, default: false, doc: "the multiple flag for select inputs"
   attr :class, :any, default: nil, doc: "the input class to use over defaults"
   attr :error_class, :any, default: nil, doc: "the input error class to use over defaults"
+  attr :wrapper_class, :any, default: "fieldset mb-2", doc: "the class of the wrapping div"
 
   attr :rest, :global,
     include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
@@ -212,8 +218,8 @@ defmodule EasymealsWeb.CoreComponents do
       end)
 
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
+    <div class={@wrapper_class}>
+      <label for={@id} class="block">
         <input
           type="hidden"
           name={@name}
@@ -238,10 +244,27 @@ defmodule EasymealsWeb.CoreComponents do
     """
   end
 
+  def input(%{type: "radio"} = assigns) do
+    ~H"""
+    <div class={@wrapper_class}>
+      <input
+        type="radio"
+        id={@id}
+        name={@name}
+        value={@value}
+        checked={@checked}
+        class={@class || "radio radio-sm"}
+        {@rest}
+      />
+      <.error :for={msg <- @errors}>{msg}</.error>
+    </div>
+    """
+  end
+
   def input(%{type: "select"} = assigns) do
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
+    <div class={@wrapper_class}>
+      <label for={@id} class="block">
         <span :if={@label} class="label mb-1">{@label}</span>
         <select
           id={@id}
@@ -261,8 +284,8 @@ defmodule EasymealsWeb.CoreComponents do
 
   def input(%{type: "textarea"} = assigns) do
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
+    <div class={@wrapper_class}>
+      <label for={@id} class="block">
         <span :if={@label} class="label mb-1">{@label}</span>
         <textarea
           id={@id}
@@ -282,8 +305,8 @@ defmodule EasymealsWeb.CoreComponents do
   # All other inputs text, datetime-local, url, password, etc. are handled here...
   def input(assigns) do
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
+    <div class={@wrapper_class}>
+      <label for={@id} class="block">
         <span :if={@label} class="label mb-1">{@label}</span>
         <input
           type={@type}

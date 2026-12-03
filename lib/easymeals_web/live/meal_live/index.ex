@@ -17,19 +17,15 @@ defmodule EasymealsWeb.MealLive.Index do
     <Layouts.app flash={@flash}>
       <div class="flex items-center justify-between">
         <h1 class="text-2xl font-semibold tracking-tight">{gettext("Meals")}</h1>
-        <.link
-          id="new-meal"
-          navigate={~p"/meals/new"}
-          class="rounded-full bg-base-content px-4 py-2 text-sm font-medium text-base-100 transition hover:opacity-85 active:scale-95"
-        >
+        <.button id="new-meal" variant="primary" navigate={~p"/meals/new"}>
           {gettext("New meal")}
-        </.link>
+        </.button>
       </div>
 
       <ul
         id="meals"
         phx-update="stream"
-        class="divide-y divide-base-300 overflow-hidden rounded-2xl border border-base-300"
+        class="menu w-full rounded-box border border-base-300"
       >
         <li
           id="meals-empty"
@@ -40,7 +36,7 @@ defmodule EasymealsWeb.MealLive.Index do
         <li :for={{id, meal} <- @streams.meals} id={id}>
           <.link
             navigate={~p"/meals/#{meal}"}
-            class="flex items-center justify-between px-4 py-3 font-medium transition hover:bg-base-200"
+            class="justify-between py-3 font-medium"
           >
             {meal.title}
             <.icon name="hero-chevron-right-mini" class="size-5 text-base-content/40" />

@@ -36,15 +36,11 @@ defmodule EasymealsWeb.Layouts do
   def app(assigns) do
     ~H"""
     <header class="sticky top-0 z-10 border-b border-base-300 bg-base-100/90 backdrop-blur">
-      <nav class="mx-auto flex max-w-2xl items-center gap-1 px-4 py-3">
-        <.link navigate={~p"/"} class="mr-auto text-lg font-semibold tracking-tight">
+      <nav class="navbar mx-auto max-w-2xl gap-1">
+        <.link navigate={~p"/"} class="btn btn-ghost mr-auto text-lg tracking-tight">
           Easymeals
         </.link>
-        <.link
-          :for={{label, path} <- nav_items()}
-          navigate={path}
-          class="rounded-full px-3 py-1.5 text-sm font-medium text-base-content/70 transition hover:bg-base-200 hover:text-base-content"
-        >
+        <.link :for={{label, path} <- nav_items()} navigate={path} class="btn btn-ghost btn-sm">
           {label}
         </.link>
       </nav>

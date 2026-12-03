@@ -16,29 +16,25 @@ defmodule EasymealsWeb.MealLive.Show do
       <div class="flex items-start justify-between gap-4">
         <h1 class="text-2xl font-semibold tracking-tight">{@meal.title}</h1>
         <div class="flex shrink-0 gap-2">
-          <.link
-            id="edit-meal"
-            navigate={~p"/meals/#{@meal}/edit"}
-            class="rounded-full border border-base-300 px-4 py-2 text-sm font-medium transition hover:bg-base-200"
-          >
+          <.button id="edit-meal" navigate={~p"/meals/#{@meal}/edit"}>
             {gettext("Edit")}
-          </.link>
-          <button
+          </.button>
+          <.button
             id="delete-meal"
+            variant="soft-error"
             phx-click="delete"
             data-confirm={gettext("Delete this meal?")}
-            class="rounded-full px-3 py-2 text-sm font-medium text-error transition hover:bg-error/10"
           >
             {gettext("Delete")}
-          </button>
+          </.button>
         </div>
       </div>
 
       <section :if={@meal.meal_ingredients != []} id="meal-ingredients">
         <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Ingredients")}</h2>
-        <ul class="divide-y divide-base-300 rounded-2xl border border-base-300">
-          <li :for={row <- @meal.meal_ingredients} class="flex justify-between gap-4 px-4 py-2.5">
-            <span>{row.ingredient_name}</span>
+        <ul class="list rounded-box border border-base-300">
+          <li :for={row <- @meal.meal_ingredients} class="list-row py-2.5">
+            <span class="list-col-grow">{row.ingredient_name}</span>
             <span class="text-base-content/60">{row.amount}</span>
           </li>
         </ul>
@@ -52,7 +48,7 @@ defmodule EasymealsWeb.MealLive.Show do
             href={link}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 rounded-full border border-base-300 px-3 py-1.5 text-sm transition hover:bg-base-200"
+            class="btn btn-sm"
           >
             <.icon name="hero-link-mini" class="size-4 text-base-content/50" />
             {URI.parse(link).host}
@@ -68,7 +64,7 @@ defmodule EasymealsWeb.MealLive.Show do
             id={"file-#{file.id}"}
             href={~p"/files/#{file.id}"}
             target="_blank"
-            class="inline-flex items-center gap-1.5 rounded-full border border-base-300 px-3 py-1.5 text-sm transition hover:bg-base-200"
+            class="btn btn-sm"
           >
             <.icon name={file_icon(file)} class="size-4 text-base-content/50" />
             {file.filename}
