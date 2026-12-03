@@ -1,6 +1,6 @@
 ---
 name: igniter
-description: "Expert on Igniter."
+description: "Load before running or writing Igniter tasks: mix igniter.install, mix ash.gen.*, mix ash.codegen, or any code generator that patches project files."
 metadata:
   managed-by: usage-rules
 ---

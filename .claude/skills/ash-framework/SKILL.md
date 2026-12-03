@@ -1,6 +1,6 @@
 ---
 name: ash-framework
-description: "Expert on the Ash Framework ecosystem."
+description: "Load before editing anything in lib/easymeals or calling a Kitchen code interface: Ash resources, actions, calculations, changes, AshPhoenix forms, AshPostgres migrations, AshOban jobs, or debugging an Ash.Error."
 metadata:
   managed-by: usage-rules
 ---
@@ -28,6 +28,18 @@ metadata:
 - [temporal](references/ash/temporal.md)
 - [testing](references/ash/testing.md)
 
+### ash_oban
+
+- [ash_oban](references/ash_oban/ash_oban.md)
+- [best_practices](references/ash_oban/best_practices.md)
+- [debugging_and_error_handling](references/ash_oban/debugging_and_error_handling.md)
+- [defining_triggers](references/ash_oban/defining_triggers.md)
+- [multi_tenancy_support](references/ash_oban/multi_tenancy_support.md)
+- [scheduled_actions](references/ash_oban/scheduled_actions.md)
+- [setting_up_ash_oban](references/ash_oban/setting_up_ash_oban.md)
+- [triggering_jobs_programmatically](references/ash_oban/triggering_jobs_programmatically.md)
+- [working_with_actors](references/ash_oban/working_with_actors.md)
+
 ### ash_phoenix
 
 - [ash_phoenix](references/ash_phoenix/ash_phoenix.md)
@@ -38,10 +50,23 @@ metadata:
 - [nested_forms](references/ash_phoenix/nested_forms.md)
 - [union_forms](references/ash_phoenix/union_forms.md)
 
+### ash_postgres
+
+- [ash_postgres](references/ash_postgres/ash_postgres.md)
+- [advanced_features](references/ash_postgres/advanced_features.md)
+- [best_practices](references/ash_postgres/best_practices.md)
+- [check_constraints](references/ash_postgres/check_constraints.md)
+- [configuration](references/ash_postgres/configuration.md)
+- [custom_indexes](references/ash_postgres/custom_indexes.md)
+- [custom_sql_statements](references/ash_postgres/custom_sql_statements.md)
+- [foreign_keys](references/ash_postgres/foreign_keys.md)
+- [migrations](references/ash_postgres/migrations.md)
+- [multitenancy](references/ash_postgres/multitenancy.md)
+
 ## Searching Documentation
 
 ```sh
-mix usage_rules.search_docs "search term" -p ash -p ash_phoenix
+mix usage_rules.search_docs "search term" -p ash -p ash_oban -p ash_phoenix -p ash_postgres
 ```
 
 ## Available Mix Tasks
@@ -73,7 +98,18 @@ mix usage_rules.search_docs "search term" -p ash -p ash_phoenix
 - `mix ash.signals` - Prints the signals of your application, and what emits and listens to them
 - `mix ash.tear_down` - Runs all tear_down tasks for any extension on any resource/domain in your application.
 - `mix compile.ash_signals`
+- `mix ash_oban.install` - Installs AshOban and Oban
+- `mix ash_oban.set_default_module_names` - Set module names to their default values for triggers and scheduled actions
 - `mix ash_phoenix.gen.html` - Generates a controller and HTML views for an existing Ash resource.
 - `mix ash_phoenix.gen.live` - Generates liveviews for a given domain and resource.
 - `mix ash_phoenix.install` - Installs AshPhoenix into a project. Should be called with `mix igniter.install ash_phoenix`
+- `mix ash_postgres.create` - Creates the repository storage
+- `mix ash_postgres.drop` - Drops the repository storage for the repos in the specified (or configured) domains
+- `mix ash_postgres.gen.resources` - Generates resources based on a database schema
+- `mix ash_postgres.generate_migrations` - Generates migrations, and stores a snapshot of your resources
+- `mix ash_postgres.install` - Installs AshPostgres. Should be run with `mix igniter.install ash_postgres`
+- `mix ash_postgres.migrate` - Runs the repository migrations for all repositories in the provided (or configured) domains
+- `mix ash_postgres.rollback` - Rolls back the repository migrations for all repositories in the provided (or configured) domains
+- `mix ash_postgres.setup_vector` - Sets up pgvector for AshPostgres
+- `mix ash_postgres.squash_snapshots` - Cleans snapshots folder, leaving only one snapshot per resource
 <!-- usage-rules-skill-end -->

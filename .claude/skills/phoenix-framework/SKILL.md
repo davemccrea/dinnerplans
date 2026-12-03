@@ -1,6 +1,6 @@
 ---
 name: phoenix-framework
-description: "Expert on the Phoenix Framework."
+description: "Load before editing anything in lib/easymeals_web or test/easymeals_web: LiveViews, HEEx templates, components, forms, router, controllers, LiveView tests."
 metadata:
   managed-by: usage-rules
 ---

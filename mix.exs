@@ -18,19 +18,23 @@ defmodule Easymeals.MixProject do
           location: ".claude/skills",
           build: [
             "ash-framework": [
-              description: "Expert on the Ash Framework ecosystem.",
+              description:
+                "Load before editing anything in lib/easymeals or calling a Kitchen code interface: Ash resources, actions, calculations, changes, AshPhoenix forms, AshPostgres migrations, AshOban jobs, or debugging an Ash.Error.",
               usage_rules: [:ash, ~r/^ash_/, :spark, :reactor]
             ],
             "phoenix-framework": [
-              description: "Expert on the Phoenix Framework.",
+              description:
+                "Load before editing anything in lib/easymeals_web or test/easymeals_web: LiveViews, HEEx templates, components, forms, router, controllers, LiveView tests.",
               usage_rules: [:phoenix, ~r/^phoenix_/]
             ],
             "elixir-otp": [
-              description: "Expert on Elixir and OTP.",
+              description:
+                "Load before writing any Elixir: pattern matching, Enum, structs, error tuples, GenServers, supervisors, Tasks, or running mix tasks and tests.",
               usage_rules: [:usage_rules]
             ],
             igniter: [
-              description: "Expert on Igniter.",
+              description:
+                "Load before running or writing Igniter tasks: mix igniter.install, mix ash.gen.*, mix ash.codegen, or any code generator that patches project files.",
               usage_rules: [:igniter]
             ]
           ]

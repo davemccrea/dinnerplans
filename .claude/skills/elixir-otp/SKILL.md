@@ -1,6 +1,6 @@
 ---
 name: elixir-otp
-description: "Expert on Elixir and OTP."
+description: "Load before writing any Elixir: pattern matching, Enum, structs, error tuples, GenServers, supervisors, Tasks, or running mix tasks and tests."
 metadata:
   managed-by: usage-rules
 ---
