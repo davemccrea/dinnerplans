@@ -40,6 +40,11 @@ defmodule EasymealsWeb.MealLive.Show do
         </ul>
       </section>
 
+      <section :if={@meal.notes} id="meal-notes">
+        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Notes")}</h2>
+        <p class="rounded-box border border-base-300 p-4 whitespace-pre-line">{@meal.notes}</p>
+      </section>
+
       <section :if={@meal.links != []} id="meal-links">
         <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Links")}</h2>
         <div class="flex flex-wrap gap-2">

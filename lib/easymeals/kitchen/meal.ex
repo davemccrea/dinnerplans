@@ -1,5 +1,5 @@
 defmodule Easymeals.Kitchen.Meal do
-  @moduledoc "A dinner the family cooks: a title, ingredients, recipe links and recipe files."
+  @moduledoc "A dinner the family cooks: a title, ingredients, notes, recipe links and recipe files."
   use Ash.Resource,
     otp_app: :easymeals,
     domain: Easymeals.Kitchen,
@@ -25,7 +25,7 @@ defmodule Easymeals.Kitchen.Meal do
     end
 
     create :create do
-      accept [:title, :links]
+      accept [:title, :notes, :links]
       argument :meal_ingredients, {:array, :map}
       change Easymeals.Kitchen.Changes.CleanLinks
 
@@ -36,7 +36,7 @@ defmodule Easymeals.Kitchen.Meal do
     end
 
     update :update do
-      accept [:title, :links]
+      accept [:title, :notes, :links]
       argument :meal_ingredients, {:array, :map}
       require_atomic? false
       change Easymeals.Kitchen.Changes.CleanLinks
@@ -51,6 +51,7 @@ defmodule Easymeals.Kitchen.Meal do
   attributes do
     uuid_primary_key :id
     attribute :title, :string, allow_nil?: false, public?: true
+    attribute :notes, :string, public?: true
 
     attribute :links, {:array, :string},
       default: [],

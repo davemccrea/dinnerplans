@@ -119,4 +119,16 @@ defmodule EasymealsWeb.MealLiveTest do
 
     assert has_element?(view, "#meal-error")
   end
+
+  test "saves notes and shows them on the meal", %{conn: conn} do
+    [meal] = Kitchen.list_meals!()
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
+
+    view
+    |> form("#meal-form", meal: %{notes: "Freezes well"})
+    |> render_submit()
+
+    {:ok, _view, html} = live(conn, ~p"/meals/#{meal}")
+    assert html =~ "Freezes well"
+  end
 end

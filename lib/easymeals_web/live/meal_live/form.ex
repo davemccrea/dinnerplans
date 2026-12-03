@@ -105,6 +105,23 @@ defmodule EasymealsWeb.MealLive.Form do
           </datalist>
         </fieldset>
 
+        <fieldset class="fieldset gap-2">
+          <legend class={legend_class()}>{gettext("Notes")}</legend>
+          <div class="flex items-start gap-2">
+            <.input
+              field={@form[:notes]}
+              id="meal-notes"
+              type="textarea"
+              rows="4"
+              placeholder={gettext("e.g. Kids like it with extra cheese; freezes well")}
+              aria-label={gettext("Notes")}
+              wrapper_class="min-w-0 flex-1"
+              class="textarea w-full"
+            />
+            <span class="btn btn-square btn-ghost invisible shrink-0" aria-hidden="true" />
+          </div>
+        </fieldset>
+
         <fieldset id="link-rows" phx-hook=".EnterMovesOn" class="fieldset gap-2">
           <legend class={legend_class()}>{gettext("Links")}</legend>
           <div
