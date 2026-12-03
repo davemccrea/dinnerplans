@@ -161,6 +161,60 @@ html[data-page-transition="pop"] header {
   }
 }
 
+/* Paging between weeks slides the whole page across, as a calendar pages. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-page-transition="next"],
+  html[data-page-transition="previous"] {
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+      animation-duration: 350ms;
+      animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+      animation-fill-mode: both;
+      mix-blend-mode: normal;
+    }
+  }
+  html[data-page-transition="next"] {
+    &::view-transition-old(root) { animation-name: page-out-left; }
+    &::view-transition-new(root) { animation-name: page-in-right; }
+  }
+  html[data-page-transition="previous"] {
+    &::view-transition-old(root) { animation-name: page-out-right; }
+    &::view-transition-new(root) { animation-name: page-in-left; }
+  }
+}
+
+/* Switching between Plan and Shop slides only the step below the tabs, while the
+   tab's highlight glides across like an iOS segmented control. The names exist
+   only for these transitions: a paged week must slide as one. */
+html[data-page-transition^="step-"] {
+  & .step-panel { view-transition-name: step; }
+  & [role="tablist"] { view-transition-name: step-tabs; }
+  & .tab-active { view-transition-name: step-pill; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-page-transition^="step-"] {
+    &::view-transition-group(*) {
+      animation-duration: 350ms;
+      animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    &::view-transition-old(step),
+    &::view-transition-new(step) {
+      animation-duration: 350ms;
+      animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+      animation-fill-mode: both;
+      mix-blend-mode: normal;
+    }
+  }
+  html[data-page-transition="step-next"] {
+    &::view-transition-old(step) { animation-name: page-out-left; }
+    &::view-transition-new(step) { animation-name: page-in-right; }
+  }
+  html[data-page-transition="step-previous"] {
+    &::view-transition-old(step) { animation-name: page-out-right; }
+    &::view-transition-new(step) { animation-name: page-in-left; }
+  }
+}
+
 /* A meal chosen in the picker flies into its day's row (page_transitions.js).
    The page underneath is live, so the sheet's own exit plays beneath it. */
 html[data-page-transition="fly"] {
@@ -178,3 +232,7 @@ html[data-page-transition="fly"] {
 @keyframes page-recede { to { translate: -30% 0; } }
 @keyframes page-leave { to { translate: 100% 0; } }
 @keyframes page-return { from { translate: -30% 0; } }
+@keyframes page-out-left { to { translate: -100% 0; } }
+@keyframes page-in-right { from { translate: 100% 0; } }
+@keyframes page-out-right { to { translate: 100% 0; } }
+@keyframes page-in-left { from { translate: -100% 0; } }

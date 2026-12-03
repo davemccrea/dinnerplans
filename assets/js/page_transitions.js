@@ -1,7 +1,12 @@
-// On phones, page changes animate like a native app (app.css). Only link and server
-// navigations animate. Browser back and forward swap instantly, as does every
-// other diff, such as the week arrows' patches.
+// On phones, page changes animate like a native app (app.css). Link and server
+// navigations animate, as do controls that name their own transition. Browser
+// back and forward swap instantly, as does every other diff.
 let pending = null
+
+// A control can name its transition where the routes can't tell, such as the
+// week arrows (patches) and the Plan/Shop steps (events). Captured ahead of
+// LiveView's click handler, which sends the click on.
+let clicked = null
 
 const pathOf = (href) => new URL(href, location.href).pathname.replace(/\/$/, "")
 
@@ -22,9 +27,13 @@ export function transitionBetween(from, to) {
 }
 
 window.addEventListener("phx:page-loading-start", ({detail}) => {
-  if (detail.kind !== "redirect") return
   // location still holds the page being left.
-  pending = transitionBetween(pathOf(location.href), pathOf(detail.to))
+  if (detail.kind === "redirect") {
+    pending = clicked ?? transitionBetween(pathOf(location.href), pathOf(detail.to))
+  } else if (detail.kind === "patch") {
+    pending = clicked
+  }
+  clicked = null
 })
 window.addEventListener("phx:page-loading-stop", () => (pending = null))
 
@@ -45,6 +54,7 @@ document.addEventListener(
   (event) => {
     const button = event.target.closest?.("[data-fly-to]")
     flight = button && {from: button.querySelector("[data-fly-title]"), to: button.dataset.flyTo}
+    clicked = event.target.closest?.("[data-transition]")?.dataset.transition ?? null
   },
   true,
 )
@@ -54,9 +64,11 @@ document.addEventListener(
 export function onDocumentPatch(start) {
   if (heldPatches) return heldPatches.push(start)
 
-  const kind = pending
+  // An event's reply (a step) is the next patch; a navigation took its click above.
+  const kind = pending ?? clicked
   const meal = flight
   pending = null
+  clicked = null
   flight = null
 
   // Only phone-sized screens animate, as a native app would. On wider screens a
@@ -71,10 +83,11 @@ export function onDocumentPatch(start) {
   // An open modal would be snapshotted mid-page, so its links swap instantly.
   if (!kind || document.querySelector(".modal-open")) return start()
 
-  // LiveView scrolls the new page to the top a frame after the swap, by which
-  // time the transition has captured it: a scrolled page would slide in at the
-  // old scroll, then jump.
-  transition(kind, start, () => window.scrollTo(0, 0))
+  // After a navigation LiveView scrolls the new page to the top a frame after
+  // the swap, by which time the transition has captured it: a scrolled page
+  // would slide in at the old scroll, then jump. Patches and steps keep it.
+  const navigated = kind === "push" || kind === "pop"
+  transition(kind, start, () => navigated && window.scrollTo(0, 0))
 }
 
 // The sheet slides away in the live page (daisyUI's modal) while the meal's

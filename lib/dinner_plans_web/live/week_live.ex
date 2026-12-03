@@ -99,6 +99,7 @@ defmodule DinnerPlansWeb.WeekLive do
           variant="ghost"
           class="btn-circle"
           patch={week_path(Date.add(@monday, -7))}
+          data-transition="previous"
           aria-label={gettext("Previous week")}
         >
           <.icon name="hero-chevron-left" class="size-5" />
@@ -113,6 +114,9 @@ defmodule DinnerPlansWeb.WeekLive do
               :if={@monday != Date.beginning_of_week(Date.utc_today())}
               id="this-week"
               patch={week_path(Date.utc_today())}
+              data-transition={
+                if Date.after?(@monday, Date.utc_today()), do: "previous", else: "next"
+              }
               class="link ml-1"
             >
               {gettext("Back to today")}
@@ -124,6 +128,7 @@ defmodule DinnerPlansWeb.WeekLive do
           variant="ghost"
           class="btn-circle"
           patch={week_path(Date.add(@monday, 7))}
+          data-transition="next"
           aria-label={gettext("Next week")}
         >
           <.icon name="hero-chevron-right" class="size-5" />
@@ -132,6 +137,8 @@ defmodule DinnerPlansWeb.WeekLive do
 
       <.tonight :if={@tonight} meal={@tonight} />
 
+      <%!-- Only the step a tap would open carries a transition (page_transitions.js): one on
+           the open step would wait for a change that never comes. --%>
       <div role="tablist" class="tabs tabs-box grid grid-cols-2">
         <button
           id="plan-tab"
@@ -139,6 +146,7 @@ defmodule DinnerPlansWeb.WeekLive do
           aria-selected={to_string(@step == :plan)}
           phx-click="step"
           phx-value-step="plan"
+          data-transition={@step != :plan && "step-previous"}
           class={["tab gap-1", @step == :plan && "tab-active"]}
         >
           {gettext("Plan")} <span class="text-xs opacity-60">{@planned}/7</span>
@@ -149,6 +157,7 @@ defmodule DinnerPlansWeb.WeekLive do
           aria-selected={to_string(@step == :shop)}
           phx-click="step"
           phx-value-step="shop"
+          data-transition={@step != :shop && "step-next"}
           class={["tab gap-1", @step == :shop && "tab-active"]}
         >
           {gettext("Shop")}
@@ -157,7 +166,7 @@ defmodule DinnerPlansWeb.WeekLive do
         </button>
       </div>
 
-      <div :if={@step == :plan} id="plan-step" class="space-y-4 pb-24">
+      <div :if={@step == :plan} id="plan-step" class="step-panel space-y-4 pb-24">
         <div class="space-y-1">
           <progress
             class={["progress w-full", (@planned == 7 && "progress-success") || "progress-primary"]}
@@ -203,6 +212,7 @@ defmodule DinnerPlansWeb.WeekLive do
             class="w-full"
             phx-click="step"
             phx-value-step="shop"
+            data-transition="step-next"
           >
             {gettext("Next: shopping list")}
             <.icon name="hero-arrow-right-mini" class="size-4" />
@@ -213,7 +223,7 @@ defmodule DinnerPlansWeb.WeekLive do
       <div
         :if={@step == :shop && @sent_week && !@reviewing}
         id="sent"
-        class="space-y-4 py-6 text-center"
+        class="step-panel space-y-4 py-6 text-center"
       >
         <div
           phx-mounted={
@@ -230,14 +240,20 @@ defmodule DinnerPlansWeb.WeekLive do
         </h2>
         <p class="text-base-content/60"><.sent_at id="sent-at" at={@sent_week.sent_at} /></p>
         <div class="flex justify-center gap-2">
-          <.button phx-click="step" phx-value-step="plan">{gettext("Back to the plan")}</.button>
+          <.button phx-click="step" phx-value-step="plan" data-transition="step-previous">
+            {gettext("Back to the plan")}
+          </.button>
           <.button id="review-list" variant="ghost" phx-click="review">
             {gettext("Review the list")}
           </.button>
         </div>
       </div>
 
-      <div :if={@step == :shop && (!@sent_week || @reviewing)} id="shop-step" class="space-y-5 pb-24">
+      <div
+        :if={@step == :shop && (!@sent_week || @reviewing)}
+        id="shop-step"
+        class="step-panel space-y-5 pb-24"
+      >
         <div>
           <div class="mb-2 flex items-baseline justify-between">
             <p class="text-sm font-medium text-base-content/60">{gettext("What's going in")}</p>
