@@ -62,7 +62,7 @@ defmodule DinnerPlansWeb.WeekLive do
 
     socket
     |> assign(:days, days)
-    # The planned dinners to choose from in Shop.
+    # The planned dinners to choose from in Groceries.
     |> assign(
       :on_menu,
       planned |> Enum.filter(& &1.meal) |> Enum.sort_by(& &1.date, Date)
@@ -158,7 +158,7 @@ defmodule DinnerPlansWeb.WeekLive do
           data-transition={@step != :plan && "step-previous"}
           class={["tab gap-1", @step == :plan && "tab-active"]}
         >
-          {gettext("Plan")} <span class="text-xs opacity-60">{@planned}/7</span>
+          {gettext("Dinners")} <span class="text-xs opacity-60">{@planned}/7</span>
         </button>
         <button
           id="shop-tab"
@@ -169,7 +169,7 @@ defmodule DinnerPlansWeb.WeekLive do
           data-transition={@step != :shop && "step-next"}
           class={["tab gap-1", @step == :shop && "tab-active"]}
         >
-          {gettext("Shop")}
+          {gettext("Groceries")}
           <.icon
             :if={@sent_week && @to_send == 0}
             name="hero-check-circle-mini"
@@ -271,7 +271,7 @@ defmodule DinnerPlansWeb.WeekLive do
         </div>
         <div class="flex justify-center gap-2">
           <.button phx-click="step" phx-value-step="plan" data-transition="step-previous">
-            {gettext("Back to the plan")}
+            {gettext("Back to dinners")}
           </.button>
           <.button id="review-list" variant="ghost" phx-click="review">
             {gettext("Review the list")}
