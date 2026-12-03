@@ -42,7 +42,7 @@ defmodule EasymealsWeb.Layouts do
     <header class="sticky top-0 z-10 border-b border-base-300 bg-base-100/90 backdrop-blur">
       <nav class="navbar mx-auto max-w-2xl gap-1">
         <.link navigate={~p"/"} class="btn btn-ghost mr-auto px-2 text-lg tracking-tight">
-          Easymeals
+          EasyMeals
         </.link>
         <.link
           :for={{key, label, path} <- nav_items()}
