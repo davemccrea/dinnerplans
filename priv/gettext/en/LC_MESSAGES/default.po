@@ -16,8 +16,8 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: lib/easymeals_web/components/layouts.ex:94
-#: lib/easymeals_web/components/layouts.ex:109
+#: lib/easymeals_web/components/layouts.ex:98
+#: lib/easymeals_web/components/layouts.ex:113
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr ""
@@ -37,14 +37,14 @@ msgstr ""
 msgid "No Bring! lists yet. Press Sync now."
 msgstr ""
 
-#: lib/easymeals_web/components/layouts.ex:64
+#: lib/easymeals_web/components/layouts.ex:67
 #: lib/easymeals_web/live/settings_live.ex:8
 #: lib/easymeals_web/live/settings_live.ex:18
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr ""
 
-#: lib/easymeals_web/components/layouts.ex:101
+#: lib/easymeals_web/components/layouts.ex:105
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr ""
@@ -69,7 +69,7 @@ msgstr ""
 msgid "Syncing…"
 msgstr ""
 
-#: lib/easymeals_web/components/layouts.ex:86
+#: lib/easymeals_web/components/layouts.ex:90
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr ""
@@ -137,7 +137,7 @@ msgstr ""
 msgid "Links"
 msgstr ""
 
-#: lib/easymeals_web/components/layouts.ex:64
+#: lib/easymeals_web/components/layouts.ex:66
 #: lib/easymeals_web/live/meal_live/index.ex:10
 #: lib/easymeals_web/live/meal_live/index.ex:19
 #, elixir-autogen, elixir-format
@@ -195,78 +195,113 @@ msgstr ""
 msgid "Upload failed"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:177
+#: lib/easymeals_web/live/week_live.ex:273
 #, elixir-autogen, elixir-format
 msgid "%{from} – %{to}"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:79
+#: lib/easymeals_web/live/week_live.ex:91
 #, elixir-autogen, elixir-format
 msgid "Choose dinner"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:103
+#: lib/easymeals_web/live/week_live.ex:176
 #, elixir-autogen, elixir-format
 msgid "Clear"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:167
+#: lib/easymeals_web/live/week_live.ex:263
 #, elixir-autogen, elixir-format
 msgid "Fri"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:163
+#: lib/easymeals_web/live/week_live.ex:259
 #, elixir-autogen, elixir-format
 msgid "Mon"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:57
+#: lib/easymeals_web/live/week_live.ex:66
 #, elixir-autogen, elixir-format
 msgid "Next week"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:118
+#: lib/easymeals_web/live/week_live.ex:194
 #, elixir-autogen, elixir-format, fuzzy
 msgid "No meals found."
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:46
+#: lib/easymeals_web/live/week_live.ex:55
 #, elixir-autogen, elixir-format
 msgid "Previous week"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:168
+#: lib/easymeals_web/live/week_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "Sat"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:109
+#: lib/easymeals_web/live/week_live.ex:182
 #, elixir-autogen, elixir-format
 msgid "Search meals"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:169
+#: lib/easymeals_web/live/week_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "Sun"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:166
+#: lib/easymeals_web/live/week_live.ex:262
 #, elixir-autogen, elixir-format
 msgid "Thu"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:164
+#: lib/easymeals_web/live/week_live.ex:260
 #, elixir-autogen, elixir-format
 msgid "Tue"
 msgstr ""
 
-#: lib/easymeals_web/live/week_live.ex:165
+#: lib/easymeals_web/live/week_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "Wed"
 msgstr ""
 
-#: lib/easymeals_web/components/layouts.ex:64
-#: lib/easymeals_web/live/week_live.ex:17
+#: lib/easymeals_web/components/layouts.ex:65
+#: lib/easymeals_web/live/week_live.ex:23
 #, elixir-autogen, elixir-format
 msgid "Week"
+msgstr ""
+
+#: lib/easymeals_web/live/week_live.ex:112
+#, elixir-autogen, elixir-format
+msgid "Copy the list and paste it into Bring! by hand:"
+msgstr ""
+
+#: lib/easymeals_web/live/week_live.ex:124
+#, elixir-autogen, elixir-format, fuzzy
+msgid "No Bring! list yet"
+msgstr ""
+
+#: lib/easymeals_web/live/week_live.ex:105
+#, elixir-autogen, elixir-format
+msgid "Send to Bring!"
+msgstr ""
+
+#: lib/easymeals_web/live/week_live.ex:102
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Sending…"
+msgstr ""
+
+#: lib/easymeals_web/live/week_live.ex:237
+#, elixir-autogen, elixir-format
+msgid "Sent to Bring!"
+msgstr ""
+
+#: lib/easymeals_web/live/week_live.ex:140
+#, elixir-autogen, elixir-format
+msgid "Shop"
+msgstr ""
+
+#: lib/easymeals_web/live/week_live.ex:98
+#, elixir-autogen, elixir-format
+msgid "Shopping list"
 msgstr ""

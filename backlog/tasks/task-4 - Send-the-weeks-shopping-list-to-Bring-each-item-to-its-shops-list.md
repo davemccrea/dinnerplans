@@ -1,9 +1,10 @@
 ---
 id: TASK-4
 title: 'Send the week''s shopping list to Bring!, each item to its shop''s list'
-status: ready-for-agent
+status: ready-for-human
 assignee: []
 created_date: '2026-12-03 07:53'
+updated_date: '2026-12-03 08:13'
 labels:
   - spec
   - family
@@ -35,8 +36,27 @@ One button on the week view sends the week's merged shopping list to Bring!, eac
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The week view shows merged ingredients grouped by store
-- [ ] #2 Changing an item's store is remembered for that ingredient
-- [ ] #3 Send to Bring! adds every item to its store's list
-- [ ] #4 A failed send shows an error and the list as copyable text
+- [x] #1 The week view shows merged ingredients grouped by store
+- [x] #2 Changing an item's store is remembered for that ingredient
+- [x] #3 Send to Bring! adds every item to its store's list
+- [x] #4 A failed send shows an error and the list as copyable text
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+`Easymeals.Kitchen.ShoppingList` merges the week's rows by ingredient (amounts joined with " + "), groups them by `store_list || default list` and sends one batch PUT per list (`/v2/bringlists/{uuid}/items`, operation TO_PURCHASE, itemId = Bring! key or custom name, spec = amount). It stops at the first failing list; the error box shows the reason and a read-only textarea with the whole list. The store picker saves `store_list_id` on the ingredient. Tested against the Req.Test stub only.
+<!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-03 08:13
+
+---
+
+Left for David: with real Bring! credentials, plan a couple of meals, press Send to Bring! and check in the Bring! app that the items land on the right lists with their amounts and catalog icons. Then press it again and check amounts are overwritten, not duplicated.
+
+---
+<!-- COMMENTS:END -->

@@ -11,6 +11,8 @@ defmodule Easymeals.Kitchen do
 
     resource Easymeals.Kitchen.Ingredient do
       define :list_ingredients, action: :read
+      define :get_ingredient, action: :read, get_by: [:id]
+      define :set_ingredient_store, action: :set_store, args: [:store_list_id]
     end
 
     resource Easymeals.Kitchen.Meal do

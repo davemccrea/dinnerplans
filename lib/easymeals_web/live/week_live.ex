@@ -2,10 +2,16 @@ defmodule EasymealsWeb.WeekLive do
   use EasymealsWeb, :live_view
 
   alias Easymeals.Kitchen
+  alias Easymeals.Kitchen.{Ingredient, ShoppingList}
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(:picking, nil) |> stream(:choices, [])}
+    {:ok,
+     socket
+     |> assign(:picking, nil)
+     |> assign(:send_failed, nil)
+     |> assign(:lists, Kitchen.list_bring_lists!(query: [sort: :name]))
+     |> stream(:choices, [])}
   end
 
   @impl true
@@ -17,6 +23,7 @@ defmodule EasymealsWeb.WeekLive do
      |> assign(:page_title, gettext("Week"))
      |> assign(:monday, monday)
      |> assign(:picking, nil)
+     |> assign(:send_failed, nil)
      |> load_week()}
   end
 
@@ -32,7 +39,10 @@ defmodule EasymealsWeb.WeekLive do
   defp load_week(socket) do
     planned = Map.new(Kitchen.list_week!(socket.assigns.monday, load: :meal), &{&1.date, &1.meal})
     days = for i <- 0..6, date = Date.add(socket.assigns.monday, i), do: {date, planned[date]}
-    assign(socket, :days, days)
+
+    socket
+    |> assign(:days, days)
+    |> assign(:shopping, ShoppingList.for_week(socket.assigns.monday))
   end
 
   @impl true
@@ -83,6 +93,67 @@ defmodule EasymealsWeb.WeekLive do
           </button>
         </li>
       </ol>
+
+      <section :if={@shopping != []} id="shopping-list" class="space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Shopping list")}</h2>
+          <button
+            id="send-to-bring"
+            phx-click="send"
+            phx-disable-with={gettext("Sending…")}
+            class="rounded-full bg-base-content px-4 py-2 text-sm font-medium text-base-100 transition hover:opacity-85 active:scale-95"
+          >
+            {gettext("Send to Bring!")}
+          </button>
+        </div>
+
+        <div :if={@send_failed} id="send-failed" class="space-y-2 rounded-2xl bg-error/10 p-4">
+          <p class="text-sm text-error">{@send_failed.reason}</p>
+          <p class="text-sm text-base-content/70">
+            {gettext("Copy the list and paste it into Bring! by hand:")}
+          </p>
+          <textarea
+            id="shopping-text"
+            readonly
+            rows="8"
+            class="w-full rounded-xl border border-base-300 bg-base-100 p-3 font-mono text-sm"
+          >{@send_failed.text}</textarea>
+        </div>
+
+        <div :for={group <- @shopping} id={"store-#{(group.store && group.store.uuid) || "none"}"}>
+          <h3 class="mb-2 text-sm font-medium text-base-content/60">
+            {(group.store && group.store.name) || gettext("No Bring! list yet")}
+          </h3>
+          <ul class="divide-y divide-base-300 rounded-2xl border border-base-300">
+            <li
+              :for={item <- group.items}
+              id={"item-#{item.ingredient.id}"}
+              class="flex items-center gap-3 px-4 py-2"
+            >
+              <span class="min-w-0 flex-1 truncate">
+                {Ingredient.name(item.ingredient)}
+                <span :if={item.amount} class="text-base-content/60">{item.amount}</span>
+              </span>
+              <form phx-change="set_store" id={"store-form-#{item.ingredient.id}"}>
+                <input type="hidden" name="ingredient" value={item.ingredient.id} />
+                <select
+                  name="store"
+                  aria-label={gettext("Shop")}
+                  class="rounded-lg border border-base-300 bg-base-100 py-1 pl-2 pr-7 text-sm"
+                >
+                  <option
+                    :for={list <- @lists}
+                    value={list.uuid}
+                    selected={group.store && group.store.uuid == list.uuid}
+                  >
+                    {list.name}
+                  </option>
+                </select>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </section>
 
       <div
         :if={@picking}
@@ -151,6 +222,26 @@ defmodule EasymealsWeb.WeekLive do
   def handle_event("choose", %{"meal" => meal_id}, socket) do
     Kitchen.plan_day!(socket.assigns.picking, if(meal_id != "", do: meal_id))
     {:noreply, socket |> assign(:picking, nil) |> load_week()}
+  end
+
+  def handle_event("set_store", %{"ingredient" => id, "store" => uuid}, socket) do
+    id |> Kitchen.get_ingredient!() |> Kitchen.set_ingredient_store!(uuid)
+    {:noreply, load_week(socket)}
+  end
+
+  def handle_event("send", _params, socket) do
+    groups = socket.assigns.shopping
+
+    socket =
+      case ShoppingList.send_to_bring(groups) do
+        :ok ->
+          socket |> assign(:send_failed, nil) |> put_flash(:info, gettext("Sent to Bring!"))
+
+        {:error, reason} ->
+          assign(socket, :send_failed, %{reason: reason, text: ShoppingList.as_text(groups)})
+      end
+
+    {:noreply, socket}
   end
 
   defp search(socket, q) do
