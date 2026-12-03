@@ -8,7 +8,11 @@ defmodule EasymealsWeb.Endpoint do
     store: :cookie,
     key: "_easymeals_key",
     signing_salt: "ei6PE6ha",
-    same_site: "Lax"
+    same_site: "Lax",
+    # Stay signed in across browser restarts. shortcut: browsers cap cookies at 400 days
+    # and the cookie is only renewed when the session changes; renew it on each visit if
+    # people get signed out.
+    max_age: 400 * 24 * 60 * 60
   ]
 
   socket "/live", Phoenix.LiveView.Socket,

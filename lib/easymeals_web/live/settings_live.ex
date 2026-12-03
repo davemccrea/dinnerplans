@@ -11,7 +11,7 @@ defmodule EasymealsWeb.SettingsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:settings}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:settings}>
       <h1 class="text-2xl font-semibold tracking-tight">{gettext("Settings")}</h1>
 
       <section class="space-y-4">
@@ -112,6 +112,26 @@ defmodule EasymealsWeb.SettingsLive do
           </p>
         </.form>
       </section>
+
+      <section class="space-y-4">
+        <h2 class="text-lg font-semibold tracking-tight">{gettext("Account")}</h2>
+        <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 px-4 py-3">
+          <p class="min-w-0 truncate text-sm">
+            <span class="text-base-content/60">{gettext("Signed in as")}</span>
+            <span id="signed-in-email" class="font-medium">{@current_scope.email}</span>
+          </p>
+          <.button
+            id="sign-out"
+            href={~p"/sign-out"}
+            method="delete"
+            variant="ghost"
+            class="btn-sm shrink-0"
+          >
+            <.icon name="hero-arrow-right-start-on-rectangle-mini" class="size-4" />
+            {gettext("Sign out")}
+          </.button>
+        </div>
+      </section>
     </Layouts.app>
     """
   end
@@ -119,7 +139,7 @@ defmodule EasymealsWeb.SettingsLive do
   @impl true
   def handle_event("sync", _params, socket) do
     socket =
-      case Kitchen.sync_bring() do
+      case Kitchen.sync_bring(scope: socket.assigns.current_scope) do
         :ok ->
           put_flash(socket, :info, gettext("Synced with Bring!"))
 
@@ -135,11 +155,18 @@ defmodule EasymealsWeb.SettingsLive do
   end
 
   def handle_event("make_default", %{"uuid" => uuid}, socket) do
-    uuid |> Kitchen.get_bring_list!() |> Kitchen.make_default_list!()
+    uuid
+    |> Kitchen.get_bring_list!(scope: socket.assigns.current_scope)
+    |> Kitchen.make_default_list!(scope: socket.assigns.current_scope)
+
     {:noreply, load_lists(socket)}
   end
 
   defp load_lists(socket) do
-    assign(socket, :lists, Kitchen.list_bring_lists!(query: [sort: :name]))
+    assign(
+      socket,
+      :lists,
+      Kitchen.list_bring_lists!(query: [sort: :name], scope: socket.assigns.current_scope)
+    )
   end
 end

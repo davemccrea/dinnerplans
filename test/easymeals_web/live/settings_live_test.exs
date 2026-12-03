@@ -4,11 +4,7 @@ defmodule EasymealsWeb.SettingsLiveTest do
   import Phoenix.LiveViewTest
   alias Easymeals.BringStub
 
-  setup do
-    System.put_env("BRING_EMAIL", "family@example.com")
-    System.put_env("BRING_PASSWORD", "secret")
-    :ok
-  end
+  setup :sign_in
 
   test "Sync now lists every Bring! list and the default can be changed", %{conn: conn} do
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}, %{uuid: "ica", name: "ICA"}])
@@ -25,10 +21,26 @@ defmodule EasymealsWeb.SettingsLiveTest do
   end
 
   test "a failed sync shows the reason", %{conn: conn} do
-    System.delete_env("BRING_EMAIL")
+    BringStub.stub([])
     {:ok, view, _html} = live(conn, ~p"/settings")
 
-    assert view |> element("#sync-now") |> render_click() =~ "BRING_EMAIL is not set"
+    # Bring! stops accepting the account's refresh token.
+    Easymeals.Accounts.upsert_account!(%{
+      bring_uuid: "user-1",
+      email: "family@example.com",
+      refresh_token: "revoked"
+    })
+
+    assert view |> element("#sync-now") |> render_click() =~ "sign in again"
+  end
+
+  test "shows who is signed in and signs out", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    assert has_element?(view, "#signed-in-email", "family@example.com")
+
+    conn = delete(conn, ~p"/sign-out")
+    assert redirected_to(conn) == ~p"/sign-in"
+    assert {:error, {:redirect, %{to: "/sign-in"}}} = live(recycle(conn), ~p"/settings")
   end
 
   test "offers system, light and dark themes", %{conn: conn} do

@@ -28,8 +28,17 @@ defmodule EasymealsWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import EasymealsWeb.ConnCase
+      import Easymeals.DataCase, only: [account_fixture: 0, account_fixture: 1]
     end
   end
+
+  @doc "Setup that signs `conn` in to a new account: `setup :sign_in`."
+  def sign_in(%{conn: conn}) do
+    account = Easymeals.DataCase.account_fixture()
+    %{conn: sign_in(conn, account), account: account}
+  end
+
+  def sign_in(conn, account), do: Plug.Test.init_test_session(conn, account_id: account.id)
 
   setup tags do
     Easymeals.DataCase.setup_sandbox(tags)

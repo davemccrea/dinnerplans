@@ -23,6 +23,15 @@ end
 config :easymeals, EasymealsWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+if config_env() != :test do
+  # The Bring! emails that may sign in, comma-separated.
+  config :easymeals,
+    allowed_emails:
+      System.get_env("ALLOWED_EMAILS", "")
+      |> String.split(",", trim: true)
+      |> Enum.map(&String.trim/1)
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :easymeals, EasymealsWeb.Endpoint,

@@ -13,8 +13,11 @@ defmodule EasymealsWeb.WeekLive do
     {:ok,
      socket
      |> assign(:page_title, gettext("Week"))
-     |> assign(:lists, Kitchen.list_bring_lists!(query: [sort: :name]))
-     |> assign(:staples_count, length(Kitchen.list_staples!()))
+     |> assign(
+       :lists,
+       Kitchen.list_bring_lists!(query: [sort: :name], scope: socket.assigns.current_scope)
+     )
+     |> assign(:staples_count, length(Kitchen.list_staples!(scope: socket.assigns.current_scope)))
      |> assign(:query, "")
      |> stream(:choices, [])}
   end
@@ -51,7 +54,8 @@ defmodule EasymealsWeb.WeekLive do
     %{monday: monday, skip_planned: skip_planned, include_staples: include_staples} =
       socket.assigns
 
-    planned = Kitchen.list_week!(monday, load: :meal)
+    scope = socket.assigns.current_scope
+    planned = Kitchen.list_week!(monday, load: :meal, scope: scope)
     meals = Map.new(planned, &{&1.date, &1.meal})
     days = for i <- 0..6, date = Date.add(monday, i), do: %{date: date, dinner: meals[date]}
 
@@ -62,14 +66,17 @@ defmodule EasymealsWeb.WeekLive do
       :on_menu,
       planned |> Enum.filter(& &1.meal) |> Enum.sort_by(& &1.date, Date)
     )
-    |> assign(:shopping, Kitchen.shopping_list!(monday, skip_planned, include_staples))
-    |> assign(:sent_week, Kitchen.get_sent_week!(monday))
-    |> assign(:tonight, tonights_dinner(days))
+    |> assign(
+      :shopping,
+      Kitchen.shopping_list!(monday, skip_planned, include_staples, scope: scope)
+    )
+    |> assign(:sent_week, Kitchen.get_sent_week!(monday, scope: scope))
+    |> assign(:tonight, tonights_dinner(days, scope))
   end
 
-  defp tonights_dinner(days) do
+  defp tonights_dinner(days, scope) do
     case Enum.find(days, &(&1.date == Date.utc_today())) do
-      %{dinner: %{} = meal} -> Kitchen.get_meal!(meal.id, load: [files: []])
+      %{dinner: %{} = meal} -> Kitchen.get_meal!(meal.id, load: [files: []], scope: scope)
       _ -> nil
     end
   end
@@ -84,7 +91,7 @@ defmodule EasymealsWeb.WeekLive do
       )
 
     ~H"""
-    <Layouts.app flash={@flash} active={:week}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:week}>
       <div class="flex items-center justify-between gap-2">
         <.button
           id="previous-week"
@@ -343,7 +350,7 @@ defmodule EasymealsWeb.WeekLive do
                       id={"move-#{item.ingredient.id}-#{list.uuid}"}
                       phx-click="set_store"
                       phx-value-ingredient={item.ingredient.id}
-                      phx-value-store={list.uuid}
+                      phx-value-store={list.id}
                       class={group.store && group.store.uuid == list.uuid && "menu-active"}
                     >
                       {list.name}
@@ -579,17 +586,20 @@ defmodule EasymealsWeb.WeekLive do
   def handle_event("close_picker", _params, socket), do: {:noreply, assign(socket, :picking, nil)}
 
   def handle_event("choose", %{"meal" => meal_id}, socket) do
-    Kitchen.plan_day!(socket.assigns.picking, meal_id)
+    Kitchen.plan_day!(socket.assigns.picking, meal_id, scope: socket.assigns.current_scope)
     {:noreply, socket |> assign(:picking, nil) |> load_week()}
   end
 
   def handle_event("clear", %{"date" => date}, socket) do
-    Kitchen.plan_day!(Date.from_iso8601!(date), nil)
+    Kitchen.plan_day!(Date.from_iso8601!(date), nil, scope: socket.assigns.current_scope)
     {:noreply, load_week(socket)}
   end
 
-  def handle_event("set_store", %{"ingredient" => id, "store" => uuid}, socket) do
-    id |> Kitchen.get_ingredient!() |> Kitchen.set_ingredient_store!(uuid)
+  def handle_event("set_store", %{"ingredient" => id, "store" => list_id}, socket) do
+    id
+    |> Kitchen.get_ingredient!(scope: socket.assigns.current_scope)
+    |> Kitchen.set_ingredient_store!(list_id, scope: socket.assigns.current_scope)
+
     {:noreply, load_week(socket)}
   end
 
@@ -614,7 +624,9 @@ defmodule EasymealsWeb.WeekLive do
     } = socket.assigns
 
     socket =
-      case Kitchen.send_to_bring(monday, skip_planned, skip_ingredients, include_staples) do
+      case Kitchen.send_to_bring(monday, skip_planned, skip_ingredients, include_staples,
+             scope: socket.assigns.current_scope
+           ) do
         :ok ->
           socket |> assign(send_failed: nil, reviewing: false) |> load_week()
 
@@ -640,7 +652,12 @@ defmodule EasymealsWeb.WeekLive do
   defp search(socket, q) do
     socket
     |> assign(:query, q)
-    |> stream(:choices, Kitchen.search_meals!(q, load: [:times_cooked, :last_cooked_on]),
+    |> stream(
+      :choices,
+      Kitchen.search_meals!(q,
+        load: [:times_cooked, :last_cooked_on],
+        scope: socket.assigns.current_scope
+      ),
       reset: true
     )
   end

@@ -60,20 +60,27 @@ defmodule Easymeals.Kitchen.Ingredient do
       constraints instance_of: __MODULE__
       argument :name, :string, allow_nil?: false
 
-      run fn input, _context ->
+      run fn input, context ->
         name = String.trim(input.arguments.name)
+        opts = Ash.Context.to_opts(context)
 
         ingredient =
-          Easymeals.Kitchen.find_ingredient_by_name!(name) ||
-            Easymeals.Kitchen.create_custom_ingredient!(name)
+          Easymeals.Kitchen.find_ingredient_by_name!(name, opts) ||
+            Easymeals.Kitchen.create_custom_ingredient!(name, opts)
 
-        Easymeals.Kitchen.set_staple(ingredient, true)
+        Easymeals.Kitchen.set_staple(ingredient, true, opts)
       end
     end
   end
 
+  multitenancy do
+    strategy :attribute
+    attribute :account_id
+  end
+
   attributes do
     uuid_primary_key :id
+    attribute :account_id, :uuid, allow_nil?: false
     attribute :key, :string, public?: true
     attribute :names, :map, default: %{}, allow_nil?: false, public?: true
     attribute :custom_name, :string, public?: true
@@ -81,11 +88,7 @@ defmodule Easymeals.Kitchen.Ingredient do
   end
 
   relationships do
-    belongs_to :store_list, Easymeals.Kitchen.BringList,
-      attribute_type: :string,
-      source_attribute: :store_list_id,
-      destination_attribute: :uuid,
-      public?: true
+    belongs_to :store_list, Easymeals.Kitchen.BringList, public?: true
   end
 
   calculations do

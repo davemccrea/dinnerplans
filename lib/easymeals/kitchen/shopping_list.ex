@@ -9,15 +9,18 @@ defmodule Easymeals.Kitchen.ShoppingList do
   alias Easymeals.Kitchen
 
   @impl true
-  def run(input, _opts, _context) do
+  def run(input, _opts, context) do
     %{monday: monday, skip_planned: skip_planned, include_staples: include_staples} =
       input.arguments
 
-    default = Kitchen.default_bring_list!()
+    opts = Ash.Context.to_opts(context)
+    default = Kitchen.default_bring_list!(opts)
 
     dinners =
       monday
-      |> Kitchen.list_week!(load: [meal: [meal_ingredients: [ingredient: [:name, :store_list]]]])
+      |> Kitchen.list_week!(
+        [load: [meal: [meal_ingredients: [ingredient: [:name, :store_list]]]]] ++ opts
+      )
       |> Enum.filter(&(&1.meal && &1.id not in skip_planned))
       |> Enum.flat_map(& &1.meal.meal_ingredients)
       |> Enum.group_by(& &1.ingredient.id)
@@ -35,7 +38,7 @@ defmodule Easymeals.Kitchen.ShoppingList do
 
     staples =
       if include_staples do
-        for staple <- Kitchen.list_staples!(load: [:name, :store_list]),
+        for staple <- Kitchen.list_staples!([load: [:name, :store_list]] ++ opts),
             staple.id not in in_dinners,
             do: %{ingredient: staple, amount: nil, staple?: true}
       else

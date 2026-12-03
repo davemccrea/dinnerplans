@@ -6,40 +6,85 @@ defmodule Easymeals.SyncBringTest do
   alias Easymeals.Kitchen.{BringList, Ingredient}
 
   setup do
-    System.put_env("BRING_EMAIL", "family@example.com")
-    System.put_env("BRING_PASSWORD", "secret")
-    :ok
+    %{account: account_fixture()}
   end
 
-  test "sync stores lists, makes the first default and loads the catalog" do
+  test "sync stores lists, makes the first default and loads the catalog", %{account: account} do
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}, %{uuid: "ica", name: "ICA"}])
 
-    assert :ok = Kitchen.sync_bring()
+    assert :ok = Kitchen.sync_bring(scope: account)
 
     assert [%{uuid: "lidl", default: true}, %{uuid: "ica", default: false}] =
-             Ash.read!(BringList) |> Enum.sort_by(& &1.name, :desc)
+             Ash.read!(BringList, tenant: account.id) |> Enum.sort_by(& &1.name, :desc)
 
-    assert [%Ingredient{key: "Zwiebeln", name: "Onions"}] = Kitchen.list_ingredients!(load: :name)
+    assert [%Ingredient{key: "Zwiebeln", name: "Onions"}] =
+             Kitchen.list_ingredients!(load: :name, scope: account)
   end
 
-  test "a list deleted in Bring! disappears and its ingredients fall back to the default" do
+  test "a list deleted in Bring! disappears and its ingredients fall back to the default", %{
+    account: account
+  } do
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}, %{uuid: "ica", name: "ICA"}])
-    :ok = Kitchen.sync_bring()
+    :ok = Kitchen.sync_bring(scope: account)
 
-    onions =
-      Ash.read_one!(Ingredient)
-      |> Ash.Changeset.for_update(:set_store, %{store_list_id: "ica"})
-      |> Ash.update!()
+    ica = Kitchen.get_bring_list!("ica", scope: account)
+    onions = Kitchen.list_ingredients!(scope: account) |> hd()
+    onions = Kitchen.set_ingredient_store!(onions, ica.id, scope: account)
 
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
-    :ok = Kitchen.sync_bring()
+    :ok = Kitchen.sync_bring(scope: account)
 
-    assert [%{uuid: "lidl"}] = Ash.read!(BringList)
-    assert %{store_list_id: nil} = Ash.reload!(onions)
+    assert [%{uuid: "lidl"}] = Ash.read!(BringList, tenant: account.id)
+    assert %{store_list_id: nil} = Ash.reload!(onions, tenant: account.id)
   end
 
-  test "sync fails without credentials" do
-    System.delete_env("BRING_PASSWORD")
-    assert {:error, _} = Kitchen.sync_bring()
+  test "two accounts sharing a Bring! list each keep their own copy and catalog", %{
+    account: account
+  } do
+    other = account_fixture(%{bring_uuid: "user-2", email: "friend@example.com"})
+    BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
+
+    :ok = Kitchen.sync_bring(scope: account)
+    :ok = Kitchen.sync_bring(scope: other)
+
+    for scope <- [account, other] do
+      assert [%{uuid: "lidl", default: true}] = Kitchen.list_bring_lists!(scope: scope)
+      assert [_onions] = Kitchen.list_ingredients!(scope: scope)
+    end
+  end
+
+  test "the daily job syncs every signed-in account", %{account: account} do
+    other = account_fixture(%{bring_uuid: "user-2", email: "friend@example.com"})
+    BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
+
+    Kitchen.BringList.AshOban.ActionWorker.DailySync.new(%{}) |> Oban.insert!()
+    assert %{success: 3, failure: 0} = Oban.drain_queue(queue: :default, with_recursion: true)
+
+    for scope <- [account, other] do
+      assert [%{uuid: "lidl"}] = Kitchen.list_bring_lists!(scope: scope)
+    end
+  end
+
+  test "a refresh token Bring! rejects signs the account out", %{account: account} do
+    BringStub.stub([])
+
+    account =
+      Easymeals.Accounts.upsert_account!(%{
+        bring_uuid: "user-1",
+        email: account.email,
+        refresh_token: "revoked"
+      })
+
+    assert {:error, error} = Kitchen.sync_bring(scope: account)
+    assert Exception.message(error) =~ "sign in again"
+    refute Easymeals.Accounts.get_signed_in_account!(account.id)
+  end
+
+  test "the refresh token is stored encrypted", %{account: account} do
+    {:ok, %{rows: [[stored]]}} =
+      Repo.query("SELECT refresh_token FROM accounts WHERE id = $1", [Ecto.UUID.dump!(account.id)])
+
+    refute stored =~ "refresh"
+    assert Easymeals.Accounts.get_signed_in_account!(account.id).refresh_token == "refresh"
   end
 end

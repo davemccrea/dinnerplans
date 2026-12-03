@@ -10,14 +10,18 @@ defmodule EasymealsWeb.MealLive.Index do
      |> assign(:page_title, gettext("Meals"))
      |> stream(
        :meals,
-       Kitchen.list_meals!(query: [sort: :title], load: [:times_cooked, :last_cooked_on])
+       Kitchen.list_meals!(
+         query: [sort: :title],
+         load: [:times_cooked, :last_cooked_on],
+         scope: socket.assigns.current_scope
+       )
      )}
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:meals}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:meals}>
       <div class="flex items-center justify-between">
         <h1 class="text-2xl font-semibold tracking-tight">{gettext("Meals")}</h1>
         <.button id="new-meal" variant="primary" navigate={~p"/meals/new"}>

@@ -1,6 +1,8 @@
 defmodule EasymealsWeb.Router do
   use EasymealsWeb, :router
 
+  import EasymealsWeb.AccountAuth
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -8,6 +10,7 @@ defmodule EasymealsWeb.Router do
     plug :put_root_layout, html: {EasymealsWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug :fetch_current_scope
   end
 
   pipeline :api do
@@ -17,13 +20,24 @@ defmodule EasymealsWeb.Router do
   scope "/", EasymealsWeb do
     pipe_through :browser
 
-    live "/", WeekLive
-    live "/staples", StaplesLive
-    live "/settings", SettingsLive
-    live "/meals", MealLive.Index
-    live "/meals/new", MealLive.Form
-    live "/meals/:id", MealLive.Show
-    live "/meals/:id/edit", MealLive.Form
+    get "/sign-in", SessionController, :new
+    post "/sign-in", SessionController, :create
+    delete "/sign-out", SessionController, :delete
+  end
+
+  scope "/", EasymealsWeb do
+    pipe_through [:browser, :require_account]
+
+    live_session :signed_in, on_mount: {EasymealsWeb.AccountAuth, :require_account} do
+      live "/", WeekLive
+      live "/staples", StaplesLive
+      live "/settings", SettingsLive
+      live "/meals", MealLive.Index
+      live "/meals/new", MealLive.Form
+      live "/meals/:id", MealLive.Show
+      live "/meals/:id/edit", MealLive.Form
+    end
+
     get "/files/:id", MealFileController, :show
   end
 

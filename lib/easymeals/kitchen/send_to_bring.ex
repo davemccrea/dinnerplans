@@ -8,11 +8,12 @@ defmodule Easymeals.Kitchen.SendToBring do
   """
   use Ash.Resource.Actions.Implementation
 
+  alias Easymeals.Accounts
   alias Easymeals.Bring.Client
   alias Easymeals.Kitchen
 
   @impl true
-  def run(input, _opts, _context) do
+  def run(input, _opts, context) do
     %{
       monday: monday,
       skip_planned: skip_planned,
@@ -20,22 +21,25 @@ defmodule Easymeals.Kitchen.SendToBring do
       include_staples: include_staples
     } = input.arguments
 
+    opts = Ash.Context.to_opts(context)
+
     groups =
       monday
-      |> Kitchen.shopping_list!(skip_planned, include_staples)
+      |> Kitchen.shopping_list!(skip_planned, include_staples, opts)
       |> Enum.map(fn group ->
         %{group | items: Enum.reject(group.items, &(&1.ingredient.id in skip))}
       end)
 
-    with {:ok, groups} <- drop_listed_staples(groups),
-         :ok <- save_groups(groups) do
+    with {:ok, session} <- Accounts.bring_session(context.tenant),
+         {:ok, groups} <- drop_listed_staples(session, groups),
+         :ok <- save_groups(session, groups) do
       count = groups |> Enum.map(&length(&1.items)) |> Enum.sum()
-      Kitchen.record_sent_week!(monday, count)
+      Kitchen.record_sent_week!(monday, count, opts)
       :ok
     end
   end
 
-  defp drop_listed_staples(groups) do
+  defp drop_listed_staples(session, groups) do
     groups
     |> Enum.reduce_while({:ok, []}, fn
       # No lists synced; save_groups reports it.
@@ -44,7 +48,7 @@ defmodule Easymeals.Kitchen.SendToBring do
 
       group, {:ok, acc} ->
         if Enum.any?(group.items, & &1.staple?) do
-          case Client.list_items(group.store.uuid) do
+          case Client.list_items(session, group.store.uuid) do
             {:ok, listed} ->
               items =
                 Enum.reject(group.items, &(&1.staple? and bring_name(&1.ingredient) in listed))
@@ -67,7 +71,7 @@ defmodule Easymeals.Kitchen.SendToBring do
   defp bring_name(ingredient), do: ingredient.key || ingredient.custom_name
 
   @doc "Saves `[%{store: _, items: [%{ingredient: _, amount: _}]}]` to Bring!, skipping empty groups."
-  def save_groups(groups) do
+  def save_groups(session, groups) do
     groups
     |> Enum.reject(&(&1.items == []))
     |> Enum.reduce_while(:ok, fn
@@ -80,7 +84,7 @@ defmodule Easymeals.Kitchen.SendToBring do
             %{name: bring_name(item.ingredient), specification: item.amount}
           end)
 
-        case Client.save_items(store.uuid, items) do
+        case Client.save_items(session, store.uuid, items) do
           :ok -> {:cont, :ok}
           {:error, reason} -> {:halt, {:error, "#{store.name}: #{reason}"}}
         end

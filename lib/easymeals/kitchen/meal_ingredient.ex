@@ -37,8 +37,14 @@ defmodule Easymeals.Kitchen.MealIngredient do
     end
   end
 
+  multitenancy do
+    strategy :attribute
+    attribute :account_id
+  end
+
   attributes do
     uuid_primary_key :id
+    attribute :account_id, :uuid, allow_nil?: false
     attribute :amount, :string, public?: true
     attribute :position, :integer, allow_nil?: false, public?: true
   end

@@ -7,33 +7,44 @@ defmodule EasymealsWeb.ShoppingListTest do
   alias Easymeals.Kitchen
   alias Easymeals.Kitchen.Ingredient
 
-  setup do
-    System.put_env("BRING_EMAIL", "family@example.com")
-    System.put_env("BRING_PASSWORD", "secret")
+  setup :sign_in
+
+  setup %{account: account} do
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}, %{uuid: "asian", name: "Asian shop"}])
-    :ok = Kitchen.sync_bring()
+    :ok = Kitchen.sync_bring(scope: account)
 
     soup =
-      Kitchen.create_meal!(%{
-        title: "Soup",
-        meal_ingredients: [%{ingredient_name: "Onions", amount: "1"}]
-      })
+      Kitchen.create_meal!(
+        %{
+          title: "Soup",
+          meal_ingredients: [%{ingredient_name: "Onions", amount: "1"}]
+        },
+        scope: account
+      )
 
     bibimbap =
-      Kitchen.create_meal!(%{
-        title: "Bibimbap",
-        meal_ingredients: [
-          %{ingredient_name: "Onions", amount: "2"},
-          %{ingredient_name: "Gochujang"}
-        ]
-      })
+      Kitchen.create_meal!(
+        %{
+          title: "Bibimbap",
+          meal_ingredients: [
+            %{ingredient_name: "Onions", amount: "2"},
+            %{ingredient_name: "Gochujang"}
+          ]
+        },
+        scope: account
+      )
 
-    Kitchen.plan_day!(~D[2026-11-30], soup.id)
-    Kitchen.plan_day!(~D[2026-12-01], bibimbap.id)
+    Kitchen.plan_day!(~D[2026-11-30], soup.id, scope: account)
+    Kitchen.plan_day!(~D[2026-12-01], bibimbap.id, scope: account)
     # Next week's meals aren't on this week's list.
-    Kitchen.plan_day!(~D[2026-12-07], soup.id)
+    Kitchen.plan_day!(~D[2026-12-07], soup.id, scope: account)
 
-    %{gochujang: Ash.read_one!(Ash.Query.filter(Ingredient, custom_name == "Gochujang"))}
+    %{
+      gochujang:
+        Ash.read_one!(Ash.Query.filter(Ingredient, custom_name == "Gochujang"),
+          tenant: account.id
+        )
+    }
   end
 
   defp open_shop(conn) do
@@ -43,6 +54,7 @@ defmodule EasymealsWeb.ShoppingListTest do
   end
 
   test "merges the week's ingredients by store, sends them and remembers the send", %{
+    account: account,
     conn: conn,
     gochujang: gochujang
   } do
@@ -54,7 +66,9 @@ defmodule EasymealsWeb.ShoppingListTest do
     view |> element("#move-#{gochujang.id}-asian") |> render_click()
 
     assert has_element?(view, "#store-asian #item-#{gochujang.id}")
-    assert Kitchen.get_ingredient!(gochujang.id).store_list_id == "asian"
+
+    assert Kitchen.get_ingredient!(gochujang.id, scope: account).store_list_id ==
+             Kitchen.get_bring_list!("asian", scope: account).id
 
     view |> element("#send-to-bring") |> render_click()
 
@@ -76,6 +90,7 @@ defmodule EasymealsWeb.ShoppingListTest do
   end
 
   test "unticked days and ingredients stay off the Bring! list", %{
+    account: account,
     conn: conn,
     gochujang: gochujang
   } do
@@ -91,13 +106,19 @@ defmodule EasymealsWeb.ShoppingListTest do
     assert_received {:bring_saved, "lidl",
                      %{"changes" => [%{"itemId" => "Zwiebeln", "spec" => "2"}]}}
 
-    assert Kitchen.get_sent_week!(~D[2026-11-30]).item_count == 1
+    assert Kitchen.get_sent_week!(~D[2026-11-30], scope: account).item_count == 1
   end
 
-  test "staples go out with the week, once each, and can be left out", %{conn: conn} do
-    Kitchen.add_staple!("Onions")
-    tofu = Kitchen.add_staple!("Tofu")
-    Kitchen.set_ingredient_store!(tofu, "asian")
+  test "staples go out with the week, once each, and can be left out", %{
+    account: account,
+    conn: conn
+  } do
+    Kitchen.add_staple!("Onions", scope: account)
+    tofu = Kitchen.add_staple!("Tofu", scope: account)
+
+    Kitchen.set_ingredient_store!(tofu, Kitchen.get_bring_list!("asian", scope: account).id,
+      scope: account
+    )
 
     view = open_shop(conn)
 
@@ -115,9 +136,12 @@ defmodule EasymealsWeb.ShoppingListTest do
     refute has_element?(view, "#item-#{tofu.id}")
   end
 
-  test "a staple already on its Bring! list keeps the amount it has there", %{conn: conn} do
-    Kitchen.add_staple!("Milk")
-    Kitchen.add_staple!("Tofu")
+  test "a staple already on its Bring! list keeps the amount it has there", %{
+    account: account,
+    conn: conn
+  } do
+    Kitchen.add_staple!("Milk", scope: account)
+    Kitchen.add_staple!("Tofu", scope: account)
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}], [], %{"lidl" => ["Milk"]})
 
     view = open_shop(conn)
@@ -129,14 +153,19 @@ defmodule EasymealsWeb.ShoppingListTest do
     refute "Milk" in ids
   end
 
-  test "a failed send shows the error and the list as text", %{conn: conn} do
+  test "a failed send shows the error and the list as text", %{account: account, conn: conn} do
     view = open_shop(conn)
-    System.delete_env("BRING_PASSWORD")
+    # Bring! stops accepting the account's refresh token.
+    Easymeals.Accounts.upsert_account!(%{
+      bring_uuid: "user-1",
+      email: account.email,
+      refresh_token: "revoked"
+    })
 
     view |> element("#send-to-bring") |> render_click()
 
-    assert has_element?(view, "#send-failed", "BRING_PASSWORD is not set")
+    assert has_element?(view, "#send-failed", "sign in again")
     assert has_element?(view, "#shopping-text", "Onions – 1 + 2")
-    refute Kitchen.get_sent_week!(~D[2026-11-30])
+    refute Kitchen.get_sent_week!(~D[2026-11-30], scope: account)
   end
 end

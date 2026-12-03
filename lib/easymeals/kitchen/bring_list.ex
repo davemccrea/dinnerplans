@@ -1,5 +1,5 @@
 defmodule Easymeals.Kitchen.BringList do
-  @moduledoc "A Bring! list; each one stands for a shop."
+  @moduledoc "A Bring! list; each one stands for a shop. `uuid` is Bring!'s id for it."
   use Ash.Resource,
     otp_app: :easymeals,
     domain: Easymeals.Kitchen,
@@ -18,6 +18,8 @@ defmodule Easymeals.Kitchen.BringList do
       schedule :daily_sync, "0 4 * * *" do
         action :sync
         queue :default
+        # One job per signed-in account.
+        list_tenants fn -> Enum.map(Easymeals.Accounts.list_signed_in_accounts!(), & &1.id) end
         worker_module_name Easymeals.Kitchen.BringList.AshOban.ActionWorker.DailySync
       end
     end
@@ -34,6 +36,7 @@ defmodule Easymeals.Kitchen.BringList do
     create :upsert do
       accept [:uuid, :name]
       upsert? true
+      upsert_identity :unique_uuid
       upsert_fields [:name]
     end
 
@@ -42,10 +45,10 @@ defmodule Easymeals.Kitchen.BringList do
       require_atomic? false
       change set_attribute(:default, true)
 
-      change after_action(fn _changeset, list, _context ->
+      change after_action(fn changeset, list, _context ->
                __MODULE__
                |> Ash.Query.filter(uuid != ^list.uuid and default == true)
-               |> Ash.bulk_update!(:unset_default, %{})
+               |> Ash.bulk_update!(:unset_default, %{}, tenant: changeset.tenant)
 
                {:ok, list}
              end)
@@ -57,14 +60,26 @@ defmodule Easymeals.Kitchen.BringList do
     end
 
     action :sync do
-      description "Fetch the lists and the en-GB catalog from Bring!"
+      description "Fetch the account's lists and the en-GB catalog from Bring!"
       run Easymeals.Kitchen.SyncBring
     end
   end
 
+  multitenancy do
+    strategy :attribute
+    attribute :account_id
+  end
+
   attributes do
-    attribute :uuid, :string, primary_key?: true, allow_nil?: false, public?: true
+    uuid_primary_key :id
+    attribute :account_id, :uuid, allow_nil?: false
+    attribute :uuid, :string, allow_nil?: false, public?: true
     attribute :name, :string, allow_nil?: false, public?: true
     attribute :default, :boolean, default: false, allow_nil?: false, public?: true
+  end
+
+  # Bring!'s own uuid; two accounts may share a list, so it's unique per account only.
+  identities do
+    identity :unique_uuid, [:uuid]
   end
 end

@@ -9,9 +9,27 @@ defmodule Easymeals.BringStub do
     Req.Test.stub(Easymeals.Bring.Client, fn conn ->
       case {conn.method, conn.request_path} do
         {"POST", "/rest/v2/bringauth"} ->
-          Req.Test.json(conn, %{"uuid" => "user-1", "access_token" => "token"})
+          {:ok, body, conn} = read_body(conn)
 
-        {"GET", "/rest/bringusers/user-1/lists"} ->
+          if URI.decode_query(body)["password"] == "secret" do
+            Req.Test.json(conn, %{
+              "uuid" => "user-1",
+              "email" => URI.decode_query(body)["email"],
+              "access_token" => "token",
+              "refresh_token" => "refresh"
+            })
+          else
+            send_resp(conn, 401, "")
+          end
+
+        {"POST", "/rest/v2/bringauth/token"} ->
+          {:ok, body, conn} = read_body(conn)
+
+          if URI.decode_query(body)["refresh_token"] == "refresh",
+            do: Req.Test.json(conn, %{"access_token" => "token"}),
+            else: send_resp(conn, 400, "")
+
+        {"GET", "/rest/bringusers/" <> _user_lists} ->
           Req.Test.json(conn, %{
             "lists" => Enum.map(lists, &%{"listUuid" => &1.uuid, "name" => &1.name})
           })

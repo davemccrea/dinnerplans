@@ -40,6 +40,16 @@ defmodule Easymeals.DataCase do
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
   end
 
+  @doc "An account whose Bring! refresh token `BringStub` accepts."
+  def account_fixture(attrs \\ %{}) do
+    Easymeals.Accounts.upsert_account!(
+      Map.merge(
+        %{bring_uuid: "user-1", email: "family@example.com", refresh_token: "refresh"},
+        attrs
+      )
+    )
+  end
+
   @doc """
   A helper that transforms changeset errors into a map of messages.
 

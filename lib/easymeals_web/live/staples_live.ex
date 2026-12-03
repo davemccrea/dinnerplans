@@ -8,15 +8,18 @@ defmodule EasymealsWeb.StaplesLive do
     {:ok,
      socket
      |> assign(:page_title, gettext("Staples"))
-     |> assign(:lists, Kitchen.list_bring_lists!(query: [sort: :name]))
-     |> assign(:ingredient_names, ingredient_names())
+     |> assign(
+       :lists,
+       Kitchen.list_bring_lists!(query: [sort: :name], scope: socket.assigns.current_scope)
+     )
+     |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
      |> load_staples()}
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:week}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:week}>
       <section class="space-y-4">
         <.link navigate={~p"/"} class="btn btn-ghost btn-sm -ml-3">
           <.icon name="hero-chevron-left-mini" class="size-4" /> {gettext("Week")}
@@ -63,7 +66,7 @@ defmodule EasymealsWeb.StaplesLive do
                 name="store"
                 value={staple.store_list_id}
                 prompt={gettext("Default list")}
-                options={Enum.map(@lists, &{&1.name, &1.uuid})}
+                options={Enum.map(@lists, &{&1.name, &1.id})}
                 aria-label={gettext("Shop")}
                 wrapper_class={nil}
                 class="select select-sm"
@@ -95,26 +98,46 @@ defmodule EasymealsWeb.StaplesLive do
 
   @impl true
   def handle_event("add", %{"name" => name}, socket) do
-    if String.trim(name) != "", do: Kitchen.add_staple!(name)
-    {:noreply, socket |> assign(:ingredient_names, ingredient_names()) |> load_staples()}
+    if String.trim(name) != "", do: Kitchen.add_staple!(name, scope: socket.assigns.current_scope)
+
+    {:noreply,
+     socket
+     |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
+     |> load_staples()}
   end
 
   def handle_event("remove", %{"ingredient" => id}, socket) do
-    id |> Kitchen.get_ingredient!() |> Kitchen.set_staple!(false)
+    id
+    |> Kitchen.get_ingredient!(scope: socket.assigns.current_scope)
+    |> Kitchen.set_staple!(false, scope: socket.assigns.current_scope)
+
     {:noreply, load_staples(socket)}
   end
 
-  def handle_event("set_store", %{"ingredient" => id, "store" => uuid}, socket) do
-    id |> Kitchen.get_ingredient!() |> Kitchen.set_ingredient_store!(if(uuid != "", do: uuid))
+  def handle_event("set_store", %{"ingredient" => id, "store" => list_id}, socket) do
+    id
+    |> Kitchen.get_ingredient!(scope: socket.assigns.current_scope)
+    |> Kitchen.set_ingredient_store!(if(list_id != "", do: list_id),
+      scope: socket.assigns.current_scope
+    )
+
     {:noreply, load_staples(socket)}
   end
 
   defp load_staples(socket) do
-    assign(socket, :staples, Kitchen.list_staples!(load: :name, query: [sort: :name]))
+    assign(
+      socket,
+      :staples,
+      Kitchen.list_staples!(
+        load: :name,
+        query: [sort: :name],
+        scope: socket.assigns.current_scope
+      )
+    )
   end
 
-  defp ingredient_names do
-    Kitchen.list_ingredients!(load: :name, query: [sort: :name])
+  defp ingredient_names(scope) do
+    Kitchen.list_ingredients!(load: :name, query: [sort: :name], scope: scope)
     |> Enum.map(& &1.name)
     |> Enum.uniq()
   end

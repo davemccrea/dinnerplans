@@ -7,7 +7,8 @@ defmodule EasymealsWeb.MealLive.Show do
   def mount(%{"id" => id}, _session, socket) do
     meal =
       Kitchen.get_meal!(id,
-        load: [:times_cooked, :last_cooked_on, meal_ingredients: :ingredient_name, files: []]
+        load: [:times_cooked, :last_cooked_on, meal_ingredients: :ingredient_name, files: []],
+        scope: socket.assigns.current_scope
       )
 
     {:ok, socket |> assign(:page_title, meal.title) |> assign(:meal, meal)}
@@ -16,7 +17,7 @@ defmodule EasymealsWeb.MealLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:meals}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:meals}>
       <div class="flex items-start justify-between gap-4">
         <div>
           <h1 class="text-2xl font-semibold tracking-tight">{@meal.title}</h1>
@@ -89,7 +90,7 @@ defmodule EasymealsWeb.MealLive.Show do
 
   @impl true
   def handle_event("delete", _params, socket) do
-    Kitchen.destroy_meal!(socket.assigns.meal)
+    Kitchen.destroy_meal!(socket.assigns.meal, scope: socket.assigns.current_scope)
     {:noreply, push_navigate(socket, to: ~p"/meals")}
   end
 

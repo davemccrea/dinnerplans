@@ -45,7 +45,7 @@ defmodule EasymealsWeb.Layouts do
           EasyMeals
         </.link>
         <.link
-          :for={{key, label, path} <- nav_items()}
+          :for={{key, label, path} <- (@current_scope && nav_items()) || []}
           navigate={path}
           aria-current={@active == key && "page"}
           class={["btn btn-ghost btn-sm px-2.5 sm:px-3", @active == key && "btn-active"]}

@@ -47,5 +47,5 @@ config :phoenix_live_view,
 config :phoenix,
   sort_verified_routes_query_params: true
 
-config :easymeals, sync_bring_on_start: false
+config :easymeals, allowed_emails: ["family@example.com"]
 config :easymeals, bring_req_options: [plug: {Req.Test, Easymeals.Bring.Client}]

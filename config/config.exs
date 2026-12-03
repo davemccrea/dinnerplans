@@ -68,7 +68,7 @@ config :spark,
 config :easymeals,
   ecto_repos: [Easymeals.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Easymeals.Kitchen]
+  ash_domains: [Easymeals.Accounts, Easymeals.Kitchen]
 
 # Configure the endpoint
 config :easymeals, EasymealsWeb.Endpoint,

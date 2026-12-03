@@ -22,8 +22,14 @@ defmodule Easymeals.Kitchen.SentWeek do
     end
   end
 
+  multitenancy do
+    strategy :attribute
+    attribute :account_id
+  end
+
   attributes do
     uuid_primary_key :id
+    attribute :account_id, :uuid, allow_nil?: false
     attribute :monday, :date, allow_nil?: false, public?: true
     attribute :item_count, :integer, allow_nil?: false, public?: true
     attribute :sent_at, :utc_datetime_usec, allow_nil?: false, public?: true

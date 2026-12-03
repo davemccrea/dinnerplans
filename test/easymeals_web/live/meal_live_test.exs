@@ -5,18 +5,29 @@ defmodule EasymealsWeb.MealLiveTest do
   alias Easymeals.Kitchen
   alias Easymeals.Kitchen.Ingredient
 
-  setup do
+  setup :sign_in
+
+  setup %{account: account} do
     Ash.create!(Ingredient, %{key: "Zwiebeln", names: %{"en-GB" => "Onions"}},
-      action: :import_catalog_item
+      action: :import_catalog_item,
+      tenant: account.id
     )
 
-    Kitchen.create_meal!(%{title: "Old", meal_ingredients: [%{ingredient_name: "Gochujang"}]})
+    Kitchen.create_meal!(%{title: "Old", meal_ingredients: [%{ingredient_name: "Gochujang"}]},
+      scope: account
+    )
+
     :ok
   end
 
-  test "removes ingredient rows and links before saving", %{conn: conn} do
-    [meal] = Kitchen.list_meals!()
-    meal = Kitchen.update_meal!(meal, %{links: ["https://a.example", "https://b.example"]})
+  test "removes ingredient rows and links before saving", %{account: account, conn: conn} do
+    [meal] = Kitchen.list_meals!(scope: account)
+
+    meal =
+      Kitchen.update_meal!(meal, %{links: ["https://a.example", "https://b.example"]},
+        scope: account
+      )
+
     {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
 
     view |> element("#ingredient-0 button") |> render_click()
@@ -28,7 +39,7 @@ defmodule EasymealsWeb.MealLiveTest do
     {:ok, _show, _html} =
       view |> form("#meal-form") |> render_submit() |> follow_redirect(conn)
 
-    meal = Kitchen.get_meal!(meal.id, load: :meal_ingredients)
+    meal = Kitchen.get_meal!(meal.id, load: :meal_ingredients, scope: account)
     assert meal.meal_ingredients == []
     assert meal.links == ["https://b.example"]
   end
@@ -50,7 +61,10 @@ defmodule EasymealsWeb.MealLiveTest do
     end
   end
 
-  test "creates a meal with ingredients, a link and a file, then deletes it", %{conn: conn} do
+  test "creates a meal with ingredients, a link and a file, then deletes it", %{
+    account: account,
+    conn: conn
+  } do
     {:ok, view, _html} = live(conn, ~p"/meals/new")
 
     # Catalog and custom ingredients are suggested.
@@ -95,7 +109,7 @@ defmodule EasymealsWeb.MealLiveTest do
     assert has_element?(show, "#meal-links a[target=_blank]", "www.bbc.co.uk")
     assert has_element?(show, "#meal-files a[target=_blank]", "recipe.pdf")
 
-    [file] = Ash.read!(Kitchen.MealFile)
+    [file] = Ash.read!(Kitchen.MealFile, tenant: account.id)
     file_conn = get(conn, ~p"/files/#{file.id}")
     assert file_conn.resp_body == "%PDF-1.4 soup"
     assert get_resp_header(file_conn, "content-type") == ["application/pdf"]
@@ -103,11 +117,11 @@ defmodule EasymealsWeb.MealLiveTest do
     {:ok, _index, _html} =
       show |> element("#delete-meal") |> render_click() |> follow_redirect(conn, ~p"/meals")
 
-    assert Ash.read!(Kitchen.MealFile) == []
+    assert Ash.read!(Kitchen.MealFile, tenant: account.id) == []
   end
 
-  test "editing keeps rows and shows a bad link's error", %{conn: conn} do
-    [meal] = Kitchen.list_meals!()
+  test "editing keeps rows and shows a bad link's error", %{account: account, conn: conn} do
+    [meal] = Kitchen.list_meals!(scope: account)
     {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
 
     assert has_element?(view, ~s(#ingredient-0-name[value="Gochujang"]))
@@ -120,8 +134,8 @@ defmodule EasymealsWeb.MealLiveTest do
     assert has_element?(view, "#meal-error")
   end
 
-  test "saves notes and shows them on the meal", %{conn: conn} do
-    [meal] = Kitchen.list_meals!()
+  test "saves notes and shows them on the meal", %{account: account, conn: conn} do
+    [meal] = Kitchen.list_meals!(scope: account)
     {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
 
     view

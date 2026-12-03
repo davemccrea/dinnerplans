@@ -28,8 +28,14 @@ defmodule Easymeals.Kitchen.MealFile do
     end
   end
 
+  multitenancy do
+    strategy :attribute
+    attribute :account_id
+  end
+
   attributes do
     uuid_primary_key :id
+    attribute :account_id, :uuid, allow_nil?: false
     attribute :filename, :string, allow_nil?: false, public?: true
     attribute :content_type, :string, allow_nil?: false, public?: true
     attribute :data, :binary, allow_nil?: false, public?: true, sensitive?: true

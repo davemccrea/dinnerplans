@@ -36,5 +36,5 @@ npm-debug.log
 /assets/node_modules/
 
 
-# Local secrets (BRING_EMAIL, BRING_PASSWORD), loaded by just
+# Local settings (ALLOWED_EMAILS), loaded by just
 .env

@@ -4,10 +4,15 @@ defmodule EasymealsWeb.WeekLiveTest do
   import Phoenix.LiveViewTest
   alias Easymeals.Kitchen
 
-  setup do
+  setup :sign_in
+
+  setup %{account: account} do
     %{
-      soup: Kitchen.create_meal!(%{title: "Soup"}),
-      tacos: Kitchen.create_meal!(%{title: "Tacos", links: ["https://example.com/tacos"]})
+      soup: Kitchen.create_meal!(%{title: "Soup"}, scope: account),
+      tacos:
+        Kitchen.create_meal!(%{title: "Tacos", links: ["https://example.com/tacos"]},
+          scope: account
+        )
     }
   end
 
@@ -68,20 +73,24 @@ defmodule EasymealsWeb.WeekLiveTest do
     assert form |> element("#meal-title") |> render() =~ ~s(value="Lasagne")
   end
 
-  test "tonight's dinner shows on top with its recipe", %{conn: conn, tacos: tacos} do
+  test "tonight's dinner shows on top with its recipe", %{
+    account: account,
+    conn: conn,
+    tacos: tacos
+  } do
     {:ok, view, _html} = live(conn, ~p"/")
     refute has_element?(view, "#tonight")
 
-    Kitchen.plan_day!(Date.utc_today(), tacos.id)
+    Kitchen.plan_day!(Date.utc_today(), tacos.id, scope: account)
     {:ok, view, _html} = live(conn, ~p"/")
 
     assert has_element?(view, "#tonight", "Tacos")
     assert has_element?(view, ~s(#tonight a[href="https://example.com/tacos"]))
   end
 
-  test "deleting a meal empties its days", %{conn: conn, soup: soup} do
-    Kitchen.plan_day!(~D[2026-12-02], soup.id)
-    Kitchen.destroy_meal!(soup)
+  test "deleting a meal empties its days", %{account: account, conn: conn, soup: soup} do
+    Kitchen.plan_day!(~D[2026-12-02], soup.id, scope: account)
+    Kitchen.destroy_meal!(soup, scope: account)
 
     {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
     refute has_element?(view, "#day-2026-12-02", "Soup")

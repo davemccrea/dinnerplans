@@ -9,7 +9,7 @@ defmodule EasymealsWeb.MealLive.Form do
     {:ok,
      socket
      |> load(params)
-     |> assign(:ingredient_names, ingredient_names())
+     |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
      |> allow_upload(:files,
        accept: Map.keys(MealFile.types()),
        max_entries: 10,
@@ -18,13 +18,19 @@ defmodule EasymealsWeb.MealLive.Form do
   end
 
   defp load(socket, %{"id" => id}) do
-    meal = Kitchen.get_meal!(id, load: [meal_ingredients: :ingredient_name, files: []])
+    meal =
+      Kitchen.get_meal!(id,
+        load: [meal_ingredients: :ingredient_name, files: []],
+        scope: socket.assigns.current_scope
+      )
 
     socket
     |> assign(:page_title, gettext("Edit meal"))
     |> assign(:meal, meal)
     |> assign(:files, meal.files)
-    |> assign_form(Kitchen.form_to_update_meal(meal, as: "meal"))
+    |> assign_form(
+      Kitchen.form_to_update_meal(meal, as: "meal", scope: socket.assigns.current_scope)
+    )
   end
 
   # A title can come from the week's meal search: "Add “Lasagne” as a new meal".
@@ -33,13 +39,19 @@ defmodule EasymealsWeb.MealLive.Form do
     |> assign(:page_title, gettext("New meal"))
     |> assign(:meal, nil)
     |> assign(:files, [])
-    |> assign_form(Kitchen.form_to_create_meal(as: "meal", params: Map.take(params, ["title"])))
+    |> assign_form(
+      Kitchen.form_to_create_meal(
+        as: "meal",
+        params: Map.take(params, ["title"]),
+        scope: socket.assigns.current_scope
+      )
+    )
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:meals}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:meals}>
       <h1 class="text-2xl font-semibold tracking-tight">{@page_title}</h1>
 
       <.form for={@form} id="meal-form" phx-change="validate" phx-submit="save" class="space-y-4">
@@ -276,7 +288,7 @@ defmodule EasymealsWeb.MealLive.Form do
 
   def handle_event("delete_file", %{"id" => id}, socket) do
     {[file], files} = Enum.split_with(socket.assigns.files, &(&1.id == id))
-    Kitchen.destroy_meal_file!(file)
+    Kitchen.destroy_meal_file!(file, scope: socket.assigns.current_scope)
     {:noreply, assign(socket, :files, files)}
   end
 
@@ -290,7 +302,10 @@ defmodule EasymealsWeb.MealLive.Form do
     case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
       {:ok, meal} ->
         consume_uploaded_entries(socket, :files, fn %{path: path}, entry ->
-          {:ok, Kitchen.add_meal_file!(meal.id, entry.client_name, File.read!(path))}
+          {:ok,
+           Kitchen.add_meal_file!(meal.id, entry.client_name, File.read!(path),
+             scope: socket.assigns.current_scope
+           )}
         end)
 
         {:noreply, push_navigate(socket, to: ~p"/meals/#{meal}")}
@@ -332,8 +347,8 @@ defmodule EasymealsWeb.MealLive.Form do
 
   defp errors(form), do: AshPhoenix.Form.errors(form, format: :plaintext)
 
-  defp ingredient_names do
-    Kitchen.list_ingredients!(load: :name, query: [sort: :name])
+  defp ingredient_names(scope) do
+    Kitchen.list_ingredients!(load: :name, query: [sort: :name], scope: scope)
     |> Enum.map(& &1.name)
     |> Enum.uniq()
   end

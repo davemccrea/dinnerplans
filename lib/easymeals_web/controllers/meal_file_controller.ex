@@ -4,7 +4,7 @@ defmodule EasymealsWeb.MealFileController do
   alias Easymeals.Kitchen
 
   def show(conn, %{"id" => id}) do
-    file = Kitchen.get_meal_file!(id)
+    file = Kitchen.get_meal_file!(id, scope: conn.assigns.current_scope)
     filename = String.replace(file.filename, ~r/[^\w.\- ]/u, "_")
 
     conn
