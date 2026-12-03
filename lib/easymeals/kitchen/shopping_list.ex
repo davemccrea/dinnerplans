@@ -1,6 +1,6 @@
 defmodule Easymeals.Kitchen.ShoppingList do
   @moduledoc """
-  The week's ingredients merged by ingredient and, if asked, the staples not
+  The week's ingredients, lunches and dinners, merged by ingredient and, if asked, the staples not
   already among them, grouped by the Bring! list (shop) they go to. An ingredient
   without a store goes to the default list; a nil store means no lists are synced.
   """
@@ -10,7 +10,7 @@ defmodule Easymeals.Kitchen.ShoppingList do
 
   @impl true
   def run(input, _opts, _context) do
-    %{monday: monday, skip_dates: skip_dates, include_staples: include_staples} =
+    %{monday: monday, skip_planned: skip_planned, include_staples: include_staples} =
       input.arguments
 
     default = Kitchen.default_bring_list!()
@@ -18,7 +18,7 @@ defmodule Easymeals.Kitchen.ShoppingList do
     dinners =
       monday
       |> Kitchen.list_week!(load: [meal: [meal_ingredients: [ingredient: [:name, :store_list]]]])
-      |> Enum.filter(&(&1.meal && &1.date not in skip_dates))
+      |> Enum.filter(&(&1.meal && &1.id not in skip_planned))
       |> Enum.flat_map(& &1.meal.meal_ingredients)
       |> Enum.group_by(& &1.ingredient.id)
       |> Enum.map(fn {_id, [first | _] = rows} ->

@@ -15,14 +15,14 @@ defmodule Easymeals.Kitchen.SendToBring do
   def run(input, _opts, _context) do
     %{
       monday: monday,
-      skip_dates: skip_dates,
+      skip_planned: skip_planned,
       skip_ingredients: skip,
       include_staples: include_staples
     } = input.arguments
 
     groups =
       monday
-      |> Kitchen.shopping_list!(skip_dates, include_staples)
+      |> Kitchen.shopping_list!(skip_planned, include_staples)
       |> Enum.map(fn group ->
         %{group | items: Enum.reject(group.items, &(&1.ingredient.id in skip))}
       end)
