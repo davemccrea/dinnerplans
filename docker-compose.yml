@@ -7,16 +7,26 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # Only on the server's loopback; `tailscale serve` publishes it to the tailnet.
+    # Only on the server's loopback; the public way in is the Cloudflare tunnel.
     ports:
       - "127.0.0.1:${PORT:-4000}:4000"
     environment:
       # The database keeps the old app name so existing data stays put.
       DATABASE_URL: ecto://postgres:postgres@db/easymeals
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?run mix phx.gen.secret and put it in .env}
-      PHX_HOST: ${PHX_HOST:?set to the server's tailnet name, e.g. homeserver.tail1234.ts.net}
+      PHX_HOST: ${PHX_HOST:?set to the public hostname, e.g. dinnerplans.example.com}
       ALLOWED_EMAILS: ${ALLOWED_EMAILS:?list the Bring! emails that may sign in}
     command: ["sh", "-c", "/app/bin/migrate && exec /app/bin/server"]
+
+  tunnel:
+    # The tunnel's public hostname -> http://app:4000 mapping is set in the Cloudflare dashboard.
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    depends_on:
+      - app
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?create a tunnel in Cloudflare Zero Trust and put its token in .env}
 
   db:
     # DinnerPlans.Repo.min_pg_version is 17.
