@@ -7,7 +7,18 @@ To start your Phoenix server:
 
 Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
 
-Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
+Bring! sync needs `BRING_EMAIL` and `BRING_PASSWORD`: copy `.env.example` to `.env` and fill them in (`just dev` loads it).
+
+## Running on the home server
+
+The server must be on the tailnet with Docker installed.
+
+1. Clone the repo, copy `.env.example` to `.env` and fill in every value. Make `SECRET_KEY_BASE` with `mix phx.gen.secret` (or `openssl rand -base64 48`). `PHX_HOST` is the server's MagicDNS name, e.g. `homeserver.tail1234.ts.net`.
+2. `docker compose up -d --build` builds the app, starts Postgres and runs migrations.
+3. `tailscale serve --bg 4000` publishes the app on `https://<PHX_HOST>` to the tailnet only. The container port is bound to the server's localhost, so nothing else can reach it.
+4. Open `https://<PHX_HOST>` on a phone on the tailnet, go to Settings and press Sync now.
+
+To update: `git pull && docker compose up -d --build`. There are no backups yet; the data lives in the `db` Docker volume.
 
 ## Learn more
 

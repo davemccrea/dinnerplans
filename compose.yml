@@ -1,0 +1,36 @@
+# Runs Easymeals and its Postgres on the home server. Set the variables in a
+# `.env` file next to this one (see .env.example), then `docker compose up -d --build`.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Only on the server's loopback; `tailscale serve` publishes it to the tailnet.
+    ports:
+      - "127.0.0.1:${PORT:-4000}:4000"
+    environment:
+      DATABASE_URL: ecto://postgres:postgres@db/easymeals
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?run mix phx.gen.secret and put it in .env}
+      PHX_HOST: ${PHX_HOST:?set to the server's tailnet name, e.g. homeserver.tail1234.ts.net}
+      BRING_EMAIL: ${BRING_EMAIL:?}
+      BRING_PASSWORD: ${BRING_PASSWORD:?}
+    command: ["sh", "-c", "/app/bin/migrate && exec /app/bin/server"]
+
+  db:
+    # Easymeals.Repo.min_pg_version is 17.
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: easymeals
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  db:
