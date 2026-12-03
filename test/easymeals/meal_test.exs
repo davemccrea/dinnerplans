@@ -85,4 +85,24 @@ defmodule Easymeals.MealTest do
     assert %{last_cooked_on: nil, times_cooked: 0} =
              Kitchen.create_meal!(%{title: "New"}) |> Ash.load!([:times_cooked, :last_cooked_on])
   end
+
+  test "search matches every word in the title or the ingredients" do
+    Kitchen.create_meal!(%{
+      title: "Green curry",
+      meal_ingredients: [%{ingredient_name: "Chicken thighs"}, %{ingredient_name: "Rice"}]
+    })
+
+    Kitchen.create_meal!(%{
+      title: "Chicken pie",
+      meal_ingredients: [%{ingredient_name: "onions"}]
+    })
+
+    titles = &(Kitchen.search_meals!(&1) |> Enum.map(fn meal -> meal.title end))
+
+    assert titles.("chick") == ["Chicken pie", "Green curry"]
+    assert titles.("chicken RICE") == ["Green curry"]
+    assert titles.("green curry") == ["Green curry"]
+    assert titles.("onion pie") == ["Chicken pie"]
+    assert titles.("") == ["Chicken pie", "Green curry"]
+  end
 end

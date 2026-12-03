@@ -5,6 +5,8 @@ defmodule Easymeals.Kitchen.Meal do
     domain: Easymeals.Kitchen,
     data_layer: AshPostgres.DataLayer
 
+  require Ash.Query
+
   postgres do
     table "meals"
     repo Easymeals.Repo
@@ -16,10 +18,19 @@ defmodule Easymeals.Kitchen.Meal do
     read :search do
       argument :query, :string, default: ""
 
-      filter expr(
-               is_nil(^arg(:query)) or
-                 contains(string_downcase(title), string_downcase(^arg(:query)))
-             )
+      # Every typed word must be in the title or one of the ingredients.
+      prepare fn query, _context ->
+        (query.arguments.query || "")
+        |> String.downcase()
+        |> String.split()
+        |> Enum.reduce(query, fn word, query ->
+          Ash.Query.filter(
+            query,
+            contains(string_downcase(title), ^word) or
+              exists(meal_ingredients, contains(string_downcase(ingredient_name), ^word))
+          )
+        end)
+      end
 
       prepare build(sort: [title: :asc])
     end
