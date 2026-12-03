@@ -58,7 +58,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
           type="search"
           name="q"
           value={@query}
-          placeholder={gettext("Search meals")}
+          placeholder={gettext("Search meals or ingredients")}
           autocomplete="off"
           phx-debounce="200"
           class="input w-full"
