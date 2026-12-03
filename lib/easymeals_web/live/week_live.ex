@@ -174,10 +174,10 @@ defmodule EasymealsWeb.WeekLive do
         <ul id="days" class="list rounded-box border border-base-300">
           <li :for={day <- @days} id={"day-#{day.date}"} class="list-row items-center gap-3 py-2">
             <span class={[
-              "w-12 shrink-0 text-sm",
+              "w-14 shrink-0 whitespace-nowrap text-sm",
               day.date == Date.utc_today() && "text-accent"
             ]}>
-              <span class="block font-semibold">{weekday(day.date)}</span>
+              <span class="font-semibold">{weekday(day.date)}</span>
               <span class={day.date != Date.utc_today() && "text-base-content/50"}>
                 {day.date.day}
               </span>
