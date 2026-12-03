@@ -33,8 +33,12 @@ const liveSocket = new LiveSocket("/live", Socket, {
 })
 
 // Show progress bar on live navigation and form submits
-topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
-window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
+// In the theme's accent colour, read on each show so a theme switch is picked up.
+const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--color-accent")
+window.addEventListener("phx:page-loading-start", _info => {
+  topbar.config({barColors: {0: accent()}, shadowColor: "rgba(0, 0, 0, .3)"})
+  topbar.show(300)
+})
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
 // connect if there are any LiveViews on the page
