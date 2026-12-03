@@ -28,9 +28,11 @@ format:
 [group('development')]
 reset-db:
     mix ecto.drop
-    mix ash.setup
+    mix ecto.create
+    mix ecto.migrate
     MIX_ENV=test mix ecto.drop
-    MIX_ENV=test mix ash.setup
+    MIX_ENV=test mix ecto.create
+    MIX_ENV=test mix ecto.migrate
 
 # Seed the local database
 [group('development')]

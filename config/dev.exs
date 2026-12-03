@@ -6,8 +6,8 @@ config :ash,
 
 # Configure your database
 config :easymeals, Easymeals.Repo,
-  username: "postgres",
-  password: "postgres",
+  username: "david",
+  password: nil,
   hostname: "localhost",
   database: "easymeals_dev",
   stacktrace: true,

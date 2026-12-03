@@ -10,8 +10,8 @@ config :ash,
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
 config :easymeals, Easymeals.Repo,
-  username: "postgres",
-  password: "postgres",
+  username: "david",
+  password: nil,
   hostname: "localhost",
   database: "easymeals_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
