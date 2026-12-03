@@ -95,6 +95,12 @@
 /* Make LiveView wrapper divs transparent for layout */
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
+/* daisyUI paints pressed menu items in the near-black neutral; press to a soft tint instead. */
+.menu {
+  --menu-active-bg: var(--color-base-300);
+  --menu-active-fg: var(--color-base-content);
+}
+
 /* iOS Safari zooms the page into any field under 16px; daisyUI fields are 14px. */
 @media (pointer: coarse) {
   input, select, textarea { font-size: max(1rem, 1em); }
