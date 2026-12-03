@@ -101,9 +101,10 @@
   --menu-active-fg: var(--color-base-content);
 }
 
-/* iOS Safari zooms the page into any field under 16px; daisyUI fields are 14px. */
+/* iOS Safari zooms the page into any field under 16px; daisyUI fields are 14px.
+   Small selects keep their small text: a zoom on opening one is the lesser evil. */
 @media (pointer: coarse) {
-  input, select, textarea { font-size: max(1rem, 1em); }
+  input, select:not(.select-sm), textarea { font-size: max(1rem, 1em); }
 }
 
 /* Page transitions, started in page_transitions.js. The header carries its own
