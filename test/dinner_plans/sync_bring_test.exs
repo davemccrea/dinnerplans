@@ -38,6 +38,33 @@ defmodule DinnerPlans.SyncBringTest do
              Kitchen.find_ingredient_by_name!("onions", scope: account)
   end
 
+  test "a custom ingredient named like a catalog item becomes it, so it changes language", %{
+    account: account
+  } do
+    BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
+    # Typed before the catalog was synced, so it was made custom.
+    onions = Kitchen.create_custom_ingredient!("onions", scope: account)
+    Kitchen.set_staple!(onions, true, scope: account)
+
+    meal =
+      Kitchen.create_meal!(%{title: "Soup", meal_ingredients: [%{ingredient_name: "onions"}]},
+        scope: account
+      )
+
+    :ok = Kitchen.sync_bring(scope: account)
+
+    account = DinnerPlans.Accounts.set_account_locale!(account, "sv-SE")
+
+    assert [%Ingredient{key: "Zwiebeln", name: "Lök", staple: true}] =
+             Kitchen.list_ingredients!(load: :name, scope: account)
+
+    assert %{meal_ingredients: [%{ingredient_name: "Lök"}]} =
+             Kitchen.get_meal!(meal.id,
+               load: [meal_ingredients: :ingredient_name],
+               scope: account
+             )
+  end
+
   test "a list deleted in Bring! disappears and its ingredients fall back to the default", %{
     account: account
   } do

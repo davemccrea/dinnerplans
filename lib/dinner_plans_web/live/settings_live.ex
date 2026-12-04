@@ -318,7 +318,8 @@ defmodule DinnerPlansWeb.SettingsLive do
   def handle_event("set_locale", %{"locale" => locale}, socket) do
     account = DinnerPlans.Accounts.set_account_locale!(socket.assigns.current_scope, locale)
 
-    # Catalogs synced before Swedish was offered lack its names; until a sync they show in English.
+    # Syncs fill in Swedish names on older catalogs and turn custom ingredients named like
+    # catalog items into those items, so their names follow the language too.
     _ = Kitchen.sync_bring(scope: account)
     # A full reload re-renders every page, layout and <html lang> in the new language.
     {:noreply, redirect(socket, to: ~p"/settings")}
