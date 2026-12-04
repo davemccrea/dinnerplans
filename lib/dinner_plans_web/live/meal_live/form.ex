@@ -182,7 +182,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
                 <p
                   :if={match = suggestion(row[:ingredient_name].value, @ingredient_names)}
                   id={"ingredient-#{row.index}-suggestion"}
-                  class="label basis-full pb-2 whitespace-normal text-warning"
+                  class="flex basis-full flex-wrap items-center gap-1.5 pb-2 pl-8 text-sm text-warning"
                 >
                   <.icon name="hero-light-bulb-mini" class="size-4" />
                   {gettext("Did you mean %{name}?", name: match)}
