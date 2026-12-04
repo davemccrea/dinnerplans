@@ -1,7 +1,7 @@
 defmodule DinnerPlans.Kitchen.Changes.NutritionInput do
   @moduledoc """
-  Writes what Claude estimates a meal's nutrition from (its servings and ingredient rows) to
-  `nutrition_input`. When that changes, the old estimate goes, and the `:estimate_nutrition`
+  Writes the ingredient rows Claude estimates a meal's nutrition from to `nutrition_input`.
+  When they or the servings change, the old estimate goes, and the `:estimate_nutrition`
   trigger makes a new one; title, notes and link edits keep it. No ingredients, no input.
   """
   use Ash.Resource.Change
@@ -17,15 +17,10 @@ defmodule DinnerPlans.Kitchen.Changes.NutritionInput do
     lines =
       for row <- rows, line = line(row), line != "", do: line
 
-    input =
-      if Enum.any?(rows, &(blank(get(&1, :heading)) == "")),
-        do:
-          Enum.join(
-            ["Serves #{Ash.Changeset.get_attribute(changeset, :serves)}" | lines],
-            "\n"
-          )
+    input = if Enum.any?(rows, &(blank(get(&1, :heading)) == "")), do: Enum.join(lines, "\n")
 
-    if input == changeset.data.nutrition_input do
+    if input == changeset.data.nutrition_input and
+         not Ash.Changeset.changing_attribute?(changeset, :serves) do
       changeset
     else
       # Atomic, so the old estimate goes even when this copy of the meal was read before it came.

@@ -117,7 +117,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
             class="input w-24"
           />
           <p class="label">{gettext("Portions the ingredients make, leftovers included")}</p>
-          <.nutrition :if={@meal} meal={@meal} full class="text-sm" />
+          <.nutrition :if={@meal} meal={@meal} class="text-sm text-base-content/60" />
         </fieldset>
 
         <fieldset

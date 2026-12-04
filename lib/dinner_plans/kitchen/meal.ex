@@ -46,7 +46,15 @@ defmodule DinnerPlans.Kitchen.Meal do
       argument :sort, :atom,
         default: :title,
         constraints: [
-          one_of: [:title, :least_cooked, :most_cooked, :longest_ago, :fewest_ingredients]
+          one_of: [
+            :title,
+            :least_cooked,
+            :most_cooked,
+            :longest_ago,
+            :fewest_ingredients,
+            :fewest_kcal,
+            :most_protein
+          ]
         ]
 
       pagination offset?: true, countable: true, required?: false, default_limit: 20
@@ -72,6 +80,9 @@ defmodule DinnerPlans.Kitchen.Meal do
             :most_cooked -> [times_cooked: :desc]
             :longest_ago -> [last_cooked_on: :asc_nils_first]
             :fewest_ingredients -> [ingredient_count: :asc]
+            # Meals without an estimate last, whichever way.
+            :fewest_kcal -> [kcal: :asc_nils_last]
+            :most_protein -> [protein_g: :desc_nils_last]
             _ -> []
           end
 
@@ -116,8 +127,14 @@ defmodule DinnerPlans.Kitchen.Meal do
       change fn changeset, _context ->
         result =
           case Ash.Changeset.get_attribute(changeset, :nutrition_input) do
-            nil -> {:ok, %{}}
-            input -> DinnerPlans.Claude.estimate_nutrition(input)
+            nil ->
+              {:ok, %{}}
+
+            input ->
+              DinnerPlans.Claude.estimate_nutrition(
+                input,
+                Ash.Changeset.get_attribute(changeset, :serves)
+              )
           end
 
         case result do

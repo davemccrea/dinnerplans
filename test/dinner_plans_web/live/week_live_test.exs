@@ -26,17 +26,6 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     assert has_element?(view, "#day-2026-12-02", "Tacos")
   end
 
-  test "a planned dinner shows Claude's estimate, marked as one", %{
-    account: account,
-    conn: conn,
-    tacos: tacos
-  } do
-    DinnerPlans.Repo.query!("UPDATE meals SET kcal = 612, protein_g = 35, fiber_g = 9")
-    Kitchen.plan_day!(~D[2026-12-02], tacos.id, scope: account)
-    {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
-    assert has_element?(view, "#day-2026-12-02", "Estimated by Claude: ≈ 612 kcal")
-  end
-
   test "each step has its own URL, kept across weeks", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
     view |> element("#shop-tab") |> render_click()

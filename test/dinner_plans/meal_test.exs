@@ -93,12 +93,22 @@ defmodule DinnerPlans.MealTest do
 
     Req.Test.stub(DinnerPlans.Claude, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
-      send(test, {:asked, hd(JSON.decode!(body)["messages"])["content"]})
-      numbers = %{kcal: 612.4, protein_g: 35, carbs_g: 60, fat_g: 22, fiber_g: 9}
+      [_question, input] = String.split(hd(JSON.decode!(body)["messages"])["content"], "\n\n")
+      send(test, {:asked, String.trim(input)})
+      # The whole dish: 2448 kcal and 18 g fiber.
+      row = %{
+        name: "Soup",
+        grams: 1000,
+        kcal: 244.8,
+        protein_g: 7,
+        carbs_g: 6,
+        fat_g: 2,
+        fiber_g: 1.8
+      }
 
       Req.Test.json(conn, %{
         "stop_reason" => "end_turn",
-        "content" => [%{"type" => "text", "text" => JSON.encode!(numbers)}]
+        "content" => [%{"type" => "text", "text" => JSON.encode!(%{ingredients: [row]})}]
       })
     end)
 
@@ -121,16 +131,16 @@ defmodule DinnerPlans.MealTest do
         scope: account
       )
 
-    assert %{kcal: 612, fiber_g: 9} = estimate.(meal)
-    assert_received {:asked, "Serves 2\nBase:\n- 2 Onions\n- Stock"}
+    assert %{kcal: 1224, fiber_g: 9} = estimate.(meal)
+    assert_received {:asked, "Base:\n- 2 Onions\n- Stock"}
 
     Kitchen.update_meal!(meal, %{title: "Onion soup"}, scope: account)
-    assert %{kcal: 612} = estimate.(meal)
+    assert %{kcal: 1224} = estimate.(meal)
     refute_received {:asked, _}
 
     assert %{kcal: nil} = Kitchen.update_meal!(meal, %{serves: 4}, scope: account)
     assert %{kcal: 612} = estimate.(meal)
-    assert_received {:asked, "Serves 4" <> _}
+    assert_received {:asked, _}
 
     # Meals from before estimates have no input yet; the hourly run makes both.
     DinnerPlans.Repo.query!(
@@ -139,7 +149,7 @@ defmodule DinnerPlans.MealTest do
 
     AshOban.Test.schedule_and_run_triggers(DinnerPlans.Kitchen.Meal, scheduled_actions?: false)
     assert %{kcal: 612} = Kitchen.get_meal!(meal.id, scope: account)
-    assert_received {:asked, "Serves 4" <> _}
+    assert_received {:asked, _}
 
     # No ingredients, nothing to ask.
     meal = Kitchen.create_meal!(%{title: "Takeaway"}, scope: account)

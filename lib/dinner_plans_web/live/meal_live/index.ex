@@ -53,13 +53,23 @@ defmodule DinnerPlansWeb.MealLive.Index do
     ~p"/meals?#{params}"
   end
 
+  defp sorted_value(%{kcal: kcal}, "fewest_kcal") when kcal != nil,
+    do: "≈ " <> gettext("%{n} kcal", n: kcal)
+
+  defp sorted_value(%{protein_g: g}, "most_protein") when g != nil,
+    do: "≈ " <> gettext("%{n} g protein", n: g)
+
+  defp sorted_value(_meal, _sort), do: nil
+
   defp sorts do
     [
       {gettext("A–Z"), "title"},
       {gettext("Least cooked"), "least_cooked"},
       {gettext("Most cooked"), "most_cooked"},
       {gettext("Longest since cooked"), "longest_ago"},
-      {gettext("Fewest ingredients"), "fewest_ingredients"}
+      {gettext("Fewest ingredients"), "fewest_ingredients"},
+      {gettext("Fewest calories"), "fewest_kcal"},
+      {gettext("Most protein"), "most_protein"}
     ]
   end
 
@@ -123,6 +133,15 @@ defmodule DinnerPlansWeb.MealLive.Index do
               <.cooked meal={meal} />
             </span>
             <span class="flex items-center gap-2">
+              <%!-- What the list is sorted by, marked as Claude's estimate --%>
+              <span
+                :if={sorted_value(meal, @sort)}
+                class="whitespace-nowrap text-sm font-normal tabular-nums text-base-content/60"
+                title={gettext("Estimated by Claude from the ingredients, per serving. Approximate.")}
+              >
+                <.icon name="hero-sparkles-mini" class="size-3.5 align-[-2px]" />
+                {sorted_value(meal, @sort)}
+              </span>
               <span
                 :if={meal.ingredient_count == 0}
                 class="badge badge-warning badge-soft badge-sm whitespace-nowrap"

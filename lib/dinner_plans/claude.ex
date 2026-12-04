@@ -18,10 +18,29 @@ defmodule DinnerPlans.Claude do
     additionalProperties: false
   }
 
+  @per_100g ~w(kcal protein_g carbs_g fat_g fiber_g)
+
+  # Facts only: Claude judges grams and looks up values per 100 g; the sums are ours.
+  # Ordered, so each row names its ingredient before its numbers: with keys sorted, the
+  # numbers came first and, without thinking, Claude sometimes wrote one row of zeros.
   @nutrition_schema %{
     type: "object",
-    properties: Map.new(~w(kcal protein_g carbs_g fat_g fiber_g), &{&1, %{type: "number"}}),
-    required: ~w(kcal protein_g carbs_g fat_g fiber_g),
+    properties: %{
+      ingredients: %{
+        type: "array",
+        items: %{
+          type: "object",
+          properties:
+            Jason.OrderedObject.new(
+              [name: %{type: "string"}, grams: %{type: "number"}] ++
+                Enum.map(@per_100g, &{&1, %{type: "number"}})
+            ),
+          required: ["name", "grams" | @per_100g],
+          additionalProperties: false
+        }
+      }
+    },
+    required: ["ingredients"],
     additionalProperties: false
   }
 
@@ -82,25 +101,42 @@ defmodule DinnerPlans.Claude do
   end
 
   @doc """
-  Estimated calories and grams of protein, carbs, fat and fiber per serving of a meal,
-  from `input`: its servings and ingredient rows, as `Kitchen.Changes.NutritionInput` writes them.
+  Estimated calories and grams of protein, carbs, fat and fiber per serving of a dish made from
+  `input`, its ingredient rows, for `serves` servings. Claude gives each row's grams and its
+  nutrition per 100 g; the arithmetic happens here.
   """
-  def estimate_nutrition(input) do
+  def estimate_nutrition(input, serves) do
     system = """
-    You estimate the nutrition of a family's home-cooked dinner from its ingredient list, as a dietitian would.
-    Amounts are what the household buys for the whole dish. Where a row has no amount, assume a typical amount for the dish, and leave out anything only listed for the shopping, like salt to taste.
-    Give whole numbers per serving: kcal, and grams of protein, carbohydrate, fat and dietary fibre.
+    You are a dietitian with a food composition table. For each ingredient row of a family's home-cooked dinner, give:
+    - grams: how much of it the whole dish uses. Amounts are what the household buys for the whole dish; turn counts and volumes into grams ("1 tin" coconut milk is 400 g, "2" onions about 300 g). Where a row has no amount, use a typical amount for this dish. Use 0 for anything only listed for the shopping, like salt to taste.
+    - kcal, protein_g, carbs_g, fat_g and fiber_g per 100 g of it as bought: raw meat and vegetables, dry rice and pasta.
+    Don't add up or divide anything.
     """
 
-    with {:ok, text} <- ask(system, input, @nutrition_schema) do
-      case JSON.decode(text || "") do
-        {:ok, %{"kcal" => _} = numbers} ->
-          {:ok, Map.new(numbers, fn {k, v} -> {String.to_existing_atom(k), round(v)} end)}
+    # The question goes in the message: given only the list, Claude answers all zeros.
+    task = """
+    Give the grams and nutrition per 100 g of each ingredient in this dinner.
 
-        _ ->
-          {:error, "Claude's answer wasn't nutrition"}
-      end
+    #{input}
+    """
+
+    with {:ok, text} <- ask(system, task, @nutrition_schema),
+         {:ok, %{"ingredients" => [_ | _] = rows}} <- JSON.decode(text || ""),
+         per_serving = per_serving(rows, serves),
+         # No dinner has no calories; a zero is an answer Claude didn't work out.
+         true <- per_serving.kcal > 0 do
+      {:ok, per_serving}
+    else
+      {:error, message} when is_binary(message) -> {:error, message}
+      _ -> {:error, "Claude's answer wasn't nutrition"}
     end
+  end
+
+  defp per_serving(rows, serves) do
+    Map.new(~w(kcal protein_g carbs_g fat_g fiber_g)a, fn key ->
+      total = Enum.sum(for row <- rows, do: row["grams"] * row[to_string(key)] / 100)
+      {key, round(total / serves)}
+    end)
   end
 
   defp ask(system, task, schema) do

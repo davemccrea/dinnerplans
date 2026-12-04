@@ -364,13 +364,35 @@ defmodule DinnerPlansWeb.MealLiveTest do
 
     [meal] = Kitchen.list_meals!(scope: account)
 
+    # Saved with ingredients, so the job is on its way; opening the meal starts another, in
+    # case it's an older meal still waiting for the hourly run.
+    DinnerPlans.Repo.delete_all(Oban.Job)
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}")
+    assert has_element?(view, "#meal-nutrition-pending")
+    assert has_element?(view, "#meal-nutrition", "Claude is estimating")
+
+    assert [%{args: %{"primary_key" => %{"id" => id}}}] = DinnerPlans.Repo.all(Oban.Job)
+    assert id == meal.id
+
+    DinnerPlans.Repo.query!("UPDATE meals SET nutrition_estimated_at = now()")
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}")
+    assert has_element?(view, "#meal-nutrition-failed")
+
     DinnerPlans.Repo.query!(
       "UPDATE meals SET kcal = 612, protein_g = 35, carbs_g = 60, fat_g = 22, fiber_g = 9"
     )
 
     {:ok, view, _html} = live(conn, ~p"/meals/#{meal}")
-    assert has_element?(view, "#meal-nutrition", "≈ 612 kcal · 35 g protein")
+    assert has_element?(view, "#meal-kcal", "≈ 612")
+    refute has_element?(view, "#meal-nutrition-pending")
+    assert has_element?(view, "#meal-nutrition dd", "35 g")
+    assert has_element?(view, "#meal-nutrition", "Per serving · serves 4")
     assert has_element?(view, "#meal-nutrition", "Estimated by Claude")
+
+    # Nothing to estimate from, nothing to show.
+    takeaway = Kitchen.create_meal!(%{title: "Takeaway"}, scope: account)
+    {:ok, view, _html} = live(conn, ~p"/meals/#{takeaway}")
+    refute has_element?(view, "#meal-nutrition")
   end
 
   test "leaves a meal someone else deletes", %{account: account, conn: conn} do
@@ -406,6 +428,16 @@ defmodule DinnerPlansWeb.MealLiveTest do
     view |> form("#meal-search", q: "", sort: "fewest_ingredients") |> render_change()
     assert_patch(view, ~p"/meals?sort=fewest_ingredients")
     assert has_element?(view, "#meal-pages", "Page 1 of 2")
+
+    # By Claude's estimates, which show on the rows; meals without one go last.
+    DinnerPlans.Repo.query!("UPDATE meals SET kcal = 900, protein_g = 10 WHERE title = 'Stew 02'")
+    DinnerPlans.Repo.query!("UPDATE meals SET kcal = 400, protein_g = 45 WHERE title = 'Stew 03'")
+
+    view |> form("#meal-search", q: "", sort: "fewest_kcal") |> render_change()
+    assert view |> element("#meals") |> render() =~ ~r/Stew 03.*≈ 400 kcal.*Stew 02.*≈ 900 kcal/s
+
+    view |> form("#meal-search", q: "", sort: "most_protein") |> render_change()
+    assert view |> element("#meals") |> render() =~ ~r/Stew 03.*≈ 45 g protein.*Stew 02/s
   end
 
   defp claude_answer(text) do

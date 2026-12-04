@@ -1,6 +1,7 @@
 defmodule DinnerPlansWeb.MealLive.Show do
   use DinnerPlansWeb, :live_view
 
+  alias DinnerPlans.Claude
   alias DinnerPlans.Kitchen
 
   @load [:last_cooked_on, meal_ingredients: :ingredient_name, files: []]
@@ -8,7 +9,14 @@ defmodule DinnerPlansWeb.MealLive.Show do
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
-    meal = Kitchen.get_meal!(id, load: @load, scope: socket.assigns.current_scope)
+    scope = socket.assigns.current_scope
+    meal = Kitchen.get_meal!(id, load: @load, scope: scope)
+
+    # An older meal waits for the hourly run; opening it starts its estimate now. The job
+    # checks again before asking Claude, so two people opening it make one call.
+    if connected?(socket) and nutrition_state(meal) == :pending,
+      do: AshOban.run_trigger(meal, :estimate_nutrition, tenant: scope.household_id)
+
     {:ok, assign(socket, :meal, meal)}
   end
 
@@ -82,15 +90,85 @@ defmodule DinnerPlansWeb.MealLive.Show do
         </ul>
       </section>
 
-      <section :if={@meal.kcal} id="meal-nutrition">
-        <h2 class="mb-2 text-sm font-medium text-base-content/60">
-          {gettext("Per serving · serves %{n}", n: @meal.serves)}
+      <section :if={nutrition_state(@meal)} id="meal-nutrition">
+        <h2 class="mb-2 flex items-baseline justify-between gap-4 text-sm font-medium text-base-content/60">
+          {gettext("Nutrition")}
+          <span class="font-normal">
+            {ngettext("Per serving · serves 1", "Per serving · serves %{count}", @meal.serves)}
+          </span>
         </h2>
-        <.nutrition
-          meal={@meal}
-          full
-          class="block rounded-box border border-base-300 bg-base-100 px-4 py-3"
-        />
+        <div class="rounded-box border border-base-300 bg-base-100">
+          <div :if={@meal.kcal} class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 p-4">
+            <p id="meal-kcal" class="leading-none">
+              <span class="text-3xl font-semibold tracking-tight tabular-nums">
+                ≈ {@meal.kcal}
+              </span>
+              <span class="ml-1 text-sm text-base-content/60">{gettext("kcal")}</span>
+            </p>
+            <dl class="grid grid-cols-4 gap-x-5 text-sm">
+              <div :for={{label, grams, colour} <- macros(@meal)} class="min-w-0">
+                <dt class="flex items-center gap-1.5 text-xs text-base-content/60">
+                  <span class={["size-2 shrink-0 rounded-full", colour]}></span>{label}
+                </dt>
+                <dd class="mt-0.5 font-medium tabular-nums">{gettext("%{n} g", n: grams)}</dd>
+              </div>
+            </dl>
+          </div>
+          <%!-- While Claude works, the card's shape, so the numbers land without a jump --%>
+          <div
+            :if={nutrition_state(@meal) == :pending}
+            id="meal-nutrition-pending"
+            class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 p-4"
+            aria-hidden="true"
+          >
+            <div class="skeleton h-8 w-28"></div>
+            <div class="grid grid-cols-4 gap-x-5">
+              <div :for={_ <- 1..4} class="space-y-1.5">
+                <div class="skeleton h-3 w-12"></div>
+                <div class="skeleton h-4 w-8"></div>
+              </div>
+            </div>
+          </div>
+          <div :if={nutrition_state(@meal) == :pending} class="skeleton mx-4 h-1.5 rounded-full">
+          </div>
+          <%!-- Where the calories come from: 4 kcal per gram of protein and carbs, 9 of fat --%>
+          <div
+            :if={@meal.kcal && energy(@meal) != []}
+            class="mx-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full"
+            role="img"
+            aria-label={gettext("Share of calories from protein, carbs and fat")}
+          >
+            <span
+              :for={{share, colour} <- energy(@meal)}
+              class={["h-full first:rounded-l-full last:rounded-r-full", colour]}
+              style={"width: #{share}%"}
+            ></span>
+          </div>
+          <p
+            :if={@meal.kcal}
+            class="flex items-center gap-1.5 px-4 pt-3 pb-3 text-xs text-base-content/50"
+          >
+            <.icon name="hero-sparkles-mini" class="size-3.5 shrink-0" />
+            {gettext("Estimated by Claude from the ingredients. Approximate.")}
+          </p>
+          <p
+            :if={nutrition_state(@meal) == :pending}
+            class="flex items-center gap-1.5 px-4 pt-3 pb-3 text-xs text-base-content/50"
+          >
+            <span class="loading loading-spinner loading-xs"></span>
+            {gettext("Claude is estimating the nutrition…")}
+          </p>
+          <p
+            :if={nutrition_state(@meal) == :failed}
+            id="meal-nutrition-failed"
+            class="flex items-center gap-1.5 p-4 text-sm text-base-content/60"
+          >
+            <.icon name="hero-exclamation-circle-mini" class="size-4 shrink-0" />
+            {gettext(
+              "Claude couldn't estimate this meal. It tries again when the ingredients change."
+            )}
+          </p>
+        </div>
       </section>
 
       <section :if={@meal.notes} id="meal-notes">
@@ -141,6 +219,40 @@ defmodule DinnerPlansWeb.MealLive.Show do
   def handle_event("delete", _params, socket) do
     Kitchen.destroy_meal!(socket.assigns.meal, scope: socket.assigns.current_scope)
     {:noreply, push_navigate(socket, to: ~p"/meals")}
+  end
+
+  # Only for a meal with ingredients: :ready with numbers; :pending while the job works
+  # (Claude on); :failed once Claude gave up; otherwise nil.
+  defp nutrition_state(meal) do
+    cond do
+      not Enum.any?(meal.meal_ingredients, &is_nil(&1.heading)) -> nil
+      meal.kcal -> :ready
+      meal.nutrition_estimated_at -> :failed
+      Claude.enabled?() -> :pending
+      true -> nil
+    end
+  end
+
+  defp macros(meal) do
+    [
+      {gettext("Protein"), meal.protein_g, "bg-primary"},
+      {gettext("Carbs"), meal.carbs_g, "bg-secondary"},
+      {gettext("Fat"), meal.fat_g, "bg-accent"},
+      {gettext("Fiber"), meal.fiber_g, "bg-base-content/30"}
+    ]
+  end
+
+  defp energy(meal) do
+    kcal = [meal.protein_g * 4, meal.carbs_g * 4, meal.fat_g * 9]
+    total = Enum.sum(kcal)
+
+    if total > 0,
+      do:
+        Enum.zip(
+          Enum.map(kcal, &Float.round(&1 * 100 / total, 1)),
+          ~w(bg-primary bg-secondary bg-accent)
+        ),
+      else: []
   end
 
   defp file_icon(%{content_type: "application/pdf"}), do: "hero-document-text-mini"

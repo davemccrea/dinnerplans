@@ -714,14 +714,7 @@ defmodule DinnerPlansWeb.WeekLive do
             data-fly-title
             class="flex min-w-0 flex-col font-medium"
           >
-            <span :for={d <- @dinners} class="flex min-w-0 flex-col">
-              <span class="truncate">{d.meal.title}</span>
-              <.nutrition
-                meal={d.meal}
-                id={"nutrition-#{d.id}"}
-                class="truncate text-xs font-normal text-base-content/50"
-              />
-            </span>
+            <span :for={d <- @dinners} class="truncate">{d.meal.title}</span>
           </div>
           <span :if={@dinners == []} class="flex items-center gap-1.5 text-base-content/40">
             <.icon name="hero-plus-mini" class="size-4" /> {gettext("Add meal(s)")}
