@@ -899,3 +899,8 @@ msgstr "varje vecka"
 #, elixir-autogen, elixir-format
 msgid "No cooking"
 msgstr "Ingen matlagning"
+
+#: lib/dinner_plans_web/live/meal_live/index.ex:130
+#, elixir-autogen, elixir-format
+msgid "No ingredients"
+msgstr "Inga ingredienser"

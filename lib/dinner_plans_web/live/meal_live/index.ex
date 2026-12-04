@@ -33,7 +33,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
     meals =
       Kitchen.search_meals!(q, %{sort: socket.assigns.sort},
         page: [limit: @per_page, offset: (page - 1) * @per_page, count: true],
-        load: [:times_cooked, :last_cooked_on],
+        load: [:times_cooked, :last_cooked_on, :ingredient_count],
         scope: socket.assigns.current_scope
       )
 
@@ -122,7 +122,15 @@ defmodule DinnerPlansWeb.MealLive.Index do
               {meal.title}
               <.cooked meal={meal} />
             </span>
-            <.icon name="hero-chevron-right-mini" class="size-5 text-base-content/40" />
+            <span class="flex items-center gap-2">
+              <span
+                :if={meal.ingredient_count == 0}
+                class="badge badge-warning badge-soft badge-sm whitespace-nowrap"
+              >
+                {gettext("No ingredients")}
+              </span>
+              <.icon name="hero-chevron-right-mini" class="size-5 text-base-content/40" />
+            </span>
           </.link>
         </li>
       </ul>
