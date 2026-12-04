@@ -67,11 +67,11 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
     refute DinnerPlans.Kitchen.get_sent_week!(monday, scope: scope)
   end
 
-  test "offers system, light and dark themes", %{conn: conn} do
+  test "offers daisyUI's themes", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
 
-    for theme <- ~w(system caramellatte coffee) do
-      assert has_element?(view, ~s(#theme-picker button[data-phx-theme="#{theme}"]))
+    for theme <- ~w(light dark dracula nord caramellatte) do
+      assert has_element?(view, ~s(select#theme-picker option[value="#{theme}"]))
     end
   end
 

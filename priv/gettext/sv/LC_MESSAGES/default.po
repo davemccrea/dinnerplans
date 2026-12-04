@@ -376,11 +376,6 @@ msgstr "Rensa middagen på %{day}"
 msgid "Close"
 msgstr "Stäng"
 
-#: lib/dinner_plans_web/live/settings_live.ex:38
-#, elixir-autogen, elixir-format
-msgid "Dark"
-msgstr "Mörkt"
-
 #: lib/dinner_plans_web/live/staples_live.ex:71
 #, elixir-autogen, elixir-format
 msgid "Default list"
@@ -438,11 +433,6 @@ msgstr "Rubrik"
 #, elixir-autogen, elixir-format
 msgid "Last week"
 msgstr "Förra veckan"
-
-#: lib/dinner_plans_web/live/settings_live.ex:37
-#, elixir-autogen, elixir-format
-msgid "Light"
-msgstr "Ljust"
 
 #: lib/dinner_plans_web/controllers/session_html/new.html.heex:9
 #, elixir-autogen, elixir-format
@@ -596,11 +586,6 @@ msgstr "Basvara"
 #, elixir-autogen, elixir-format
 msgid "Staples"
 msgstr "Basvaror"
-
-#: lib/dinner_plans_web/live/settings_live.ex:36
-#, elixir-autogen, elixir-format
-msgid "System"
-msgstr "System"
 
 #: lib/dinner_plans_web/live/settings_live.ex:30
 #, elixir-autogen, elixir-format

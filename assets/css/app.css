@@ -13,65 +13,9 @@
    The heroicons installation itself is managed by your mix.exs */
 @plugin "../vendor/heroicons";
 
-/* daisyUI Tailwind Plugin. Caramellatte is the light theme, coffee the dark one. */
+/* daisyUI Tailwind Plugin, with every theme for the picker in Settings; light until someone picks one. */
 @plugin "daisyui/packages/bundle/daisyui" {
-  themes: caramellatte --default, coffee --prefersdark;
-}
-
-/* The theme names stay caramellatte and coffee because saved preferences use them;
-   the colours are our own: aubergine primary (also marks today), plum-tinted surfaces. */
-@plugin "daisyui/packages/bundle/daisyui-theme" {
-  name: "caramellatte";
-  default: true;
-  /* Caramellatte's raised, grainy finish draws an outline round buttons; keep it flat. */
-  --border: 1px;
-  --depth: 0;
-  --noise: 0;
-  --color-base-100: oklch(99% 0.003 340);
-  --color-base-200: oklch(97% 0.006 340);
-  --color-base-300: oklch(92.5% 0.01 340);
-  --color-base-content: oklch(18% 0.02 340);
-  --color-primary: oklch(40% 0.12 330);
-  --color-primary-content: oklch(98% 0.01 330);
-  --color-secondary: oklch(46% 0.06 160);
-  --color-secondary-content: oklch(98% 0.01 160);
-  --color-accent: oklch(54% 0.19 32);
-  --color-accent-content: oklch(98.5% 0.01 32);
-  --color-neutral: oklch(27% 0.02 340);
-  --color-neutral-content: oklch(97% 0.005 340);
-  --color-info: oklch(50% 0.13 240);
-  --color-info-content: oklch(98% 0.01 240);
-  --color-success: oklch(49% 0.12 150);
-  --color-success-content: oklch(98% 0.02 150);
-  --color-warning: oklch(51% 0.12 60);
-  --color-warning-content: oklch(98% 0.02 65);
-  --color-error: oklch(55% 0.19 25);
-  --color-error-content: oklch(98% 0.01 25);
-}
-
-@plugin "daisyui/packages/bundle/daisyui-theme" {
-  name: "coffee";
-  prefersdark: true;
-  --color-base-100: oklch(20% 0.012 340);
-  --color-base-200: oklch(17.5% 0.011 340);
-  --color-base-300: oklch(15% 0.01 340);
-  --color-base-content: oklch(96% 0.008 340);
-  --color-primary: oklch(76% 0.1 320);
-  --color-primary-content: oklch(20% 0.04 320);
-  --color-secondary: oklch(72% 0.07 160);
-  --color-secondary-content: oklch(20% 0.02 160);
-  --color-accent: oklch(72% 0.17 32);
-  --color-accent-content: oklch(20% 0.03 32);
-  --color-neutral: oklch(29% 0.015 340);
-  --color-neutral-content: oklch(92% 0.01 340);
-  --color-info: oklch(72% 0.11 240);
-  --color-info-content: oklch(20% 0.03 240);
-  --color-success: oklch(72% 0.14 150);
-  --color-success-content: oklch(20% 0.03 150);
-  --color-warning: oklch(80% 0.14 80);
-  --color-warning-content: oklch(22% 0.04 80);
-  --color-error: oklch(68% 0.18 25);
-  --color-error-content: oklch(20% 0.03 25);
+  themes: all;
 }
 
 /* Tailwind v4 gives buttons the default cursor; show the pointer on everything clickable. */
@@ -88,9 +32,6 @@
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
 @custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
-
-/* Use the data attribute for dark mode  */
-@custom-variant dark (&:where([data-theme=coffee], [data-theme=coffee] *));
 
 /* Make LiveView wrapper divs transparent for layout */
 [data-phx-session], [data-phx-teleported-src] { display: contents }

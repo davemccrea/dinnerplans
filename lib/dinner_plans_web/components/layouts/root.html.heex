@@ -11,46 +11,32 @@
     <link rel="icon" type="image/png" href={~p"/images/icon-192.png"} />
     <meta name="apple-mobile-web-app-title" content="DinnerPlans" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#fdfbfc" />
+    <meta name="theme-color" content="#ffffff" />
     <title>DinnerPlans</title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
     <script>
       (() => {
-        const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "coffee" : "caramellatte";
-
-        // Keep the iOS status bar and Safari chrome in the page's base-100 colour.
-        const themeColors = { caramellatte: "#fdfbfc", coffee: "#1a1418" };
+        // Keep the iOS status bar and Safari chrome in the page's base-100 colour, whichever theme it is.
         const paintThemeColor = () => {
           document.querySelector('meta[name="theme-color"]').content =
-            themeColors[document.documentElement.getAttribute("data-theme")];
+            getComputedStyle(document.documentElement).getPropertyValue("--color-base-100");
         };
 
+        // A theme picked in Settings sticks; until then it's light.
         const setTheme = (theme) => {
-          if (theme === "system") {
-            localStorage.removeItem("phx:theme");
-            document.documentElement.setAttribute("data-theme", systemTheme());
-            document.documentElement.setAttribute("data-theme-source", "system");
-          } else {
+          if (theme) {
             localStorage.setItem("phx:theme", theme);
-            document.documentElement.setAttribute("data-theme", theme);
-            document.documentElement.setAttribute("data-theme-source", "user");
           }
+          document.documentElement.setAttribute("data-theme", theme || "light");
           paintThemeColor();
         };
         if (!document.documentElement.hasAttribute("data-theme")) {
-          setTheme(localStorage.getItem("phx:theme") || "system");
+          setTheme(localStorage.getItem("phx:theme"));
         }
-        window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
-        window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
-
-        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-          if (document.documentElement.getAttribute("data-theme-source") === "system") {
-            document.documentElement.setAttribute("data-theme", systemTheme());
-            paintThemeColor();
-          }
-        });
+        window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue));
+        window.addEventListener("phx:set-theme", (e) => setTheme(e.target.value));
       })();
     </script>
   </head>

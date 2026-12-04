@@ -376,11 +376,6 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: lib/dinner_plans_web/live/settings_live.ex:38
-#, elixir-autogen, elixir-format
-msgid "Dark"
-msgstr ""
-
 #: lib/dinner_plans_web/live/staples_live.ex:71
 #, elixir-autogen, elixir-format
 msgid "Default list"
@@ -437,11 +432,6 @@ msgstr ""
 #: lib/dinner_plans_web/live/week_live.ex:806
 #, elixir-autogen, elixir-format
 msgid "Last week"
-msgstr ""
-
-#: lib/dinner_plans_web/live/settings_live.ex:37
-#, elixir-autogen, elixir-format
-msgid "Light"
 msgstr ""
 
 #: lib/dinner_plans_web/controllers/session_html/new.html.heex:9
@@ -595,11 +585,6 @@ msgstr ""
 #: lib/dinner_plans_web/live/week_live.ex:284
 #, elixir-autogen, elixir-format
 msgid "Staples"
-msgstr ""
-
-#: lib/dinner_plans_web/live/settings_live.ex:36
-#, elixir-autogen, elixir-format
-msgid "System"
 msgstr ""
 
 #: lib/dinner_plans_web/live/settings_live.ex:30
