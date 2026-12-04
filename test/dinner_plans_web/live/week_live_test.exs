@@ -103,8 +103,8 @@ defmodule DinnerPlansWeb.WeekLiveTest do
 
     # Both go on the shopping list.
     view |> element("#shop-tab") |> render_click()
-    assert has_element?(view, "[phx-click=toggle_planned]", "Soup")
-    assert has_element?(view, "[phx-click=toggle_planned]", "Tacos")
+    assert has_element?(view, "[phx-click*=toggle_planned]", "Soup")
+    assert has_element?(view, "[phx-click*=toggle_planned]", "Tacos")
     view |> element("#plan-tab") |> render_click()
 
     view |> element("#pick-2026-12-02") |> render_click()
@@ -189,7 +189,7 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     # It counts as planned but buys nothing.
     assert has_element?(view, "#plan-tab", "1/7")
     view |> element("#shop-tab") |> render_click()
-    refute has_element?(view, "[phx-click=toggle_planned]")
+    refute has_element?(view, "[phx-click*=toggle_planned]")
 
     view |> element("#plan-tab") |> render_click()
     view |> element("#pick-2026-12-02") |> render_click()

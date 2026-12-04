@@ -177,14 +177,18 @@ defmodule DinnerPlansWeb.WeekLive do
 
       <%!-- Only the step a tap would open carries a transition (page_transitions.js): one on
            the open step would wait for a change that never comes. --%>
-      <div role="tablist" data-step={@step} class="step-tabs tabs tabs-box relative grid grid-cols-2">
+      <div
+        id="step-tabs"
+        role="tablist"
+        data-step={@step}
+        class="step-tabs tabs tabs-box relative grid grid-cols-2"
+      >
         <span class="step-pill" aria-hidden="true"></span>
         <button
           id="plan-tab"
           role="tab"
           aria-selected={to_string(@step == :plan)}
-          phx-click="step"
-          phx-value-step="plan"
+          phx-click={go_to_step(@monday, :plan)}
           data-transition={@step != :plan && "step-previous"}
           class={["tab gap-1", @step == :plan && "tab-active"]}
         >
@@ -194,8 +198,7 @@ defmodule DinnerPlansWeb.WeekLive do
           id="shop-tab"
           role="tab"
           aria-selected={to_string(@step == :shop)}
-          phx-click="step"
-          phx-value-step="shop"
+          phx-click={go_to_step(@monday, :shop)}
           data-transition={@step != :shop && "step-next"}
           class={["tab gap-1", @step == :shop && "tab-active"]}
         >
@@ -232,7 +235,11 @@ defmodule DinnerPlansWeb.WeekLive do
         </div>
 
         <ul id="days" class="list rounded-box border border-base-300">
-          <li :for={day <- @days} id={"day-#{day.date}"} class="list-row items-center gap-3 py-2">
+          <li
+            :for={day <- @days}
+            id={"day-#{day.date}"}
+            class="list-row items-center gap-3 py-2 transition-opacity phx-click-loading:opacity-50"
+          >
             <span class={[
               "w-14 shrink-0 whitespace-nowrap text-sm",
               day.date == Date.utc_today() && "text-primary"
@@ -253,8 +260,7 @@ defmodule DinnerPlansWeb.WeekLive do
             id="to-shop"
             variant="primary"
             class="w-full"
-            phx-click="step"
-            phx-value-step="shop"
+            phx-click={go_to_step(@monday, :shop)}
             data-transition="step-next"
           >
             {gettext("Next: groceries")}
@@ -280,8 +286,7 @@ defmodule DinnerPlansWeb.WeekLive do
               :for={planned <- @on_menu}
               id={"shop-#{planned.id}"}
               on={planned.id not in @skip_planned}
-              phx-click="toggle_planned"
-              phx-value-id={planned.id}
+              push={JS.push("toggle_planned", value: %{id: planned.id})}
             >
               {weekday(planned.date)} · {planned.meal.title}
             </.chip>
@@ -289,7 +294,7 @@ defmodule DinnerPlansWeb.WeekLive do
               :if={@staples_count > 0}
               id="shop-staples"
               on={@include_staples}
-              phx-click="toggle_staples"
+              push={JS.push("toggle_staples")}
             >
               <.icon name="hero-star-mini" class="size-4" />
               {gettext("Every week")} · {@staples_count}
@@ -372,7 +377,7 @@ defmodule DinnerPlansWeb.WeekLive do
             <li
               :for={item <- group.items}
               id={"item-#{item.ingredient.id}"}
-              class="list-row items-center py-1.5"
+              class="group list-row items-center py-1.5"
             >
               <.icon
                 :if={item.ingredient.id in @sent}
@@ -394,8 +399,7 @@ defmodule DinnerPlansWeb.WeekLive do
                 class="list-col-grow flex min-w-0 cursor-pointer items-center gap-2"
               >
                 <span class={[
-                  "truncate transition-opacity",
-                  item.ingredient.id in @skipped && "opacity-50",
+                  "truncate transition-opacity group-has-[.checkbox:not(:checked)]:opacity-50",
                   item.ingredient.id in @sent && "text-base-content/50"
                 ]}>
                   {item.ingredient.name}
@@ -697,8 +701,7 @@ defmodule DinnerPlansWeb.WeekLive do
         <button
           :if={@dinners != []}
           id={"clear-#{@date}"}
-          phx-click="clear"
-          phx-value-date={@date}
+          phx-click={JS.push("clear", value: %{date: @date}, loading: "#day-#{@date}")}
           class="btn btn-ghost btn-sm btn-circle shrink-0 text-base-content/40 hover:text-error"
           aria-label={gettext("Clear %{day}'s dinner", day: weekday(@date))}
         >
@@ -711,19 +714,29 @@ defmodule DinnerPlansWeb.WeekLive do
 
   attr :id, :string, required: true
   attr :on, :boolean, required: true
+  attr :push, JS, required: true
   attr :rest, :global
   slot :inner_block, required: true
 
+  # Flips at once; the server recomputes the list behind it.
   defp chip(assigns) do
+    assigns =
+      assign(assigns,
+        on_class: "btn-soft btn-primary",
+        off_class:
+          "btn-outline border-dashed border-base-content/25 text-base-content/60 font-normal"
+      )
+
     ~H"""
     <button
       id={@id}
       aria-pressed={to_string(@on)}
-      class={[
-        "btn btn-sm rounded-full transition",
-        (@on && "btn-soft btn-primary") ||
-          "btn-outline border-dashed border-base-content/25 text-base-content/60 font-normal"
-      ]}
+      class={["btn btn-sm rounded-full transition", (@on && @on_class) || @off_class]}
+      phx-click={
+        @push
+        |> JS.toggle_class("#{@on_class} #{@off_class}")
+        |> JS.toggle_attribute({"aria-pressed", "true", "false"})
+      }
       {@rest}
     >
       {render_slot(@inner_block)}
@@ -755,12 +768,13 @@ defmodule DinnerPlansWeb.WeekLive do
     """
   end
 
-  @impl true
-  def handle_event("step", %{"step" => step}, socket) when step in ~w(plan shop) do
-    {:noreply,
-     push_patch(socket, to: week_path(socket.assigns.monday, String.to_existing_atom(step)))}
+  # The pill slides at once; the panel follows when the patch lands.
+  defp go_to_step(monday, step) do
+    JS.set_attribute({"data-step", step}, to: "#step-tabs")
+    |> JS.patch(week_path(monday, step))
   end
 
+  @impl true
   # A planned day's picker ticks meals on and off and stays open; an empty day's closes on
   # the first choice.
   def handle_event("pick", %{"date" => date}, socket) do

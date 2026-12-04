@@ -19,6 +19,7 @@ defmodule DinnerPlansWeb.StaplesLive do
     socket
     |> assign(:lists, Kitchen.list_bring_lists!(query: [sort: :name], scope: scope))
     |> assign(:ingredient_names, ingredient_names(scope))
+    |> assign(:matches, %{})
     |> load_staples()
   end
 
@@ -39,6 +40,7 @@ defmodule DinnerPlansWeb.StaplesLive do
           id="staples"
           kind="staple"
           items={@staples}
+          matches={@matches["staple"] || []}
           lists={@lists}
           placeholder={gettext("e.g. Milk")}
           label={gettext("Weekly item")}
@@ -57,15 +59,61 @@ defmodule DinnerPlansWeb.StaplesLive do
           id="pantry"
           kind="pantry"
           items={@pantry}
+          matches={@matches["pantry"] || []}
           lists={@lists}
           placeholder={gettext("e.g. Flour")}
           label={gettext("Item usually at home")}
           empty={gettext("Nothing kept at home yet. Add flour, oil, spices…")}
         />
       </section>
-      <datalist id="ingredient-names">
-        <option :for={name <- @ingredient_names} value={name} />
-      </datalist>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".Suggest">
+        // A tap on a suggestion adds it; arrows highlight one and Enter adds that.
+        export default {
+          mounted() {
+            this.active = -1
+            const box = () => this.el.querySelector("[name=name]")
+            const options = () => [...this.el.querySelectorAll("[data-suggestion]")]
+            const add = name => {
+              box().value = name
+              this.active = -1
+              this.el.requestSubmit()
+            }
+            // Keep focus in the box, so the menu stays open long enough to be tapped.
+            this.el.addEventListener("mousedown", e => {
+              if (e.target.closest("[data-suggestion]")) e.preventDefault()
+            })
+            this.el.addEventListener("click", e => {
+              const opt = e.target.closest("[data-suggestion]")
+              if (opt) add(opt.dataset.suggestion)
+            })
+            this.el.addEventListener("input", () => { this.active = -1 })
+            this.el.addEventListener("keydown", e => {
+              const opts = options()
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault()
+                const step = e.key === "ArrowDown" ? 1 : -1
+                this.active = Math.max(-1, Math.min(opts.length - 1, this.active + step))
+                this.highlight()
+              } else if (e.key === "Enter" && opts[this.active]) {
+                e.preventDefault()
+                add(opts[this.active].dataset.suggestion)
+              }
+            })
+          },
+          updated() { this.highlight() },
+          highlight() {
+            const opts = [...this.el.querySelectorAll("[data-suggestion]")]
+            if (this.active >= opts.length) this.active = -1
+            opts.forEach((o, i) => {
+              o.classList.toggle("menu-active", i === this.active)
+              o.setAttribute("aria-selected", i === this.active)
+            })
+            const box = this.el.querySelector("[name=name]")
+            if (this.active >= 0) box.setAttribute("aria-activedescendant", opts[this.active].id)
+            else box.removeAttribute("aria-activedescendant")
+          }
+        }
+      </script>
     </Layouts.app>
     """
   end
@@ -73,28 +121,60 @@ defmodule DinnerPlansWeb.StaplesLive do
   attr :id, :string, required: true
   attr :kind, :string, required: true
   attr :items, :list, required: true
+  attr :matches, :list, required: true
   attr :lists, :list, required: true
   attr :placeholder, :string, required: true
   attr :label, :string, required: true
   attr :empty, :string, required: true
 
   # An add box and a list of ingredients, each with its shop; for staples and pantry.
+  # Our own suggestion menu, not a <datalist>: iOS doesn't show one in the installed app.
   defp ingredient_list(assigns) do
     ~H"""
-    <.form for={%{}} id={"add-#{@kind}"} phx-submit="add" class="flex items-center gap-2">
+    <.form
+      for={%{}}
+      id={"add-#{@kind}"}
+      phx-submit="add"
+      phx-change="suggest"
+      phx-hook=".Suggest"
+      class="flex items-center gap-2"
+    >
       <.input type="hidden" name="kind" value={@kind} />
-      <.input
-        type="text"
-        name="name"
-        value=""
-        list="ingredient-names"
-        placeholder={@placeholder}
-        aria-label={@label}
-        autocomplete="off"
-        required
-        wrapper_class="min-w-0 flex-1"
-        class="input w-full"
-      />
+      <div class="group/add relative min-w-0 flex-1">
+        <.input
+          type="text"
+          name="name"
+          value=""
+          placeholder={@placeholder}
+          aria-label={@label}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls={"#{@kind}-suggestions"}
+          aria-expanded={to_string(@matches != [])}
+          autocomplete="off"
+          required
+          wrapper_class={nil}
+          class="input w-full"
+        />
+        <ul
+          :if={@matches != []}
+          id={"#{@kind}-suggestions"}
+          role="listbox"
+          class="menu absolute inset-x-0 top-full z-20 mt-1 hidden w-full rounded-box border border-base-300 bg-base-100 p-1 shadow-lg group-focus-within/add:flex"
+        >
+          <li :for={{name, i} <- Enum.with_index(@matches)}>
+            <button
+              type="button"
+              id={"#{@kind}-suggestion-#{i}"}
+              role="option"
+              tabindex="-1"
+              data-suggestion={name}
+            >
+              {name}
+            </button>
+          </li>
+        </ul>
+      </div>
       <.button variant="primary" class="btn-square shrink-0" aria-label={gettext("Add")}>
         <.icon name="hero-plus-mini" class="size-5" />
       </.button>
@@ -120,9 +200,13 @@ defmodule DinnerPlansWeb.StaplesLive do
           id={"remove-#{@kind}-#{item.id}"}
           variant="ghost"
           class="btn-square btn-sm text-base-content/40 hover:text-error"
-          phx-click="remove"
-          phx-value-kind={@kind}
-          phx-value-ingredient={item.id}
+          phx-click={
+            JS.push("remove", value: %{kind: @kind, ingredient: item.id})
+            |> JS.hide(
+              to: "##{@kind}-#{item.id}",
+              transition: {"ease-out duration-200", "opacity-100", "opacity-0"}
+            )
+          }
           aria-label={gettext("Remove %{name}", name: item.name)}
         >
           <.icon name="hero-x-mark-mini" class="size-4" />
@@ -152,8 +236,14 @@ defmodule DinnerPlansWeb.StaplesLive do
     {:noreply,
      socket
      |> assign(:ingredient_names, ingredient_names(scope))
+     |> update(:matches, &Map.delete(&1, kind))
      |> load_staples()
      |> push_event("reset-form", %{id: "add-#{kind}"})}
+  end
+
+  def handle_event("suggest", %{"kind" => kind, "name" => name}, socket) do
+    {:noreply,
+     update(socket, :matches, &Map.put(&1, kind, matches(name, socket.assigns.ingredient_names)))}
   end
 
   def handle_event("remove", %{"ingredient" => id, "kind" => kind}, socket) do
@@ -185,11 +275,32 @@ defmodule DinnerPlansWeb.StaplesLive do
     |> assign(:pantry, Kitchen.list_pantry!(opts))
   end
 
-  # Both languages' names: add_staple and add_pantry find the ingredient by either.
+  # Each name as shown, with both languages' names lowercased: add_staple and
+  # add_pantry find the ingredient by either.
   defp ingredient_names(scope) do
-    Kitchen.list_ingredients!(load: :name, scope: scope)
-    |> Enum.flat_map(&[&1.name | Map.values(&1.names)])
-    |> Enum.uniq()
-    |> Enum.sort()
+    for ingredient <- Kitchen.list_ingredients!(load: :name, scope: scope),
+        do:
+          {ingredient.name,
+           Enum.uniq(
+             Enum.map([ingredient.name | Map.values(ingredient.names)], &String.downcase/1)
+           )}
+  end
+
+  # Known ingredients containing what's typed, the ones starting with it first.
+  defp matches(typed, names) do
+    query = String.downcase(String.trim(typed))
+
+    if query == "",
+      do: [],
+      else:
+        for(
+          {name, aliases} <- names,
+          Enum.any?(aliases, &String.contains?(&1, query)),
+          do: {!Enum.any?(aliases, &String.starts_with?(&1, query)), name}
+        )
+        |> Enum.sort()
+        |> Enum.map(&elem(&1, 1))
+        |> Enum.uniq()
+        |> Enum.take(6)
   end
 end
