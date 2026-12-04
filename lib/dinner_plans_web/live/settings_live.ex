@@ -1,7 +1,7 @@
 defmodule DinnerPlansWeb.SettingsLive do
   use DinnerPlansWeb, :live_view
 
-  alias DinnerPlans.Kitchen
+  alias DinnerPlans.{Accounts, Kitchen}
   alias DinnerPlans.Kitchen.SentWeek
 
   @impl true
@@ -9,7 +9,7 @@ defmodule DinnerPlansWeb.SettingsLive do
     {:ok,
      socket
      |> assign(:page_title, gettext("Settings"))
-     |> assign_calendar_url(socket.assigns.current_scope)
+     |> assign_household(Accounts.get_household!(socket.assigns.current_scope.household_id))
      |> load_lists()}
   end
 
@@ -207,6 +207,36 @@ defmodule DinnerPlansWeb.SettingsLive do
       </section>
 
       <section class="space-y-4">
+        <h2 class="text-lg font-semibold tracking-tight">{gettext("Share planning")}</h2>
+        <p class="text-sm text-base-content/60">
+          {gettext(
+            "Send this link to someone you shop with. They sign in with their own Bring! account and plan with you: same meals, week and staples. The link works once."
+          )}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <%= if @invite_url do %>
+            <.button
+              id="invite-copy"
+              variant="primary"
+              phx-hook=".CopyLink"
+              data-url={@invite_url}
+              data-copied={gettext("Copied")}
+            >
+              <.icon name="hero-clipboard-document-mini" class="size-4" />
+              <span>{gettext("Copy invite link")}</span>
+            </.button>
+            <.button id="invite-new" variant="ghost" phx-click="new_invite">
+              {gettext("Make a new link")}
+            </.button>
+          <% else %>
+            <.button id="invite-new" variant="primary" phx-click="new_invite">
+              <.icon name="hero-user-plus-mini" class="size-4" /> {gettext("Make invite link")}
+            </.button>
+          <% end %>
+        </div>
+      </section>
+
+      <section class="space-y-4">
         <h2 class="text-lg font-semibold tracking-tight">{gettext("Account")}</h2>
         <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 px-4 py-3">
           <p class="min-w-0 truncate text-sm">
@@ -257,13 +287,14 @@ defmodule DinnerPlansWeb.SettingsLive do
   end
 
   def handle_event("reset_calendar", _params, socket) do
-    account = DinnerPlans.Accounts.reset_calendar_token!(socket.assigns.current_scope)
-
     {:noreply,
      socket
-     |> assign(:current_scope, account)
-     |> assign_calendar_url(account)
+     |> assign_household(Accounts.reset_calendar_token!(socket.assigns.household))
      |> put_flash(:info, gettext("Made a new calendar link"))}
+  end
+
+  def handle_event("new_invite", _params, socket) do
+    {:noreply, assign_household(socket, Accounts.new_invite!(socket.assigns.household))}
   end
 
   def handle_event("forget_sent", _params, socket) do
@@ -279,8 +310,12 @@ defmodule DinnerPlansWeb.SettingsLive do
     {:noreply, load_lists(socket)}
   end
 
-  defp assign_calendar_url(socket, account),
-    do: assign(socket, :calendar_url, url(~p"/calendar/#{"#{account.calendar_token}.ics"}"))
+  defp assign_household(socket, household) do
+    socket
+    |> assign(:household, household)
+    |> assign(:calendar_url, url(~p"/calendar/#{"#{household.calendar_token}.ics"}"))
+    |> assign(:invite_url, household.invite_token && url(~p"/join/#{household.invite_token}"))
+  end
 
   defp load_lists(socket) do
     assign(

@@ -1,11 +1,13 @@
 defmodule DinnerPlans.Accounts do
   @moduledoc """
-  Accounts, one per Bring! account. People sign in with their Bring! email and
-  password; the app keeps only Bring!'s refresh token, encrypted.
+  Accounts, one per Bring! account, and the households they plan in. People
+  sign in with their Bring! email and password; the app keeps only Bring!'s
+  refresh token, encrypted. A first sign-in starts a household, unless it comes
+  through another household's invite link.
   """
   use Ash.Domain, otp_app: :dinner_plans
 
-  alias DinnerPlans.Accounts.Account
+  alias DinnerPlans.Accounts.{Account, Household}
   alias DinnerPlans.Bring.Client
 
   resources do
@@ -16,23 +18,69 @@ defmodule DinnerPlans.Accounts do
       define :expire_account, action: :expire
       define :set_account_locale, action: :set_locale, args: [:locale]
 
+      define :get_account_by_bring_uuid,
+        action: :by_bring_uuid,
+        args: [:bring_uuid],
+        not_found_error?: false
+
+      define :list_signed_in_members, action: :signed_in_members, args: [:household_id]
+
       define :get_account_by_calendar_token,
         action: :by_calendar_token,
         args: [:token],
         not_found_error?: false
+    end
 
+    resource Household do
+      define :create_household, action: :create
+      define :get_household, action: :read, get_by: [:id]
+
+      define :get_household_by_invite,
+        action: :by_invite_token,
+        args: [:token],
+        not_found_error?: false
+
+      define :new_invite, action: :new_invite
+      define :use_invite, action: :use_invite
       define :reset_calendar_token, action: :reset_calendar_token
     end
   end
 
-  @doc "Signs in with Bring!, if the email is on `ALLOWED_EMAILS`. Returns the account or a message to show."
-  def sign_in(email, password) do
+  @doc """
+  Signs in with Bring!, if the email is on `ALLOWED_EMAILS`. With an invite
+  token, the account joins that household and the invite is used up. Returns
+  the account or a message to show.
+  """
+  def sign_in(email, password, invite \\ nil) do
     email = String.trim(email)
 
     with :ok <- check_allowed(email),
-         {:ok, bring} <- bring_sign_in(email, password) do
+         {:ok, bring} <- bring_sign_in(email, password),
+         {:ok, household_id} <- household_id(bring.bring_uuid, invite) do
       locale = Client.locale(%{uuid: bring.bring_uuid, token: bring.token})
-      {:ok, bring |> Map.delete(:token) |> Map.put(:locale, locale) |> upsert_account!()}
+
+      {:ok,
+       bring
+       |> Map.delete(:token)
+       |> Map.merge(%{locale: locale, household_id: household_id})
+       |> upsert_account!()}
+    end
+  end
+
+  # Joining keeps nothing of the account's old household; it isn't merged.
+  defp household_id(_bring_uuid, invite) when is_binary(invite) do
+    with {:ok, token} <- Ecto.UUID.cast(invite),
+         %Household{} = household <- get_household_by_invite!(token) do
+      {:ok, use_invite!(household).id}
+    else
+      _ -> {:error, "That invite link has been used or replaced; ask for a new one."}
+    end
+  end
+
+  defp household_id(bring_uuid, nil) do
+    case get_account_by_bring_uuid!(bring_uuid) do
+      %Account{household_id: id} -> {:ok, id}
+      nil -> {:ok, create_household!().id}
     end
   end
 

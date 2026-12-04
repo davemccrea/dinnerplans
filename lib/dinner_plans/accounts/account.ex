@@ -1,7 +1,7 @@
 defmodule DinnerPlans.Accounts.Account do
   @moduledoc """
-  One Bring! account. Everything in the kitchen belongs to an account (it's the
-  tenant), and an account is the scope passed to every Kitchen call.
+  One Bring! account, a member of one household. The account is the scope
+  passed to every Kitchen call: it's the actor, and its household the tenant.
   """
   use Ash.Resource,
     otp_app: :dinner_plans,
@@ -23,23 +23,31 @@ defmodule DinnerPlans.Accounts.Account do
 
     create :upsert do
       # The locale only seeds a new account; a returning one keeps its choice.
-      accept [:bring_uuid, :email, :refresh_token, :locale]
+      accept [:bring_uuid, :email, :refresh_token, :locale, :household_id]
       upsert? true
       upsert_identity :unique_bring_uuid
-      upsert_fields [:email, :refresh_token, :updated_at]
+      upsert_fields [:email, :refresh_token, :household_id, :updated_at]
+    end
+
+    read :by_bring_uuid do
+      argument :bring_uuid, :string, allow_nil?: false
+      get? true
+      filter expr(bring_uuid == ^arg(:bring_uuid))
+    end
+
+    read :signed_in_members do
+      description "The household's accounts that are still signed in to Bring!."
+      argument :household_id, :uuid, allow_nil?: false
+      filter expr(household_id == ^arg(:household_id) and not is_nil(refresh_token))
+      prepare build(sort: [inserted_at: :asc])
     end
 
     read :by_calendar_token do
+      description "The household's first member: the calendar feed reads as them."
       argument :token, :uuid, allow_nil?: false
       get? true
-      filter expr(calendar_token == ^arg(:token))
-    end
-
-    update :reset_calendar_token do
-      description "A new calendar feed link; the old one stops working."
-      accept []
-      require_atomic? false
-      change set_attribute(:calendar_token, &Ash.UUID.generate/0)
+      filter expr(household.calendar_token == ^arg(:token))
+      prepare build(sort: [inserted_at: :asc], limit: 1)
     end
 
     update :set_locale do
@@ -68,24 +76,23 @@ defmodule DinnerPlans.Accounts.Account do
       constraints match: ~r/\A(en-GB|sv-SE)\z/
     end
 
-    # The secret in the calendar feed's URL: calendar apps can't sign in.
-    attribute :calendar_token, :uuid do
-      allow_nil? false
-      default &Ash.UUID.generate/0
-      sensitive? true
-    end
-
     timestamps()
+  end
+
+  relationships do
+    belongs_to :household, DinnerPlans.Accounts.Household,
+      allow_nil?: false,
+      attribute_writable?: true,
+      public?: true
   end
 
   identities do
     identity :unique_bring_uuid, [:bring_uuid]
-    identity :unique_calendar_token, [:calendar_token]
   end
 
   defimpl Ash.Scope.ToOpts do
     def get_actor(account), do: {:ok, account}
-    def get_tenant(account), do: {:ok, account.id}
+    def get_tenant(account), do: {:ok, account.household_id}
     def get_context(_), do: :error
     def get_tracer(_), do: :error
     def get_authorize?(_), do: :error

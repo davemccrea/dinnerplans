@@ -1,9 +1,10 @@
 ---
 id: TASK-16
 title: Share one household's planning between two Bring! accounts
-status: ready-for-agent
+status: in-progress
 assignee: []
 created_date: '2026-12-04 10:00'
+updated_date: '2026-12-04 10:12'
 labels:
   - spec
   - family
@@ -35,9 +36,19 @@ David and his wife have separate Bring! accounts but shop from the same shared B
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Settings shows a single-use invite link; opening it and signing in with another allowed Bring! login joins that household, and the used link stops working
-- [ ] #2 Both members see and edit the same meals, week plan, staples and sent weeks
-- [ ] #3 The shop picker offers only Bring! lists every member of the household has, and Send works for either member
-- [ ] #4 Each member keeps their own language; the household has one calendar feed link
-- [ ] #5 A new sign-in without an invite starts its own household, and households still can't see each other's data
+- [x] #1 Settings shows a single-use invite link; opening it and signing in with another allowed Bring! login joins that household, and the used link stops working
+- [x] #2 Both members see and edit the same meals, week plan, staples and sent weeks
+- [x] #3 The shop picker offers only Bring! lists every member of the household has, and Send works for either member
+- [x] #4 Each member keeps their own language; the household has one calendar feed link
+- [x] #5 A new sign-in without an invite starts its own household, and households still can't see each other's data
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+New `Accounts.Household` (calendar_token, single-use invite_token) is the Kitchen tenant; `Account` belongs to one and `Ash.Scope.ToOpts.get_tenant` returns `household_id`. Kitchen tables keep their `account_id` column, which now holds the household id. The migration makes each existing account a household with the same id and moves its calendar token there, so no Kitchen row moves and calendar subscriptions keep working. It was checked by rolling back and re-migrating the dev db (accounts, 16 meals and calendar tokens intact).
+
+Sign-in: `/join/:invite` shows the sign-in form with a hidden invite. `Accounts.sign_in/3` uses up the invite and moves the account into that household (its old one is not merged). Without an invite, a returning account keeps its household and a new one gets a new household. Sync intersects the lists of every signed-in member (`Accounts.list_signed_in_members`). Send uses the actor's Bring! token. The daily job runs once per household. The calendar feed reads as the household's first member (for language).
+
+Covered by tests: invite join and single use, rejoin keeps the household, shared-list intersection, and making or replacing the invite in Settings. Not done: a visual check of Settings and /join in a browser, and a real two-account check against Bring!.
+<!-- SECTION:NOTES:END -->

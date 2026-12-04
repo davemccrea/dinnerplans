@@ -10,7 +10,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
   setup %{account: account} do
     Ash.create!(Ingredient, %{key: "Zwiebeln", names: %{"en-GB" => "Onions"}},
       action: :import_catalog_item,
-      tenant: account.id
+      tenant: account.household_id
     )
 
     Kitchen.create_meal!(%{title: "Old", meal_ingredients: [%{ingredient_name: "Gochujang"}]},
@@ -147,7 +147,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert has_element?(show, "#meal-links a[target=_blank]", "www.bbc.co.uk")
     assert has_element?(show, "#meal-files a[target=_blank]", "recipe.pdf")
 
-    [file] = Ash.read!(Kitchen.MealFile, tenant: account.id)
+    [file] = Ash.read!(Kitchen.MealFile, tenant: account.household_id)
     file_conn = get(conn, ~p"/files/#{file.id}")
     assert file_conn.resp_body == "%PDF-1.4 soup"
     assert get_resp_header(file_conn, "content-type") == ["application/pdf"]
@@ -155,7 +155,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
     {:ok, _index, _html} =
       show |> element("#delete-meal") |> render_click() |> follow_redirect(conn, ~p"/meals")
 
-    assert Ash.read!(Kitchen.MealFile, tenant: account.id) == []
+    assert Ash.read!(Kitchen.MealFile, tenant: account.household_id) == []
   end
 
   test "editing keeps rows and shows a bad link's error", %{account: account, conn: conn} do

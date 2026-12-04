@@ -18,8 +18,13 @@ defmodule DinnerPlans.Kitchen.BringList do
       schedule :daily_sync, "0 4 * * *" do
         action :sync
         queue :default
-        # One job per signed-in account.
-        list_tenants fn -> Enum.map(DinnerPlans.Accounts.list_signed_in_accounts!(), & &1.id) end
+        # One job per household with a signed-in member.
+        list_tenants fn ->
+          DinnerPlans.Accounts.list_signed_in_accounts!()
+          |> Enum.map(& &1.household_id)
+          |> Enum.uniq()
+        end
+
         worker_module_name DinnerPlans.Kitchen.BringList.AshOban.ActionWorker.DailySync
       end
     end

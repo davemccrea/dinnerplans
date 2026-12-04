@@ -6,6 +6,9 @@ defmodule DinnerPlans.BringStub do
   `listed` maps a list's uuid to the item ids already on it. A catalog item's
   `name` is English; its `sv` name, if any, is Swedish. `language` is the
   account's language in Bring!.
+
+  `lists` may instead map a Bring! user uuid to that user's lists. Signing in
+  as partner@example.com is user-2; any other email is user-1.
   """
   def stub(
         lists,
@@ -21,9 +24,11 @@ defmodule DinnerPlans.BringStub do
           {:ok, body, conn} = read_body(conn)
 
           if URI.decode_query(body)["password"] == "secret" do
+            email = URI.decode_query(body)["email"]
+
             Req.Test.json(conn, %{
-              "uuid" => "user-1",
-              "email" => URI.decode_query(body)["email"],
+              "uuid" => if(email == "partner@example.com", do: "user-2", else: "user-1"),
+              "email" => email,
               "access_token" => "token",
               "refresh_token" => "refresh"
             })
@@ -41,9 +46,12 @@ defmodule DinnerPlans.BringStub do
         {"GET", "/rest/v2/bringusers/" <> _uuid} ->
           Req.Test.json(conn, %{"userLocale" => %{"language" => language, "country" => "SE"}})
 
-        {"GET", "/rest/bringusers/" <> _user_lists} ->
+        {"GET", "/rest/bringusers/" <> user_lists} ->
+          user = String.trim_trailing(user_lists, "/lists")
+          users_lists = if is_map(lists), do: Map.fetch!(lists, user), else: lists
+
           Req.Test.json(conn, %{
-            "lists" => Enum.map(lists, &%{"listUuid" => &1.uuid, "name" => &1.name})
+            "lists" => Enum.map(users_lists, &%{"listUuid" => &1.uuid, "name" => &1.name})
           })
 
         {"GET", "/locale/catalog.en-GB.json"} ->

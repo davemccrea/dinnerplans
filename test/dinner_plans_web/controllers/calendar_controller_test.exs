@@ -16,7 +16,8 @@ defmodule DinnerPlansWeb.CalendarControllerTest do
     tacos = Kitchen.create_meal!(%{title: "Tacos"}, scope: other)
     Kitchen.plan_day!(today, tacos.id, scope: other)
 
-    body = conn |> get(~p"/calendar/#{"#{account.calendar_token}.ics"}") |> response(200)
+    token = Accounts.get_household!(account.household_id).calendar_token
+    body = conn |> get(~p"/calendar/#{"#{token}.ics"}") |> response(200)
 
     assert body =~ "X-WR-CALNAME:Dinners\r\n"
     assert length(String.split(body, "BEGIN:VEVENT")) == 3
@@ -27,11 +28,10 @@ defmodule DinnerPlansWeb.CalendarControllerTest do
   end
 
   test "an unknown or reset token is not found", %{conn: conn} do
-    account = account_fixture()
-    old = account.calendar_token
-    Accounts.reset_calendar_token!(account)
+    household = Accounts.get_household!(account_fixture().household_id)
+    Accounts.reset_calendar_token!(household)
 
-    assert conn |> get(~p"/calendar/#{"#{old}.ics"}") |> response(404)
+    assert conn |> get(~p"/calendar/#{"#{household.calendar_token}.ics"}") |> response(404)
     assert conn |> get(~p"/calendar/not-a-token.ics") |> response(404)
     assert conn |> get(~p"/calendar/#{Ecto.UUID.generate()}") |> response(404)
   end

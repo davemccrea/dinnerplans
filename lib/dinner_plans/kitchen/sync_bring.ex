@@ -1,5 +1,9 @@
 defmodule DinnerPlans.Kitchen.SyncBring do
-  @moduledoc "Mirrors the account's Bring! lists, and the catalog in every language the app offers, into the database."
+  @moduledoc """
+  Mirrors the household's Bring! lists, and the catalog in every language the
+  app offers, into the database. Only lists every signed-in member has are
+  kept, so Send works whoever presses it.
+  """
   use Ash.Resource.Actions.Implementation
 
   require Ash.Query
@@ -14,8 +18,7 @@ defmodule DinnerPlans.Kitchen.SyncBring do
   def run(_input, _opts, context) do
     opts = Ash.Context.to_opts(context)
 
-    with {:ok, session} <- Accounts.bring_session(context.tenant),
-         {:ok, lists} <- Client.lists(session),
+    with {:ok, lists} <- shared_lists(context.tenant),
          {:ok, catalogs} <- fetch_catalogs() do
       Ash.bulk_create!(lists, BringList, :upsert, [return_errors?: true] ++ opts)
 
@@ -39,6 +42,29 @@ defmodule DinnerPlans.Kitchen.SyncBring do
 
       :ok
     end
+  end
+
+  defp shared_lists(household_id) do
+    household_id
+    |> Accounts.list_signed_in_members!()
+    |> Enum.reduce_while(:none, fn account, acc ->
+      with {:ok, session} <- Accounts.bring_session(account.id),
+           {:ok, lists} <- Client.lists(session) do
+        {:cont, if(acc == :none, do: lists, else: shared(acc, lists))}
+      else
+        error -> {:halt, error}
+      end
+    end)
+    |> case do
+      :none -> {:error, "Nobody in the household is signed in to Bring!"}
+      {:error, _} = error -> error
+      lists -> {:ok, lists}
+    end
+  end
+
+  defp shared(lists, others) do
+    uuids = MapSet.new(others, & &1.uuid)
+    Enum.filter(lists, &(&1.uuid in uuids))
   end
 
   defp fetch_catalogs do

@@ -40,11 +40,16 @@ defmodule DinnerPlans.DataCase do
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
   end
 
-  @doc "An account whose Bring! refresh token `BringStub` accepts."
+  @doc "An account whose Bring! refresh token `BringStub` accepts, in a household of its own unless `attrs` names one."
   def account_fixture(attrs \\ %{}) do
     DinnerPlans.Accounts.upsert_account!(
       Map.merge(
-        %{bring_uuid: "user-1", email: "family@example.com", refresh_token: "refresh"},
+        %{
+          bring_uuid: "user-1",
+          email: "family@example.com",
+          refresh_token: "refresh",
+          household_id: attrs[:household_id] || DinnerPlans.Accounts.create_household!().id
+        },
         attrs
       )
     )

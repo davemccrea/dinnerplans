@@ -1,5 +1,10 @@
 defmodule DinnerPlans.Kitchen do
-  @moduledoc "Bring! lists, ingredients, meals and the week's plan."
+  @moduledoc """
+  Bring! lists, ingredients, meals and the week's plan, each owned by a
+  household (the tenant). Its column is still named `account_id`.
+  """
+
+  # shortcut: the tenant column kept its old name to avoid a rename migration on every table; rename to household_id if it confuses.
   use Ash.Domain, otp_app: :dinner_plans, extensions: [AshPhoenix]
 
   resources do

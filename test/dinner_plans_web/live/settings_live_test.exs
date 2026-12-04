@@ -34,7 +34,7 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
     assert has_element?(view, "#language-sv-SE[aria-pressed=true]")
   end
 
-  test "a failed sync shows the reason", %{conn: conn} do
+  test "a failed sync shows the reason", %{conn: conn, account: account} do
     BringStub.stub([])
     {:ok, view, _html} = live(conn, ~p"/settings")
 
@@ -42,7 +42,8 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
     DinnerPlans.Accounts.upsert_account!(%{
       bring_uuid: "user-1",
       email: "family@example.com",
-      refresh_token: "revoked"
+      refresh_token: "revoked",
+      household_id: account.household_id
     })
 
     assert view |> element("#sync-now") |> render_click() =~ "sign in again"
@@ -77,14 +78,27 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
   test "the calendar link can be reset", %{conn: conn, account: account} do
     BringStub.stub([])
     {:ok, view, _html} = live(conn, ~p"/settings")
-    old = account.calendar_token
+    old = DinnerPlans.Accounts.get_household!(account.household_id).calendar_token
 
     assert has_element?(view, ~s(#calendar-subscribe[href^="webcal://"][href$="#{old}.ics"]))
     assert has_element?(view, ~s(#calendar-copy[data-url$="#{old}.ics"]))
 
     view |> element("#calendar-reset") |> render_click()
-    new = DinnerPlans.Accounts.get_signed_in_account!(account.id).calendar_token
+    new = DinnerPlans.Accounts.get_household!(account.household_id).calendar_token
     assert new != old
     assert has_element?(view, ~s(#calendar-copy[data-url$="#{new}.ics"]))
+  end
+
+  test "an invite link can be made and replaced", %{conn: conn, account: account} do
+    BringStub.stub([])
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    refute has_element?(view, "#invite-copy")
+
+    view |> element("#invite-new") |> render_click()
+    first = DinnerPlans.Accounts.get_household!(account.household_id).invite_token
+    assert has_element?(view, ~s(#invite-copy[data-url$="/join/#{first}"]))
+
+    view |> element("#invite-new") |> render_click()
+    refute DinnerPlans.Accounts.get_household!(account.household_id).invite_token == first
   end
 end

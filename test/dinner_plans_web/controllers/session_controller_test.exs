@@ -30,6 +30,51 @@ defmodule DinnerPlansWeb.SessionControllerTest do
     assert {:ok, _view, _html} = live(recycle(conn), ~p"/")
   end
 
+  test "an invite link signs someone into the inviter's household, once", %{conn: conn} do
+    mine = account_fixture()
+    soup = Kitchen.create_meal!(%{title: "Soup"}, scope: mine)
+
+    invite =
+      DinnerPlans.Accounts.get_household!(mine.household_id) |> DinnerPlans.Accounts.new_invite!()
+
+    assert html_response(get(conn, ~p"/join/#{invite.invite_token}"), 200) =~ "plan together"
+
+    joined =
+      post(conn, ~p"/sign-in", %{
+        "account" => %{
+          "email" => "partner@example.com",
+          "password" => "secret",
+          "invite" => invite.invite_token
+        }
+      })
+
+    assert redirected_to(joined) == ~p"/"
+    partner = DinnerPlans.Accounts.get_signed_in_account!(get_session(joined, :account_id))
+    assert partner.household_id == mine.household_id
+    assert partner.id != mine.id
+    assert [%{id: id}] = Kitchen.list_meals!(scope: partner)
+    assert id == soup.id
+
+    used =
+      post(build_conn(), ~p"/sign-in", %{
+        "account" => %{
+          "email" => "family@example.com",
+          "password" => "secret",
+          "invite" => invite.invite_token
+        }
+      })
+
+    assert html_response(used, 200) =~ "used or replaced"
+    assert DinnerPlans.Accounts.get_signed_in_account!(mine.id).household_id == mine.household_id
+  end
+
+  test "signing in again stays in the same household", %{conn: conn} do
+    mine = account_fixture()
+    conn = sign_in_with(conn, "family@example.com", "secret")
+    assert get_session(conn, :account_id) == mine.id
+    assert DinnerPlans.Accounts.get_signed_in_account!(mine.id).household_id == mine.household_id
+  end
+
   test "a new account starts in its Bring! language, and a returning one keeps its choice", %{
     conn: conn
   } do

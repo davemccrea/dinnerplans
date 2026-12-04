@@ -47,7 +47,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
         }
       end)
 
-    with {:ok, session} <- Accounts.bring_session(context.tenant),
+    with {:ok, session} <- Accounts.bring_session(context.actor.id),
          {:ok, groups} <- drop_listed_staples(session, groups),
          :ok <- save_groups(session, groups) do
       ids = for group <- groups, item <- group.items, do: item.ingredient.id

@@ -44,7 +44,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     %{
       gochujang:
         Ash.read_one!(Ash.Query.filter(Ingredient, custom_name == "Gochujang"),
-          tenant: account.id
+          tenant: account.household_id
         )
     }
   end
@@ -215,7 +215,8 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     DinnerPlans.Accounts.upsert_account!(%{
       bring_uuid: "user-1",
       email: account.email,
-      refresh_token: "revoked"
+      refresh_token: "revoked",
+      household_id: account.household_id
     })
 
     view |> element("#send-to-bring") |> render_click()

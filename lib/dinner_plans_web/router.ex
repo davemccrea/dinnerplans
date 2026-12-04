@@ -21,6 +21,7 @@ defmodule DinnerPlansWeb.Router do
     pipe_through :browser
 
     get "/sign-in", SessionController, :new
+    get "/join/:invite", SessionController, :new
     post "/sign-in", SessionController, :create
     delete "/sign-out", SessionController, :delete
   end

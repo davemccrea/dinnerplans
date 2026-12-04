@@ -47,5 +47,5 @@ config :phoenix_live_view,
 config :phoenix,
   sort_verified_routes_query_params: true
 
-config :dinner_plans, allowed_emails: ["family@example.com"]
+config :dinner_plans, allowed_emails: ["family@example.com", "partner@example.com"]
 config :dinner_plans, bring_req_options: [plug: {Req.Test, DinnerPlans.Bring.Client}]

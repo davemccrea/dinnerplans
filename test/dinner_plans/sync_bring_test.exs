@@ -15,7 +15,7 @@ defmodule DinnerPlans.SyncBringTest do
     assert :ok = Kitchen.sync_bring(scope: account)
 
     assert [%{uuid: "lidl", default: true}, %{uuid: "ica", default: false}] =
-             Ash.read!(BringList, tenant: account.id) |> Enum.sort_by(& &1.name, :desc)
+             Ash.read!(BringList, tenant: account.household_id) |> Enum.sort_by(& &1.name, :desc)
 
     assert [%Ingredient{key: "Zwiebeln", name: "Onions"}] =
              Kitchen.list_ingredients!(load: :name, scope: account)
@@ -48,8 +48,8 @@ defmodule DinnerPlans.SyncBringTest do
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
     :ok = Kitchen.sync_bring(scope: account)
 
-    assert [%{uuid: "lidl"}] = Ash.read!(BringList, tenant: account.id)
-    assert %{store_list_id: nil} = Ash.reload!(onions, tenant: account.id)
+    assert [%{uuid: "lidl"}] = Ash.read!(BringList, tenant: account.household_id)
+    assert %{store_list_id: nil} = Ash.reload!(onions, tenant: account.household_id)
   end
 
   test "two accounts sharing a Bring! list each keep their own copy and catalog", %{
@@ -79,6 +79,23 @@ defmodule DinnerPlans.SyncBringTest do
     end
   end
 
+  test "a household keeps only the lists every member has in Bring!", %{account: account} do
+    partner =
+      account_fixture(%{
+        bring_uuid: "user-2",
+        email: "partner@example.com",
+        household_id: account.household_id
+      })
+
+    BringStub.stub(%{
+      "user-1" => [%{uuid: "lidl", name: "Lidl"}, %{uuid: "mine", name: "Mine"}],
+      "user-2" => [%{uuid: "lidl", name: "Lidl"}, %{uuid: "theirs", name: "Theirs"}]
+    })
+
+    assert :ok = Kitchen.sync_bring(scope: partner)
+    assert [%{uuid: "lidl"}] = Kitchen.list_bring_lists!(scope: account)
+  end
+
   test "a refresh token Bring! rejects signs the account out", %{account: account} do
     BringStub.stub([])
 
@@ -86,7 +103,8 @@ defmodule DinnerPlans.SyncBringTest do
       DinnerPlans.Accounts.upsert_account!(%{
         bring_uuid: "user-1",
         email: account.email,
-        refresh_token: "revoked"
+        refresh_token: "revoked",
+        household_id: account.household_id
       })
 
     assert {:error, error} = Kitchen.sync_bring(scope: account)

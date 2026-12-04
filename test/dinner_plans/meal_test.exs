@@ -10,7 +10,7 @@ defmodule DinnerPlans.MealTest do
     onions =
       Ash.create!(Ingredient, %{key: "Zwiebeln", names: %{"en-GB" => "Onions"}},
         action: :import_catalog_item,
-        tenant: account.id
+        tenant: account.household_id
       )
 
     %{account: account, onions: onions}
@@ -31,7 +31,7 @@ defmodule DinnerPlans.MealTest do
         },
         scope: account
       )
-      |> Ash.load!([meal_ingredients: :ingredient], tenant: account.id)
+      |> Ash.load!([meal_ingredients: :ingredient], tenant: account.household_id)
 
     assert [%{amount: "2 tbsp", ingredient: custom}, %{amount: nil, ingredient: %{id: onions_id}}] =
              meal.meal_ingredients
@@ -44,7 +44,7 @@ defmodule DinnerPlans.MealTest do
       scope: account
     )
 
-    assert length(Ash.read!(Ingredient, tenant: account.id)) == 2
+    assert length(Ash.read!(Ingredient, tenant: account.household_id)) == 2
   end
 
   test "a heading row has no ingredient, and can't be blank", %{account: account} do
@@ -56,7 +56,7 @@ defmodule DinnerPlans.MealTest do
         },
         scope: account
       )
-      |> Ash.load!(:meal_ingredients, tenant: account.id)
+      |> Ash.load!(:meal_ingredients, tenant: account.household_id)
 
     assert [%{heading: nil, ingredient_id: id}, %{heading: "Sauce", ingredient_id: nil}] =
              meal.meal_ingredients
@@ -81,7 +81,7 @@ defmodule DinnerPlans.MealTest do
       )
 
     assert [%{amount: "2"}] =
-             Ash.load!(meal, :meal_ingredients, tenant: account.id).meal_ingredients
+             Ash.load!(meal, :meal_ingredients, tenant: account.household_id).meal_ingredients
   end
 
   test "an ingredient row needs a name", %{account: account} do
@@ -116,7 +116,7 @@ defmodule DinnerPlans.MealTest do
     for d <- [-30, -3, 0, 2], do: Kitchen.plan_day!(Date.add(today, d), pie.id, scope: account)
 
     assert %{times_cooked: 3, last_cooked_on: ^today} =
-             Ash.load!(pie, [:times_cooked, :last_cooked_on], tenant: account.id)
+             Ash.load!(pie, [:times_cooked, :last_cooked_on], tenant: account.household_id)
 
     assert DinnerPlansWeb.CoreComponents.cooked_text(%{last_cooked_on: today, times_cooked: 3}) ==
              "Today · 3×"
@@ -128,7 +128,7 @@ defmodule DinnerPlans.MealTest do
 
     assert %{last_cooked_on: nil, times_cooked: 0} =
              Kitchen.create_meal!(%{title: "New"}, scope: account)
-             |> Ash.load!([:times_cooked, :last_cooked_on], tenant: account.id)
+             |> Ash.load!([:times_cooked, :last_cooked_on], tenant: account.household_id)
   end
 
   test "search matches every word in the title or the ingredients", %{account: account} do
