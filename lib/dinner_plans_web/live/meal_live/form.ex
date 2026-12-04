@@ -13,6 +13,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
      |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
      |> assign(:query, "")
      |> assign(:suggesting, false)
+     |> assign(:pasted, %{})
      |> load(params)
      |> allow_upload(:files,
        accept: Map.keys(MealFile.types()),
@@ -272,7 +273,11 @@ defmodule DinnerPlansWeb.MealLive.Form do
               </ul>
             </label>
           </div>
-          <p class="label">
+          <p :if={@pasted != %{}} id="tidying" class="label">
+            <span class="loading loading-spinner loading-xs"></span>
+            {gettext("Tidying your list…")}
+          </p>
+          <p :if={@pasted == %{}} class="label">
             <.icon name="hero-clipboard-document-list-mini" class="size-4" />
             {gettext("Paste a recipe's ingredient list to add it all at once")}
           </p>
@@ -562,9 +567,26 @@ defmodule DinnerPlansWeb.MealLive.Form do
   end
 
   # A recipe's list pasted whole: a row per line, its amount split off.
+  # With Claude, the rows come once it has dropped the recipe's notes; see handle_async.
   def handle_event("paste_ingredients", %{"text" => text}, socket) do
-    form = add_rows(socket, IngredientLine.parse_all(text))
-    {:reply, %{focus: "new-ingredient"}, socket |> assign(:query, "") |> assign_form(form)}
+    socket = assign(socket, :query, "")
+
+    if Claude.enabled?() do
+      known = Enum.map(socket.assigns.ingredient_names, &elem(&1, 0))
+      locale = socket.assigns.current_scope.locale
+
+      # A name per paste, so a second paste doesn't cancel the first; the text is kept
+      # until Claude answers, for the plain parser if it can't.
+      ref = make_ref()
+
+      socket
+      |> update(:pasted, &Map.put(&1, ref, text))
+      |> start_async({:tidy, ref}, fn -> Claude.tidy_ingredients(text, known, locale) end)
+      |> then(&{:reply, %{focus: "new-ingredient"}, assign_form(&1, &1.assigns.form)})
+    else
+      form = add_rows(socket, IngredientLine.parse_all(text))
+      {:reply, %{focus: "new-ingredient"}, assign_form(socket, form)}
+    end
   end
 
   def handle_event("suggest_ingredients", _params, socket) do
@@ -662,6 +684,18 @@ defmodule DinnerPlansWeb.MealLive.Form do
     |> assign(:suggesting, false)
     |> put_flash(:error, gettext("Couldn't suggest ingredients, try again"))
     |> then(&{:noreply, &1})
+  end
+
+  def handle_async({:tidy, ref}, result, socket) do
+    {text, pasted} = Map.pop(socket.assigns.pasted, ref)
+
+    rows =
+      case result do
+        {:ok, {:ok, [_ | _] = rows}} -> rows
+        _failed -> IngredientLine.parse_all(text)
+      end
+
+    {:noreply, socket |> assign(:pasted, pasted) |> assign_form(add_rows(socket, rows))}
   end
 
   # `{amount, name}` rows after the form's own, names matched like typed ones.

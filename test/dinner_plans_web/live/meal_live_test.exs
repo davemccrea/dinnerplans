@@ -92,12 +92,17 @@ defmodule DinnerPlansWeb.MealLiveTest do
              ~r/Chicken.*Sauce.*Onions/s
   end
 
-  test "pastes a recipe's ingredient list as one row per line", %{conn: conn} do
+  test "pastes a recipe's list as plain rows when Claude can't tidy it", %{conn: conn} do
+    Req.Test.stub(DinnerPlans.Claude, &Plug.Conn.send_resp(&1, 529, "overloaded"))
     {:ok, view, _html} = live(conn, ~p"/meals/new")
+    Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
 
     view
     |> element("#ingredient-rows")
     |> render_hook("paste_ingredients", %{text: "- 2 lök\n\n400 g mince\nsalt"})
+
+    render_async(view)
+    refute has_element?(view, "#tidying")
 
     assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
     assert has_element?(view, ~s(#ingredient-0-amount[value="2"]))
@@ -105,6 +110,32 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert has_element?(view, ~s(#ingredient-1-amount[value="400 g"]))
     assert has_element?(view, ~s(#ingredient-2-name[value="salt"]))
     refute has_element?(view, "#ingredient-3")
+  end
+
+  test "tidies a pasted recipe's list with Claude", %{conn: conn} do
+    test = self()
+
+    Req.Test.stub(DinnerPlans.Claude, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test, {:claude, JSON.decode!(body)})
+
+      answer =
+        ~s({"ingredients": [{"amount": "1", "name": "lök"}, {"amount": "½ tsp", "name": "Anise seeds"}]})
+
+      Req.Test.json(conn, claude_answer(answer))
+    end)
+
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+    Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
+    pasted = "- 1 onion, finely chopped\n- Heaping ½ teaspoon anise seeds (optional)"
+    view |> element("#ingredient-rows") |> render_hook("paste_ingredients", %{text: pasted})
+    render_async(view)
+
+    assert_received {:claude, %{"messages" => [%{"content" => content}]}}
+    assert content =~ pasted
+    assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
+    assert has_element?(view, ~s(#ingredient-1-name[value="Anise seeds"]))
+    assert has_element?(view, ~s(#ingredient-1-amount[value="½ tsp"]))
   end
 
   test "suggests ingredients for a new meal's title with Claude", %{conn: conn} do
@@ -117,13 +148,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
       answer =
         ~s({"ingredients": [{"amount": "2", "name": "lök"}, {"amount": "", "name": "salt"}]})
 
-      Req.Test.json(conn, %{
-        "stop_reason" => "end_turn",
-        "content" => [
-          %{"type" => "thinking", "thinking" => ""},
-          %{"type" => "text", "text" => answer}
-        ]
-      })
+      Req.Test.json(conn, claude_answer(answer))
     end)
 
     {:ok, view, _html} = live(conn, ~p"/meals/new")
@@ -134,8 +159,8 @@ defmodule DinnerPlansWeb.MealLiveTest do
     view |> element("#suggest-ingredients") |> render_click()
     render_async(view)
 
-    assert_received {:claude,
-                     %{"messages" => [%{"content" => "The dinner: Soup"}], "system" => system}}
+    assert_received {:claude, %{"messages" => [%{"content" => content}], "system" => system}}
+    assert content =~ "dinner: Soup"
 
     assert system =~ "Onions"
     assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
@@ -301,5 +326,15 @@ defmodule DinnerPlansWeb.MealLiveTest do
     view |> form("#meal-search", q: "", sort: "fewest_ingredients") |> render_change()
     assert_patch(view, ~p"/meals?sort=fewest_ingredients")
     assert has_element?(view, "#meal-pages", "Page 1 of 2")
+  end
+
+  defp claude_answer(text) do
+    %{
+      "stop_reason" => "end_turn",
+      "content" => [
+        %{"type" => "thinking", "thinking" => ""},
+        %{"type" => "text", "text" => text}
+      ]
+    }
   end
 end

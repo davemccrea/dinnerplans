@@ -24,11 +24,29 @@ defmodule DinnerPlans.Claude do
 
   @doc "The ingredients for `title` as `{amount, name}`, preferring the `known` names."
   def suggest_ingredients(title, known, locale) do
+    ingredients(known, locale, """
+    Suggest the ingredients for this dinner: #{title}
+    Give amounts for 4 servings in short metric form, like "500 g", "2 dl" or "1 tsp" (Swedish: "1 tsk"), or a count like "2". Leave the amount empty for things like salt and pepper.
+    """)
+  end
+
+  @doc "A recipe's pasted ingredient list as `{amount, name}`, preferring the `known` names."
+  def tidy_ingredients(text, known, locale) do
+    ingredients(known, locale, """
+    Turn this ingredient list, pasted from a recipe, into rows: one per ingredient, in the same order, optional ones included. Keep each amount's quantity and unit as the recipe writes them, without words like "heaping"; leave the amount empty when there is none.
+
+    <list>
+    #{text}
+    </list>
+    """)
+  end
+
+  defp ingredients(known, locale, task) do
     language = Map.get(@languages, locale, "British English")
 
     system = """
-    You list the ingredients a family needs to cook a dinner, for a shopping list.
-    Write in #{language}. Give amounts for 4 servings in short metric form, like "500 g", "2 dl" or "1 tsp" (Swedish: "1 tsk"), or a count like "2". Leave the amount empty for things like salt and pepper.
+    You write the ingredient rows of a family's dinner, for a shopping list.
+    Write names in #{language}, as a shop would: just the ingredient, without preparation, notes, "(optional)" or what it's for.
     When an ingredient is in the household's known list below, use that exact name.
 
     Known ingredients:
@@ -38,11 +56,11 @@ defmodule DinnerPlans.Claude do
     body = %{
       model: "claude-opus-5-5",
       max_tokens: 16_000,
-      # A refusal on a dinner title is a false positive; let the API retry another model.
+      # A refusal on a dinner is a false positive; let the API retry another model.
       fallbacks: "default",
       output_config: %{effort: "low", format: %{type: "json_schema", schema: @schema}},
       system: system,
-      messages: [%{role: "user", content: "The dinner: #{title}"}]
+      messages: [%{role: "user", content: task}]
     }
 
     case Req.post(req(), url: "/v1/messages", json: body) do
