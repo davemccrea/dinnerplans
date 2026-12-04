@@ -59,6 +59,9 @@ defmodule DinnerPlansWeb.MealLive.Index do
   defp sorted_value(%{protein_g: g}, "most_protein") when g != nil,
     do: "≈ " <> gettext("%{n} g protein", n: g)
 
+  defp sorted_value(%{protein_g: g, kcal: kcal}, "most_protein_per_kcal") when kcal != nil,
+    do: "≈ " <> gettext("%{n} g protein per 100 kcal", n: Float.round(g * 100 / kcal, 1))
+
   defp sorted_value(_meal, _sort), do: nil
 
   defp sorts do
@@ -69,7 +72,8 @@ defmodule DinnerPlansWeb.MealLive.Index do
       {gettext("Longest since cooked"), "longest_ago"},
       {gettext("Fewest ingredients"), "fewest_ingredients"},
       {gettext("Fewest calories"), "fewest_kcal"},
-      {gettext("Most protein"), "most_protein"}
+      {gettext("Most protein"), "most_protein"},
+      {gettext("Most protein per calorie"), "most_protein_per_kcal"}
     ]
   end
 

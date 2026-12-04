@@ -438,6 +438,14 @@ defmodule DinnerPlansWeb.MealLiveTest do
 
     view |> form("#meal-search", q: "", sort: "most_protein") |> render_change()
     assert view |> element("#meals") |> render() =~ ~r/Stew 03.*≈ 45 g protein.*Stew 02/s
+
+    # 30 g in 300 kcal beats 45 g in 900.
+    DinnerPlans.Repo.query!("UPDATE meals SET kcal = 300, protein_g = 30 WHERE title = 'Stew 04'")
+    DinnerPlans.Repo.query!("UPDATE meals SET kcal = 900, protein_g = 45 WHERE title = 'Stew 03'")
+    view |> form("#meal-search", q: "", sort: "most_protein_per_kcal") |> render_change()
+
+    assert view |> element("#meals") |> render() =~
+             ~r/Stew 04.*≈ 10.0 g protein per 100 kcal.*Stew 03.*≈ 5.0 g.*Stew 02.*≈ 1.1 g/s
   end
 
   defp claude_answer(text) do

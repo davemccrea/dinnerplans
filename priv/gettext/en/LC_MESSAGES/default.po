@@ -121,7 +121,7 @@ msgid "Links"
 msgstr ""
 
 #: lib/dinner_plans_web/components/layouts.ex:187
-#: lib/dinner_plans_web/live/meal_live/index.ex:81
+#: lib/dinner_plans_web/live/meal_live/index.ex:85
 #: lib/dinner_plans_web/live/meal_live/show.ex:48
 #: lib/dinner_plans_web/live/week_live.ex:201
 #, elixir-autogen, elixir-format
@@ -129,12 +129,12 @@ msgid "Meals"
 msgstr ""
 
 #: lib/dinner_plans_web/live/meal_live/form.ex:45
-#: lib/dinner_plans_web/live/meal_live/index.ex:83
+#: lib/dinner_plans_web/live/meal_live/index.ex:87
 #, elixir-autogen, elixir-format
 msgid "New meal"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:124
+#: lib/dinner_plans_web/live/meal_live/index.ex:128
 #, elixir-autogen, elixir-format
 msgid "No meals yet."
 msgstr ""
@@ -190,7 +190,7 @@ msgstr ""
 msgid "Next week"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:124
+#: lib/dinner_plans_web/live/meal_live/index.ex:128
 #: lib/dinner_plans_web/live/week_live.ex:582
 #, elixir-autogen, elixir-format
 msgid "No meals found."
@@ -393,7 +393,7 @@ msgstr ""
 msgid "Move %{name}; use the arrow keys"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:171
+#: lib/dinner_plans_web/live/meal_live/index.ex:175
 #, elixir-autogen, elixir-format
 msgid "Next page"
 msgstr ""
@@ -420,7 +420,7 @@ msgstr ""
 msgid "Only new or changed items go out again."
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:166
+#: lib/dinner_plans_web/live/meal_live/index.ex:170
 #, elixir-autogen, elixir-format
 msgid "Page %{page} of %{pages}"
 msgstr ""
@@ -435,7 +435,7 @@ msgstr ""
 msgid "Plan"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:161
+#: lib/dinner_plans_web/live/meal_live/index.ex:165
 #, elixir-autogen, elixir-format
 msgid "Previous page"
 msgstr ""
@@ -445,7 +445,7 @@ msgstr ""
 msgid "Remove %{name}"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:107
+#: lib/dinner_plans_web/live/meal_live/index.ex:111
 #, elixir-autogen, elixir-format
 msgid "Search meals or ingredients"
 msgstr ""
@@ -629,32 +629,32 @@ msgstr ""
 msgid "Sign in with your Bring! account to plan together."
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:66
+#: lib/dinner_plans_web/live/meal_live/index.ex:69
 #, elixir-autogen, elixir-format
 msgid "A–Z"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:70
+#: lib/dinner_plans_web/live/meal_live/index.ex:73
 #, elixir-autogen, elixir-format
 msgid "Fewest ingredients"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:67
+#: lib/dinner_plans_web/live/meal_live/index.ex:70
 #, elixir-autogen, elixir-format
 msgid "Least cooked"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:69
+#: lib/dinner_plans_web/live/meal_live/index.ex:72
 #, elixir-autogen, elixir-format
 msgid "Longest since cooked"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:68
+#: lib/dinner_plans_web/live/meal_live/index.ex:71
 #, elixir-autogen, elixir-format
 msgid "Most cooked"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:99
+#: lib/dinner_plans_web/live/meal_live/index.ex:103
 #, elixir-autogen, elixir-format
 msgid "Sort meals"
 msgstr ""
@@ -782,7 +782,7 @@ msgstr ""
 msgid "No cooking"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:149
+#: lib/dinner_plans_web/live/meal_live/index.ex:153
 #, elixir-autogen, elixir-format
 msgid "No ingredients"
 msgstr ""
@@ -906,7 +906,7 @@ msgid "%{n} kcal"
 msgstr ""
 
 #: lib/dinner_plans_web/components/core_components.ex:572
-#: lib/dinner_plans_web/live/meal_live/index.ex:140
+#: lib/dinner_plans_web/live/meal_live/index.ex:144
 #, elixir-autogen, elixir-format
 msgid "Estimated by Claude from the ingredients, per serving. Approximate."
 msgstr ""
@@ -988,12 +988,22 @@ msgstr ""
 msgid "Claude is estimating the nutrition…"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:71
+#: lib/dinner_plans_web/live/meal_live/index.ex:74
 #, elixir-autogen, elixir-format
 msgid "Fewest calories"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:72
+#: lib/dinner_plans_web/live/meal_live/index.ex:75
 #, elixir-autogen, elixir-format
 msgid "Most protein"
+msgstr ""
+
+#: lib/dinner_plans_web/live/meal_live/index.ex:63
+#, elixir-autogen, elixir-format, fuzzy
+msgid "%{n} g protein per 100 kcal"
+msgstr ""
+
+#: lib/dinner_plans_web/live/meal_live/index.ex:76
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Most protein per calorie"
 msgstr ""

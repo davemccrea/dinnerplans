@@ -53,7 +53,8 @@ defmodule DinnerPlans.Kitchen.Meal do
             :longest_ago,
             :fewest_ingredients,
             :fewest_kcal,
-            :most_protein
+            :most_protein,
+            :most_protein_per_kcal
           ]
         ]
 
@@ -83,6 +84,7 @@ defmodule DinnerPlans.Kitchen.Meal do
             # Meals without an estimate last, whichever way.
             :fewest_kcal -> [kcal: :asc_nils_last]
             :most_protein -> [protein_g: :desc_nils_last]
+            :most_protein_per_kcal -> [protein_per_100_kcal: :desc_nils_last]
             _ -> []
           end
 
@@ -195,6 +197,13 @@ defmodule DinnerPlans.Kitchen.Meal do
   end
 
   # A planned day counts as cooked once it arrives; the app doesn't record what was really cooked.
+  calculations do
+    # Lean and filling at once; nil without an estimate (kcal is never 0 when there is one).
+    calculate :protein_per_100_kcal,
+              :float,
+              expr(type(protein_g, :float) * 100 / type(kcal, :float))
+  end
+
   aggregates do
     count :times_cooked, :planned_days, filter: expr(date <= today())
     max :last_cooked_on, :planned_days, :date, filter: expr(date <= today())
