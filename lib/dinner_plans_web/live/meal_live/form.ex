@@ -220,7 +220,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
                 aria-autocomplete="list"
                 aria-controls="ingredient-suggestions"
                 aria-expanded={to_string(@matches != [])}
-                placeholder={gettext("Add ingredient")}
+                placeholder={gettext("Add ingredient, or paste a list")}
                 aria-label={gettext("Add ingredient")}
                 autocomplete="off"
                 enterkeyhint="enter"
@@ -255,6 +255,10 @@ defmodule DinnerPlansWeb.MealLive.Form do
               </ul>
             </label>
           </div>
+          <p class="label">
+            <.icon name="hero-clipboard-document-list-mini" class="size-4" />
+            {gettext("Paste a recipe's ingredient list to add it all at once")}
+          </p>
         </fieldset>
 
         <fieldset class="fieldset gap-2">
