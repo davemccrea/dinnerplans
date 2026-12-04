@@ -152,8 +152,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
             {gettext("Sort by category")}
           </button>
           <%!-- A list to read, with one box to add to it. Each row is a daisyUI .input (a label,
-               so a tap anywhere edits the details), stacked with join into one card. --%>
-          <div class="join join-vertical w-full">
+               so a tap anywhere edits the details), stacked with join into one card. An id, so
+               the buttons above appearing don't make LiveView swap it, losing Sortable. --%>
+          <div id="ingredient-list" class="join join-vertical w-full">
             <.inputs_for :let={row} field={@form[:meal_ingredients]} skip_hidden>
               <label
                 id={"ingredient-#{row.index}"}
@@ -458,7 +459,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
               order.splice(to, 0, ...order.splice(from, 1))
               this.pushEvent("reorder", {order}, then)
             }
-            Sortable.create(this.el.querySelector(".join"), {
+            Sortable.create(this.el.querySelector("#ingredient-list"), {
               handle: "[data-handle]",
               draggable: "[data-row]",
               animation: 150,
