@@ -143,7 +143,7 @@ defmodule DinnerPlansWeb.WeekLive do
           <h1 id="week-title" class="text-lg font-semibold tracking-tight">
             {relative_week(@monday)}
           </h1>
-          <p class="text-xs text-base-content/50">
+          <p class="text-sm text-base-content/50">
             {week_label(@monday)}
             <.link
               :if={@monday != Date.beginning_of_week(Date.utc_today())}
@@ -239,7 +239,7 @@ defmodule DinnerPlansWeb.WeekLive do
                 {day.date.day}
               </span>
             </span>
-            <ul class="menu list-col-grow w-full min-w-0 flex-nowrap p-0">
+            <ul class="menu list-col-grow w-full min-w-0 flex-nowrap p-0 text-base">
               <.dinner date={day.date} dinners={day.dinners} />
             </ul>
           </li>
@@ -362,18 +362,18 @@ defmodule DinnerPlansWeb.WeekLive do
                   {item.ingredient.name}
                   <span :if={item.amount} class="text-sm text-base-content/50">· {item.amount}</span>
                 </span>
-                <span :if={item.staple?} class="badge badge-ghost badge-xs shrink-0">
+                <span :if={item.staple?} class="badge badge-ghost badge-sm shrink-0">
                   {gettext("staple")}
                 </span>
                 <span
                   :if={item.ingredient.id in @sent}
-                  class="badge badge-success badge-soft badge-xs shrink-0"
+                  class="badge badge-success badge-soft badge-sm shrink-0"
                 >
                   {gettext("sent")}
                 </span>
                 <span
                   :if={@sent_week && item.ingredient.id in @changed}
-                  class="badge badge-primary badge-soft badge-xs shrink-0"
+                  class="badge badge-primary badge-soft badge-sm shrink-0"
                 >
                   {gettext("new")}
                 </span>
@@ -383,14 +383,14 @@ defmodule DinnerPlansWeb.WeekLive do
                 <div
                   tabindex="0"
                   role="button"
-                  class="btn btn-ghost btn-xs btn-square text-base-content/40"
+                  class="btn btn-ghost btn-sm btn-square text-base-content/40"
                   aria-label={gettext("Move %{name} to another shop", name: item.ingredient.name)}
                 >
                   <.icon name="hero-ellipsis-horizontal-mini" class="size-4" />
                 </div>
                 <ul
                   tabindex="0"
-                  class="dropdown-content menu z-30 w-44 rounded-box bg-base-100 p-1 shadow-lg"
+                  class="dropdown-content menu z-30 w-44 rounded-box bg-base-100 p-1 shadow-lg pointer-coarse:text-base"
                 >
                   <li class="menu-title">{gettext("Buy at")}</li>
                   <li :for={list <- @lists}>
@@ -443,17 +443,17 @@ defmodule DinnerPlansWeb.WeekLive do
             <h2 id="meal-picker-title" class="min-h-6 font-semibold">
               <span :if={@picking}>{weekday(@picking)} {@picking.day}</span>
             </h2>
-            <p class="min-h-4 truncate text-xs text-base-content/50">
+            <p class="min-h-5 truncate text-sm text-base-content/50">
               {@on_day not in [nil, []] && gettext("Now: %{meal}", meal: dinner_title(@on_day))}
             </p>
           </div>
-          <ul class="menu -mx-2 mb-2 w-auto p-0">
+          <ul class="menu -mx-2 mb-2 w-auto p-0 text-base">
             <li>
               <button
                 id="eat-out"
                 phx-click={JS.push("eat_out") |> hide_picker()}
                 data-fly-to={@picking}
-                class="justify-between"
+                class="justify-between py-2.5"
               >
                 <span class="flex items-center gap-2">
                   <.icon name="hero-building-storefront-mini" class="size-4 opacity-60" />
@@ -478,7 +478,11 @@ defmodule DinnerPlansWeb.WeekLive do
               class="input w-full"
             />
           </.form>
-          <ul id="choices" phx-update="stream" class="menu -mx-2 w-auto flex-nowrap overflow-y-auto">
+          <ul
+            id="choices"
+            phx-update="stream"
+            class="menu -mx-2 w-auto flex-nowrap overflow-y-auto text-base"
+          >
             <li
               id="choices-empty"
               class="hidden px-2 py-4 text-center text-sm text-base-content/60 only:block"
@@ -490,7 +494,7 @@ defmodule DinnerPlansWeb.WeekLive do
                 phx-click={(@toggling && JS.push("choose")) || JS.push("choose") |> hide_picker()}
                 phx-value-meal={meal.id}
                 data-fly-to={!@toggling && @picking}
-                class="justify-between"
+                class="justify-between py-2.5"
               >
                 <span class="flex flex-col items-start">
                   <span data-fly-title>{meal.title}</span>
@@ -508,7 +512,7 @@ defmodule DinnerPlansWeb.WeekLive do
             :if={String.trim(@query) != ""}
             id="add-meal"
             navigate={~p"/meals/new?#{[title: String.trim(@query)]}"}
-            class="btn btn-ghost btn-sm mt-1 justify-start"
+            class="btn btn-ghost mt-1 justify-start"
           >
             <.icon name="hero-plus-mini" class="size-4" />
             {gettext("Add “%{title}” as a new meal", title: String.trim(@query))}
@@ -619,7 +623,7 @@ defmodule DinnerPlansWeb.WeekLive do
           >
             {dinner_title(@dinners)}
           </span>
-          <span :if={@dinners == []} class="flex items-center gap-1 text-sm text-base-content/40">
+          <span :if={@dinners == []} class="flex items-center gap-1 text-base-content/40">
             <.icon name="hero-plus-mini" class="size-4" /> {gettext("Add meal(s)")}
           </span>
         </button>
@@ -628,7 +632,7 @@ defmodule DinnerPlansWeb.WeekLive do
           id={"clear-#{@date}"}
           phx-click="clear"
           phx-value-date={@date}
-          class="btn btn-ghost btn-xs btn-circle shrink-0 text-base-content/40 hover:text-error"
+          class="btn btn-ghost btn-sm btn-circle shrink-0 text-base-content/40 hover:text-error"
           aria-label={gettext("Clear %{day}'s dinner", day: weekday(@date))}
         >
           <.icon name="hero-x-mark-mini" class="size-4" />

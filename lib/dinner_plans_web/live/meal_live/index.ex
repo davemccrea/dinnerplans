@@ -76,7 +76,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
       <ul
         id="meals"
         phx-update="stream"
-        class="menu w-full rounded-box border border-base-300"
+        class="menu w-full rounded-box border border-base-300 text-base"
       >
         <li
           id="meals-empty"

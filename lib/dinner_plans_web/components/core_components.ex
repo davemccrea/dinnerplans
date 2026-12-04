@@ -549,7 +549,7 @@ defmodule DinnerPlansWeb.CoreComponents do
 
   def cooked(assigns) do
     ~H"""
-    <span :if={@meal.last_cooked_on} class="text-xs font-normal text-base-content/50">
+    <span :if={@meal.last_cooked_on} class="text-sm font-normal text-base-content/50">
       {cooked_text(@meal)}
     </span>
     """
