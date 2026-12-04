@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.0 (2026-12-04)
+
+**Meals**
+- When you paste an ingredient list, spices now go into a single Spices row, with each spice's name in the details.
+- Pasted ingredients that come with a note, not a quantity, now keep that note in the details.
+
+**Look and feel**
+- A noodle emoji now appears beside DinnerPlans in the header.
+
 ## v0.3.0 (2026-12-04)
 
 No user-facing changes in this release.
