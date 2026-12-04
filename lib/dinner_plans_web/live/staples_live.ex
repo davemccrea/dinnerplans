@@ -2,6 +2,7 @@ defmodule DinnerPlansWeb.StaplesLive do
   use DinnerPlansWeb, :live_view
 
   alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.Ingredient
 
   @impl true
   def mount(_params, _session, socket) do
@@ -68,11 +69,11 @@ defmodule DinnerPlansWeb.StaplesLive do
       </section>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".Suggest">
         // A tap on a suggestion adds it; arrows highlight one and Enter adds that.
+        import {options, step, highlight} from "@/js/combobox"
         export default {
           mounted() {
             this.active = -1
             const box = () => this.el.querySelector("[name=name]")
-            const options = () => [...this.el.querySelectorAll("[data-suggestion]")]
             const add = name => {
               box().value = name
               this.active = -1
@@ -88,30 +89,17 @@ defmodule DinnerPlansWeb.StaplesLive do
             })
             this.el.addEventListener("input", () => { this.active = -1 })
             this.el.addEventListener("keydown", e => {
-              const opts = options()
+              const opts = options(this)
               if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault()
-                const step = e.key === "ArrowDown" ? 1 : -1
-                this.active = Math.max(-1, Math.min(opts.length - 1, this.active + step))
-                this.highlight()
+                step(this, box(), e.key)
               } else if (e.key === "Enter" && opts[this.active]) {
                 e.preventDefault()
                 add(opts[this.active].dataset.suggestion)
               }
             })
           },
-          updated() { this.highlight() },
-          highlight() {
-            const opts = [...this.el.querySelectorAll("[data-suggestion]")]
-            if (this.active >= opts.length) this.active = -1
-            opts.forEach((o, i) => {
-              o.classList.toggle("menu-active", i === this.active)
-              o.setAttribute("aria-selected", i === this.active)
-            })
-            const box = this.el.querySelector("[name=name]")
-            if (this.active >= 0) box.setAttribute("aria-activedescendant", opts[this.active].id)
-            else box.removeAttribute("aria-activedescendant")
-          }
+          updated() { highlight(this, this.el.querySelector("[name=name]")) }
         }
       </script>
     </Layouts.app>
@@ -243,7 +231,11 @@ defmodule DinnerPlansWeb.StaplesLive do
 
   def handle_event("suggest", %{"kind" => kind, "name" => name}, socket) do
     {:noreply,
-     update(socket, :matches, &Map.put(&1, kind, matches(name, socket.assigns.ingredient_names)))}
+     update(
+       socket,
+       :matches,
+       &Map.put(&1, kind, Ingredient.matches(name, socket.assigns.ingredient_names))
+     )}
   end
 
   def handle_event("remove", %{"ingredient" => id, "kind" => kind}, socket) do
@@ -275,32 +267,7 @@ defmodule DinnerPlansWeb.StaplesLive do
     |> assign(:pantry, Kitchen.list_pantry!(opts))
   end
 
-  # Each name as shown, with both languages' names lowercased: add_staple and
-  # add_pantry find the ingredient by either.
-  defp ingredient_names(scope) do
-    for ingredient <- Kitchen.list_ingredients!(load: :name, scope: scope),
-        do:
-          {ingredient.name,
-           Enum.uniq(
-             Enum.map([ingredient.name | Map.values(ingredient.names)], &String.downcase/1)
-           )}
-  end
-
-  # Known ingredients containing what's typed, the ones starting with it first.
-  defp matches(typed, names) do
-    query = String.downcase(String.trim(typed))
-
-    if query == "",
-      do: [],
-      else:
-        for(
-          {name, aliases} <- names,
-          Enum.any?(aliases, &String.contains?(&1, query)),
-          do: {!Enum.any?(aliases, &String.starts_with?(&1, query)), name}
-        )
-        |> Enum.sort()
-        |> Enum.map(&elem(&1, 1))
-        |> Enum.uniq()
-        |> Enum.take(6)
-  end
+  # add_staple and add_pantry find the ingredient by either language's name.
+  defp ingredient_names(scope),
+    do: Ingredient.aliases(Kitchen.list_ingredients!(load: :name, scope: scope))
 end

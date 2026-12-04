@@ -8,7 +8,7 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     otp_app: :dinner_plans,
     domain: DinnerPlans.Kitchen,
     data_layer: AshPostgres.DataLayer,
-    notifiers: [Ash.Notifier.PubSub]
+    fragments: [DinnerPlans.Kitchen.HouseholdOwned]
 
   require Ash.Sort
 
@@ -110,23 +110,8 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     end
   end
 
-  # Every change reaches the household's open pages; see Kitchen.subscribe/1.
-  pub_sub do
-    module DinnerPlansWeb.Endpoint
-    prefix "kitchen"
-    publish_all :create, [:account_id]
-    publish_all :update, [:account_id]
-    publish_all :destroy, [:account_id]
-  end
-
-  multitenancy do
-    strategy :attribute
-    attribute :account_id
-  end
-
   attributes do
     uuid_primary_key :id
-    attribute :account_id, :uuid, allow_nil?: false
     attribute :key, :string, public?: true
     attribute :names, :map, default: %{}, allow_nil?: false, public?: true
     attribute :custom_name, :string, public?: true
@@ -159,5 +144,36 @@ defmodule DinnerPlans.Kitchen.Ingredient do
 
     DinnerPlans.Kitchen.find_ingredient_by_name!(name, opts) ||
       DinnerPlans.Kitchen.create_custom_ingredient!(name, opts)
+  end
+
+  @doc """
+  Each ingredient's name as shown, with every name it can be found by: both
+  languages, lowercased. Needs `:name` loaded.
+  """
+  def aliases(ingredients) do
+    for ingredient <- ingredients,
+        do:
+          {ingredient.name,
+           Enum.uniq(
+             Enum.map([ingredient.name | Map.values(ingredient.names)], &String.downcase/1)
+           )}
+  end
+
+  @doc "Up to six names from `aliases/1` containing `typed`, the ones starting with it first."
+  def matches(typed, aliases) do
+    query = String.downcase(String.trim(typed))
+
+    if query == "",
+      do: [],
+      else:
+        for(
+          {name, names} <- aliases,
+          Enum.any?(names, &String.contains?(&1, query)),
+          do: {!Enum.any?(names, &String.starts_with?(&1, query)), name}
+        )
+        |> Enum.sort()
+        |> Enum.map(&elem(&1, 1))
+        |> Enum.uniq()
+        |> Enum.take(6)
   end
 end

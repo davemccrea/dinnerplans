@@ -8,7 +8,7 @@ defmodule DinnerPlans.Kitchen.SentWeek do
     otp_app: :dinner_plans,
     domain: DinnerPlans.Kitchen,
     data_layer: AshPostgres.DataLayer,
-    notifiers: [Ash.Notifier.PubSub]
+    fragments: [DinnerPlans.Kitchen.HouseholdOwned]
 
   postgres do
     table "sent_weeks"
@@ -27,23 +27,8 @@ defmodule DinnerPlans.Kitchen.SentWeek do
     end
   end
 
-  # Every change reaches the household's open pages; see Kitchen.subscribe/1.
-  pub_sub do
-    module DinnerPlansWeb.Endpoint
-    prefix "kitchen"
-    publish_all :create, [:account_id]
-    publish_all :update, [:account_id]
-    publish_all :destroy, [:account_id]
-  end
-
-  multitenancy do
-    strategy :attribute
-    attribute :account_id
-  end
-
   attributes do
     uuid_primary_key :id
-    attribute :account_id, :uuid, allow_nil?: false
     attribute :monday, :date, allow_nil?: false, public?: true
     attribute :item_count, :integer, allow_nil?: false, public?: true
     # Empty for weeks sent before snapshots, so all of their list counts as changed.

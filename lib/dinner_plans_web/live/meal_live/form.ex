@@ -3,6 +3,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   alias DinnerPlans.Claude
   alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.Ingredient
   alias DinnerPlans.Kitchen.IngredientLine
   alias DinnerPlans.Kitchen.MealFile
 
@@ -89,17 +90,15 @@ defmodule DinnerPlansWeb.MealLive.Form do
       >
         <fieldset class="fieldset gap-2">
           <legend class={legend_class()}>{gettext("Title")}</legend>
-          <div class="flex items-center gap-2">
-            <.input
-              field={@form[:title]}
-              id="meal-title"
-              placeholder={gettext("e.g. Spaghetti bolognese")}
-              autocomplete="off"
-              required
-              wrapper_class="min-w-0 flex-1"
-              class="input w-full"
-            />
-          </div>
+          <.input
+            field={@form[:title]}
+            id="meal-title"
+            placeholder={gettext("e.g. Spaghetti bolognese")}
+            autocomplete="off"
+            required
+            wrapper_class="min-w-0"
+            class="input w-full"
+          />
         </fieldset>
 
         <fieldset
@@ -294,18 +293,16 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
         <fieldset class="fieldset gap-2">
           <legend class={legend_class()}>{gettext("Notes")}</legend>
-          <div class="flex items-start gap-2">
-            <.input
-              field={@form[:notes]}
-              id="meal-notes"
-              type="textarea"
-              rows="4"
-              placeholder={gettext("e.g. Kids like it with extra cheese; freezes well")}
-              aria-label={gettext("Notes")}
-              wrapper_class="min-w-0 flex-1"
-              class="textarea w-full"
-            />
-          </div>
+          <.input
+            field={@form[:notes]}
+            id="meal-notes"
+            type="textarea"
+            rows="4"
+            placeholder={gettext("e.g. Kids like it with extra cheese; freezes well")}
+            aria-label={gettext("Notes")}
+            wrapper_class="min-w-0"
+            class="textarea w-full"
+          />
         </fieldset>
 
         <fieldset id="link-rows" phx-hook=".EnterMovesOn" class="fieldset gap-2">
@@ -368,9 +365,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
               <.remove_button event="cancel_upload" ref={entry.ref} />
             </li>
           </ul>
-          <div class="flex items-center gap-2">
-            <.live_file_input upload={@uploads.files} class="file-input min-w-0 flex-1" />
-          </div>
+          <.live_file_input upload={@uploads.files} class="file-input w-full" />
           <p class="label">{gettext("PDF or photo, up to 20 MB")}</p>
         </fieldset>
 
@@ -392,11 +387,11 @@ defmodule DinnerPlansWeb.MealLive.Form do
         // details; arrows move the highlight; Enter in details goes back to the add box.
         // Rows move by dragging their handle, or by arrow keys on it.
         import Sortable from "@/vendor/sortable"
+        import {options, step, highlight} from "@/js/combobox"
         export default {
           mounted() {
             this.active = -1
             const box = () => this.el.querySelector("#new-ingredient")
-            const options = () => [...this.el.querySelectorAll("[data-suggestion]")]
             const add = (name, event = "add_ingredient") => {
               name = name.trim()
               if (!name) return
@@ -436,12 +431,10 @@ defmodule DinnerPlansWeb.MealLive.Form do
                 box().focus()
               }
               if (e.target.id !== "new-ingredient") return
-              const opts = options()
+              const opts = options(this)
               if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault()
-                const step = e.key === "ArrowDown" ? 1 : -1
-                this.active = Math.max(-1, Math.min(opts.length - 1, this.active + step))
-                this.highlight()
+                step(this, e.target, e.key)
               } else if (e.key === "Enter") {
                 e.preventDefault()
                 add(opts[this.active]?.dataset.suggestion ?? e.target.value)
@@ -476,18 +469,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
               if (e.target.id === "new-ingredient") this.active = -1
             })
           },
-          updated() { this.highlight() },
-          highlight() {
-            const opts = [...this.el.querySelectorAll("[data-suggestion]")]
-            if (this.active >= opts.length) this.active = -1
-            opts.forEach((o, i) => {
-              o.classList.toggle("menu-active", i === this.active)
-              o.setAttribute("aria-selected", i === this.active)
-            })
-            const box = this.el.querySelector("#new-ingredient")
-            if (this.active >= 0) box.setAttribute("aria-activedescendant", opts[this.active].id)
-            else box.removeAttribute("aria-activedescendant")
-          }
+          updated() { highlight(this, this.el.querySelector("#new-ingredient")) }
         }
       </script>
 
@@ -729,26 +711,10 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   defp assign_form(socket, form), do: socket |> assign(:form, to_form(form)) |> assign_matches()
 
-  # Known ingredients containing what's typed in the add box, the ones starting with it
-  # first.
+  # Known ingredients matching what's typed in the add box.
   defp assign_matches(socket) do
-    query = String.downcase(String.trim(socket.assigns[:query] || ""))
-
-    matches =
-      if query == "",
-        do: [],
-        else:
-          for(
-            {name, aliases} <- socket.assigns.ingredient_names,
-            Enum.any?(aliases, &String.contains?(&1, query)),
-            do: {!Enum.any?(aliases, &String.starts_with?(&1, query)), name}
-          )
-          |> Enum.sort()
-          |> Enum.map(&elem(&1, 1))
-          |> Enum.uniq()
-          |> Enum.take(6)
-
-    assign(socket, :matches, matches)
+    query = socket.assigns[:query] || ""
+    assign(socket, :matches, Ingredient.matches(query, socket.assigns.ingredient_names))
   end
 
   defp ingredient_forms(%Phoenix.HTML.Form{source: form}), do: ingredient_forms(form)
@@ -768,23 +734,12 @@ defmodule DinnerPlansWeb.MealLive.Form do
         do: message
   end
 
-  # Each name as shown, with every name it can be found by: both languages, lowercased.
-  # And every Bring! catalog name, lowercased, to tell custom ingredients apart.
+  # Every Bring! catalog name too, lowercased, to tell custom ingredients apart.
   defp assign_ingredient_names(socket, scope) do
     ingredients = Kitchen.list_ingredients!(load: :name, scope: scope)
 
     socket
-    |> assign(
-      :ingredient_names,
-      for(
-        ingredient <- ingredients,
-        do:
-          {ingredient.name,
-           Enum.uniq(
-             Enum.map([ingredient.name | Map.values(ingredient.names)], &String.downcase/1)
-           )}
-      )
-    )
+    |> assign(:ingredient_names, Ingredient.aliases(ingredients))
     |> assign(:pantry_names, for(%{pantry: true} = i <- ingredients, do: i.name))
     |> assign(
       :catalog_names,

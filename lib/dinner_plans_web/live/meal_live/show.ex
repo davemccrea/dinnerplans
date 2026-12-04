@@ -8,7 +8,8 @@ defmodule DinnerPlansWeb.MealLive.Show do
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
-    {:ok, load(socket, Kitchen.get_meal!(id, load: @load, scope: socket.assigns.current_scope))}
+    meal = Kitchen.get_meal!(id, load: @load, scope: socket.assigns.current_scope)
+    {:ok, assign(socket, :meal, meal)}
   end
 
   # Someone else in the household changed something; this meal may be gone.
@@ -18,12 +19,10 @@ defmodule DinnerPlansWeb.MealLive.Show do
            load: @load,
            scope: socket.assigns.current_scope
          ) do
-      {:ok, meal} -> {:noreply, load(socket, meal)}
+      {:ok, meal} -> {:noreply, assign(socket, :meal, meal)}
       {:error, _} -> {:noreply, push_navigate(socket, to: ~p"/meals")}
     end
   end
-
-  defp load(socket, meal), do: assign(socket, :meal, meal)
 
   @impl true
   def render(assigns) do

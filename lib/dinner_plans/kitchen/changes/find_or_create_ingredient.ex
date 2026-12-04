@@ -5,7 +5,7 @@ defmodule DinnerPlans.Kitchen.Changes.FindOrCreateIngredient do
   """
   use Ash.Resource.Change
 
-  alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.Ingredient
 
   @impl true
   def change(changeset, _opts, _context) do
@@ -15,11 +15,7 @@ defmodule DinnerPlans.Kitchen.Changes.FindOrCreateIngredient do
       name not in [nil, ""] ->
         # In a before_action so validating a form never creates ingredients.
         Ash.Changeset.before_action(changeset, fn changeset ->
-          opts = [tenant: changeset.tenant]
-
-          ingredient =
-            Kitchen.find_ingredient_by_name!(name, opts) ||
-              Kitchen.create_custom_ingredient!(name, opts)
+          ingredient = Ingredient.named!(name, tenant: changeset.tenant)
 
           changeset
           |> Ash.Changeset.force_change_attribute(:ingredient_id, ingredient.id)
