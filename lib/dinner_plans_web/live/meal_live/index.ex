@@ -8,7 +8,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
-    {:ok, assign(socket, :page_title, gettext("Meals"))}
+    {:ok, socket}
   end
 
   @impl true
@@ -33,7 +33,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
     meals =
       Kitchen.search_meals!(q, %{sort: socket.assigns.sort},
         page: [limit: @per_page, offset: (page - 1) * @per_page, count: true],
-        load: [:times_cooked, :last_cooked_on, :ingredient_count],
+        load: [:last_cooked_on, :ingredient_count],
         scope: socket.assigns.current_scope
       )
 

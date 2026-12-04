@@ -3,7 +3,7 @@ defmodule DinnerPlansWeb.MealLive.Show do
 
   alias DinnerPlans.Kitchen
 
-  @load [:times_cooked, :last_cooked_on, meal_ingredients: :ingredient_name, files: []]
+  @load [:last_cooked_on, meal_ingredients: :ingredient_name, files: []]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do

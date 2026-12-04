@@ -541,23 +541,16 @@ defmodule DinnerPlansWeb.CoreComponents do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
   end
 
-  @doc """
-  When a meal was last cooked and how often, e.g. "3 weeks ago · 12×" (no count when once); nothing if it never was.
-  Needs the meal's `last_cooked_on` and `times_cooked` loaded; `count={false}` leaves out how often.
-  """
+  @doc "When a meal was last cooked, e.g. \"3 weeks ago\"; nothing if it never was. Needs `last_cooked_on` loaded."
   attr :meal, :map, required: true
-  attr :count, :boolean, default: true
 
   def cooked(assigns) do
     ~H"""
     <span :if={@meal.last_cooked_on} class="text-sm font-normal text-base-content/50">
-      {if @count, do: cooked_text(@meal), else: ago(@meal.last_cooked_on)}
+      {ago(@meal.last_cooked_on)}
     </span>
     """
   end
-
-  def cooked_text(%{last_cooked_on: date, times_cooked: 1}), do: ago(date)
-  def cooked_text(%{last_cooked_on: date, times_cooked: n}), do: "#{ago(date)} · #{n}×"
 
   @doc "An account's Bring! profile photo, or the first letter of its name or email."
   attr :account, :map, required: true

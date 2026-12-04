@@ -118,14 +118,6 @@ defmodule DinnerPlans.MealTest do
     assert %{times_cooked: 3, last_cooked_on: ^today} =
              Ash.load!(pie, [:times_cooked, :last_cooked_on], tenant: account.household_id)
 
-    assert DinnerPlansWeb.CoreComponents.cooked_text(%{last_cooked_on: today, times_cooked: 3}) ==
-             "Today · 3×"
-
-    assert DinnerPlansWeb.CoreComponents.cooked_text(%{
-             last_cooked_on: Date.add(today, -21),
-             times_cooked: 1
-           }) == "3 weeks ago"
-
     assert %{last_cooked_on: nil, times_cooked: 0} =
              Kitchen.create_meal!(%{title: "New"}, scope: account)
              |> Ash.load!([:times_cooked, :last_cooked_on], tenant: account.household_id)
