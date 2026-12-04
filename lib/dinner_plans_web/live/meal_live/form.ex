@@ -103,7 +103,11 @@ defmodule DinnerPlansWeb.MealLive.Form do
           </div>
         </fieldset>
 
-        <fieldset id="ingredient-rows" phx-hook=".IngredientEntry" class="fieldset gap-2">
+        <fieldset
+          id="ingredient-rows"
+          phx-hook=".IngredientEntry"
+          class="fieldset min-w-0 grid-cols-1 gap-2"
+        >
           <legend class={legend_class()}>{gettext("Ingredients")}</legend>
           <%!-- Only for a new list: suggestions on top of a real one would be duplicates --%>
           <button
