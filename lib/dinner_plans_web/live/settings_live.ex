@@ -232,7 +232,7 @@ defmodule DinnerPlansWeb.SettingsLive do
           <h2 class="text-lg font-semibold tracking-tight">{gettext("Share planning")}</h2>
           <p class="text-sm text-base-content/60">
             {gettext(
-              "Send this link to someone you shop with. They sign in with their own Bring! account and plan with you: same meals, week and staples. The link works once."
+              "Send this link to someone you shop with. They sign in with their own Bring! account and plan with you: same meals, week and regulars. The link works once."
             )}
           </p>
           <div class="flex flex-wrap gap-2">

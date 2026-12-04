@@ -16,8 +16,8 @@ msgstr ""
 msgid "Actions"
 msgstr "Åtgärder"
 
-#: lib/dinner_plans_web/components/layouts.ex:226
-#: lib/dinner_plans_web/components/layouts.ex:241
+#: lib/dinner_plans_web/components/layouts.ex:227
+#: lib/dinner_plans_web/components/layouts.ex:242
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr "Försöker återansluta"
@@ -37,15 +37,15 @@ msgstr "Varje Bring!-lista är en butik. Nya ingredienser hamnar i standardlista
 msgid "No Bring! lists yet. Press Sync now."
 msgstr "Inga Bring!-listor än. Tryck på Synka nu."
 
-#: lib/dinner_plans_web/components/layouts.ex:60
-#: lib/dinner_plans_web/components/layouts.ex:189
+#: lib/dinner_plans_web/components/layouts.ex:61
+#: lib/dinner_plans_web/components/layouts.ex:190
 #: lib/dinner_plans_web/live/settings_live.ex:11
 #: lib/dinner_plans_web/live/settings_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr "Inställningar"
 
-#: lib/dinner_plans_web/components/layouts.ex:233
+#: lib/dinner_plans_web/components/layouts.ex:234
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr "Något gick fel!"
@@ -70,13 +70,13 @@ msgstr "Synkat med Bring!"
 msgid "Syncing…"
 msgstr "Synkar…"
 
-#: lib/dinner_plans_web/components/layouts.ex:218
+#: lib/dinner_plans_web/components/layouts.ex:219
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr "Ingen internetanslutning"
 
 #: lib/dinner_plans_web/components/core_components.ex:81
-#: lib/dinner_plans_web/components/layouts.ex:135
+#: lib/dinner_plans_web/components/layouts.ex:136
 #: lib/dinner_plans_web/live/week_live.ex:349
 #, elixir-autogen, elixir-format
 msgid "close"
@@ -126,7 +126,7 @@ msgstr "Ingredienser"
 msgid "Links"
 msgstr "Länkar"
 
-#: lib/dinner_plans_web/components/layouts.ex:186
+#: lib/dinner_plans_web/components/layouts.ex:187
 #: lib/dinner_plans_web/live/meal_live/index.ex:11
 #: lib/dinner_plans_web/live/meal_live/index.ex:71
 #: lib/dinner_plans_web/live/week_live.ex:191
@@ -257,7 +257,7 @@ msgstr "Ingen Bring!-lista än"
 msgid "Sending…"
 msgstr "Skickar…"
 
-#: lib/dinner_plans_web/live/staples_live.ex:113
+#: lib/dinner_plans_web/live/staples_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Shop"
 msgstr "Butik"
@@ -309,7 +309,7 @@ msgstr[1] "för %{count} år sedan"
 msgid "Account"
 msgstr "Konto"
 
-#: lib/dinner_plans_web/live/staples_live.ex:97
+#: lib/dinner_plans_web/live/staples_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "Add"
 msgstr "Lägg till"
@@ -354,7 +354,7 @@ msgstr "Handla på"
 msgid "Close"
 msgstr "Stäng"
 
-#: lib/dinner_plans_web/live/staples_live.ex:111
+#: lib/dinner_plans_web/live/staples_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Default list"
 msgstr "Standardlista"
@@ -376,11 +376,6 @@ msgstr "Middagar"
 #, elixir-autogen, elixir-format
 msgid "Eating out"
 msgstr "Äter ute"
-
-#: lib/dinner_plans_web/live/week_live.ex:275
-#, elixir-autogen, elixir-format
-msgid "Edit staples"
-msgstr "Redigera basvaror"
 
 #: lib/dinner_plans_web/controllers/session_html/new.html.heex:19
 #, elixir-autogen, elixir-format
@@ -432,22 +427,12 @@ msgstr "Nästa sida"
 msgid "Next: groceries"
 msgstr "Nästa: handla"
 
-#: lib/dinner_plans_web/live/staples_live.ex:44
-#, elixir-autogen, elixir-format
-msgid "No staples yet. Add milk, eggs, butter…"
-msgstr "Inga basvaror än. Lägg till mjölk, ägg, smör…"
-
 #: lib/dinner_plans_web/live/meal_live/form.ex:288
 #: lib/dinner_plans_web/live/meal_live/form.ex:296
 #: lib/dinner_plans_web/live/meal_live/show.ex:75
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr "Anteckningar"
-
-#: lib/dinner_plans_web/live/week_live.ex:328
-#, elixir-autogen, elixir-format
-msgid "Nothing to buy yet. Plan a dinner or add some staples."
-msgstr "Inget att köpa än. Planera en middag eller lägg till basvaror."
 
 #: lib/dinner_plans_web/live/week_live.ex:513
 #, elixir-autogen, elixir-format
@@ -474,7 +459,7 @@ msgstr "Sida %{page} av %{pages}"
 msgid "Password"
 msgstr "Lösenord"
 
-#: lib/dinner_plans_web/components/layouts.ex:185
+#: lib/dinner_plans_web/components/layouts.ex:186
 #: lib/dinner_plans_web/live/week_live.ex:18
 #, elixir-autogen, elixir-format
 msgid "Plan"
@@ -485,7 +470,7 @@ msgstr "Plan"
 msgid "Previous page"
 msgstr "Föregående sida"
 
-#: lib/dinner_plans_web/live/staples_live.ex:125
+#: lib/dinner_plans_web/live/staples_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "Remove %{name}"
 msgstr "Ta bort %{name}"
@@ -547,19 +532,6 @@ msgstr "Inloggad som"
 msgid "Signing in…"
 msgstr "Loggar in…"
 
-#: lib/dinner_plans_web/live/staples_live.ex:43
-#, elixir-autogen, elixir-format
-msgid "Staple"
-msgstr "Basvara"
-
-#: lib/dinner_plans_web/components/layouts.ex:187
-#: lib/dinner_plans_web/live/staples_live.ex:9
-#: lib/dinner_plans_web/live/staples_live.ex:30
-#: lib/dinner_plans_web/live/week_live.ex:295
-#, elixir-autogen, elixir-format
-msgid "Staples"
-msgstr "Basvaror"
-
 #: lib/dinner_plans_web/live/settings_live.ex:36
 #, elixir-autogen, elixir-format
 msgid "Theme"
@@ -590,7 +562,7 @@ msgstr "Använd %{name}"
 msgid "Week sorted."
 msgstr "Veckan är klar."
 
-#: lib/dinner_plans_web/live/staples_live.ex:32
+#: lib/dinner_plans_web/live/staples_live.ex:33
 #, elixir-autogen, elixir-format
 msgid "What you buy most weeks, whatever's for dinner. They go out with the week's shopping list."
 msgstr "Det du köper nästan varje vecka, oavsett vad det blir till middag. De följer med veckans inköpslista."
@@ -610,7 +582,7 @@ msgstr "Igår"
 msgid "e.g. Kids like it with extra cheese; freezes well"
 msgstr "t.ex. Barnen gillar extra ost; går bra att frysa"
 
-#: lib/dinner_plans_web/live/staples_live.ex:42
+#: lib/dinner_plans_web/live/staples_live.ex:43
 #, elixir-autogen, elixir-format
 msgid "e.g. Milk"
 msgstr "t.ex. Mjölk"
@@ -620,11 +592,6 @@ msgstr "t.ex. Mjölk"
 #, elixir-autogen, elixir-format
 msgid "new"
 msgstr "ny"
-
-#: lib/dinner_plans_web/live/week_live.ex:405
-#, elixir-autogen, elixir-format
-msgid "staple"
-msgstr "basvara"
 
 #: lib/dinner_plans_web/live/settings_live.ex:54
 #: lib/dinner_plans_web/live/settings_live.ex:58
@@ -698,11 +665,6 @@ msgstr "Skapa en ny länk"
 msgid "Make invite link"
 msgstr "Skapa inbjudningslänk"
 
-#: lib/dinner_plans_web/live/settings_live.ex:234
-#, elixir-autogen, elixir-format
-msgid "Send this link to someone you shop with. They sign in with their own Bring! account and plan with you: same meals, week and staples. The link works once."
-msgstr "Skicka länken till någon du handlar med. De loggar in med sitt eget Bring!-konto och planerar med dig: samma rätter, vecka och basvaror. Länken fungerar en gång."
-
 #: lib/dinner_plans_web/live/settings_live.ex:232
 #, elixir-autogen, elixir-format
 msgid "Share planning"
@@ -763,27 +725,27 @@ msgstr "%{count} av 7 dagar planerade"
 msgid "Add meal(s)"
 msgstr "Lägg till rätt(er)"
 
-#: lib/dinner_plans_web/components/layouts.ex:129
+#: lib/dinner_plans_web/components/layouts.ex:130
 #, elixir-autogen, elixir-format
 msgid "Install"
 msgstr "Installera"
 
-#: lib/dinner_plans_web/components/layouts.ex:112
+#: lib/dinner_plans_web/components/layouts.ex:113
 #, elixir-autogen, elixir-format
 msgid "It opens full screen, like any other app."
 msgstr "Den öppnas i helskärm, precis som andra appar."
 
-#: lib/dinner_plans_web/components/layouts.ex:118
+#: lib/dinner_plans_web/components/layouts.ex:119
 #, elixir-autogen, elixir-format
 msgid "Open the browser's menu, then Install app."
 msgstr "Öppna webbläsarens meny och välj Installera app."
 
-#: lib/dinner_plans_web/components/layouts.ex:110
+#: lib/dinner_plans_web/components/layouts.ex:111
 #, elixir-autogen, elixir-format
 msgid "Put DinnerPlans on your home screen"
 msgstr "Lägg DinnerPlans på hemskärmen"
 
-#: lib/dinner_plans_web/components/layouts.ex:115
+#: lib/dinner_plans_web/components/layouts.ex:116
 #, elixir-autogen, elixir-format
 msgid "Tap Share, then Add to Home Screen."
 msgstr "Tryck på Dela och sedan Lägg till på hemskärmen."
@@ -833,45 +795,15 @@ msgstr "Snyggar till listan…"
 msgid "At home"
 msgstr "Hemma"
 
-#: lib/dinner_plans_web/live/staples_live.ex:62
-#, elixir-autogen, elixir-format
-msgid "Nothing in the pantry yet. Add flour, oil, spices…"
-msgstr "Inget i skafferiet än. Lägg till mjöl, olja, kryddor…"
-
-#: lib/dinner_plans_web/live/staples_live.ex:49
-#, elixir-autogen, elixir-format
-msgid "Pantry"
-msgstr "Skafferi"
-
-#: lib/dinner_plans_web/live/staples_live.ex:61
-#, elixir-autogen, elixir-format
-msgid "Pantry item"
-msgstr "Skafferivara"
-
-#: lib/dinner_plans_web/live/week_live.ex:429
-#, elixir-autogen, elixir-format
-msgid "Shop and pantry for %{name}"
-msgstr "Butik och skafferi för %{name}"
-
-#: lib/dinner_plans_web/live/week_live.ex:465
-#, elixir-autogen, elixir-format
-msgid "Usually in the pantry"
-msgstr "Brukar finnas i skafferiet"
-
-#: lib/dinner_plans_web/live/staples_live.ex:51
+#: lib/dinner_plans_web/live/staples_live.ex:52
 #, elixir-autogen, elixir-format
 msgid "What you usually have at home. It stays unticked on the week's shopping list, for when you run low."
 msgstr "Det ni brukar ha hemma. Det står oavbockat på veckans inköpslista, för när det börjar ta slut."
 
-#: lib/dinner_plans_web/live/staples_live.ex:60
+#: lib/dinner_plans_web/live/staples_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "e.g. Flour"
 msgstr "t.ex. Mjöl"
-
-#: lib/dinner_plans_web/live/week_live.ex:408
-#, elixir-autogen, elixir-format
-msgid "pantry"
-msgstr "skafferi"
 
 #: lib/dinner_plans_web/live/settings_live.ex:88
 #, elixir-autogen, elixir-format
@@ -894,7 +826,76 @@ msgstr "Fler personer"
 msgid "Suggested ingredients are for this many people."
 msgstr "Föreslagna ingredienser räcker till så här många."
 
+#: lib/dinner_plans_web/live/week_live.ex:275
+#, elixir-autogen, elixir-format
+msgid "Edit regulars"
+msgstr "Redigera stamvaror"
+
+#: lib/dinner_plans_web/live/staples_live.ex:31
+#: lib/dinner_plans_web/live/week_live.ex:295
+#, elixir-autogen, elixir-format
+msgid "Every week"
+msgstr "Varje vecka"
+
+#: lib/dinner_plans_web/live/staples_live.ex:62
+#, elixir-autogen, elixir-format
+msgid "Item usually at home"
+msgstr "Vara som brukar finnas hemma"
+
+#: lib/dinner_plans_web/live/staples_live.ex:45
+#, elixir-autogen, elixir-format
+msgid "Nothing bought every week yet. Add milk, eggs, butter…"
+msgstr "Inget köps varje vecka än. Lägg till mjölk, ägg, smör…"
+
+#: lib/dinner_plans_web/live/staples_live.ex:63
+#, elixir-autogen, elixir-format
+msgid "Nothing kept at home yet. Add flour, oil, spices…"
+msgstr "Inget hemma än. Lägg till mjöl, olja, kryddor…"
+
+#: lib/dinner_plans_web/live/week_live.ex:328
+#, elixir-autogen, elixir-format
+msgid "Nothing to buy yet. Plan a dinner or add what you buy every week."
+msgstr "Inget att köpa än. Planera en middag eller lägg till det du köper varje vecka."
+
+#: lib/dinner_plans_web/live/week_live.ex:429
+#, elixir-autogen, elixir-format
+msgid "Options for %{name}"
+msgstr "Alternativ för %{name}"
+
+#: lib/dinner_plans_web/components/layouts.ex:188
+#: lib/dinner_plans_web/live/staples_live.ex:9
+#: lib/dinner_plans_web/live/staples_live.ex:30
+#, elixir-autogen, elixir-format
+msgid "Regulars"
+msgstr "Stamvaror"
+
+#: lib/dinner_plans_web/live/settings_live.ex:234
+#, elixir-autogen, elixir-format
+msgid "Send this link to someone you shop with. They sign in with their own Bring! account and plan with you: same meals, week and regulars. The link works once."
+msgstr "Skicka länken till någon du handlar med. De loggar in med sitt eget Bring!-konto och planerar med dig: samma rätter, vecka och stamvaror. Länken fungerar en gång."
+
 #: lib/dinner_plans_web/live/week_live.ex:342
 #, elixir-autogen, elixir-format
-msgid "Untick what you already have. The ⋯ menu moves an item to another shop, or marks it as usually in the pantry so it starts unticked every week."
-msgstr "Bocka ur det du redan har hemma. Med ⋯-menyn flyttar du en vara till en annan butik, eller markerar att den brukar finnas i skafferiet så att den är urbockad varje vecka."
+msgid "Untick what you already have. The ⋯ menu moves an item to another shop, or marks it as usually at home so it starts unticked every week."
+msgstr "Bocka ur det du redan har hemma. Med ⋯-menyn flyttar du en vara till en annan butik, eller markerar att den brukar finnas hemma så att den är urbockad varje vecka."
+
+#: lib/dinner_plans_web/live/staples_live.ex:50
+#: lib/dinner_plans_web/live/week_live.ex:465
+#, elixir-autogen, elixir-format
+msgid "Usually at home"
+msgstr "Brukar finnas hemma"
+
+#: lib/dinner_plans_web/live/staples_live.ex:44
+#, elixir-autogen, elixir-format
+msgid "Weekly item"
+msgstr "Veckovara"
+
+#: lib/dinner_plans_web/live/week_live.ex:408
+#, elixir-autogen, elixir-format
+msgid "at home"
+msgstr "hemma"
+
+#: lib/dinner_plans_web/live/week_live.ex:405
+#, elixir-autogen, elixir-format
+msgid "weekly"
+msgstr "varje vecka"

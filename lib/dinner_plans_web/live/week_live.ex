@@ -272,7 +272,7 @@ defmodule DinnerPlansWeb.WeekLive do
           <div class="mb-2 flex items-baseline justify-between">
             <p class="text-sm font-medium text-base-content/60">{gettext("What's going in")}</p>
             <.link navigate={~p"/staples"} id="edit-staples" class="link text-sm text-base-content/60">
-              {gettext("Edit staples")}
+              {gettext("Edit regulars")}
             </.link>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -292,7 +292,7 @@ defmodule DinnerPlansWeb.WeekLive do
               phx-click="toggle_staples"
             >
               <.icon name="hero-star-mini" class="size-4" />
-              {gettext("Staples")} · {@staples_count}
+              {gettext("Every week")} · {@staples_count}
             </.chip>
           </div>
         </div>
@@ -325,7 +325,7 @@ defmodule DinnerPlansWeb.WeekLive do
         </div>
 
         <p :if={@shopping == []} id="nothing-to-buy" class="py-8 text-center text-base-content/50">
-          {gettext("Nothing to buy yet. Plan a dinner or add some staples.")}
+          {gettext("Nothing to buy yet. Plan a dinner or add what you buy every week.")}
         </p>
 
         <%!-- Until closed, then gone for good on this device. --%>
@@ -340,7 +340,7 @@ defmodule DinnerPlansWeb.WeekLive do
           <.icon name="hero-light-bulb" class="size-5 text-primary" />
           <span>
             {gettext(
-              "Untick what you already have. The ⋯ menu moves an item to another shop, or marks it as usually in the pantry so it starts unticked every week."
+              "Untick what you already have. The ⋯ menu moves an item to another shop, or marks it as usually at home so it starts unticked every week."
             )}
           </span>
           <button
@@ -402,10 +402,10 @@ defmodule DinnerPlansWeb.WeekLive do
                   <span :if={item.amount} class="text-sm text-base-content/50">· {item.amount}</span>
                 </span>
                 <span :if={item.staple?} class="badge badge-ghost badge-sm shrink-0">
-                  {gettext("staple")}
+                  {gettext("weekly")}
                 </span>
                 <span :if={item.pantry?} class="badge badge-ghost badge-sm shrink-0">
-                  {gettext("pantry")}
+                  {gettext("at home")}
                 </span>
                 <span
                   :if={item.ingredient.id in @sent}
@@ -426,7 +426,7 @@ defmodule DinnerPlansWeb.WeekLive do
                   tabindex="0"
                   role="button"
                   class="btn btn-ghost btn-sm btn-square text-base-content/40"
-                  aria-label={gettext("Shop and pantry for %{name}", name: item.ingredient.name)}
+                  aria-label={gettext("Options for %{name}", name: item.ingredient.name)}
                 >
                   <.icon name="hero-ellipsis-horizontal-mini" class="size-4" />
                 </div>
@@ -462,7 +462,7 @@ defmodule DinnerPlansWeb.WeekLive do
                       class="flex gap-2 whitespace-nowrap"
                     >
                       <.icon name="hero-archive-box-mini" class="size-4 opacity-60" />
-                      {gettext("Usually in the pantry")}
+                      {gettext("Usually at home")}
                       <.icon
                         :if={item.pantry?}
                         name="hero-check-mini"

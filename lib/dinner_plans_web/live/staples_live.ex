@@ -6,7 +6,7 @@ defmodule DinnerPlansWeb.StaplesLive do
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
-    {:ok, socket |> assign(:page_title, gettext("Staples")) |> load()}
+    {:ok, socket |> assign(:page_title, gettext("Regulars")) |> load()}
   end
 
   @impl true
@@ -27,7 +27,8 @@ defmodule DinnerPlansWeb.StaplesLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:staples}>
       <section class="space-y-4">
-        <h1 class="text-2xl font-semibold tracking-tight">{gettext("Staples")}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{gettext("Regulars")}</h1>
+        <h2 class="text-xl font-semibold tracking-tight">{gettext("Every week")}</h2>
         <p class="text-sm text-base-content/60">
           {gettext(
             "What you buy most weeks, whatever's for dinner. They go out with the week's shopping list."
@@ -40,13 +41,13 @@ defmodule DinnerPlansWeb.StaplesLive do
           items={@staples}
           lists={@lists}
           placeholder={gettext("e.g. Milk")}
-          label={gettext("Staple")}
-          empty={gettext("No staples yet. Add milk, eggs, butter…")}
+          label={gettext("Weekly item")}
+          empty={gettext("Nothing bought every week yet. Add milk, eggs, butter…")}
         />
       </section>
 
       <section class="mt-10 space-y-4">
-        <h2 class="text-xl font-semibold tracking-tight">{gettext("Pantry")}</h2>
+        <h2 class="text-xl font-semibold tracking-tight">{gettext("Usually at home")}</h2>
         <p class="text-sm text-base-content/60">
           {gettext(
             "What you usually have at home. It stays unticked on the week's shopping list, for when you run low."
@@ -58,8 +59,8 @@ defmodule DinnerPlansWeb.StaplesLive do
           items={@pantry}
           lists={@lists}
           placeholder={gettext("e.g. Flour")}
-          label={gettext("Pantry item")}
-          empty={gettext("Nothing in the pantry yet. Add flour, oil, spices…")}
+          label={gettext("Item usually at home")}
+          empty={gettext("Nothing kept at home yet. Add flour, oil, spices…")}
         />
       </section>
       <datalist id="ingredient-names">

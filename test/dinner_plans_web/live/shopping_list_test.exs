@@ -63,7 +63,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     view = open_shop(conn)
     view |> element("#pantry-#{gochujang.id}") |> render_click()
 
-    assert has_element?(view, "#item-#{gochujang.id} .badge", "pantry")
+    assert has_element?(view, "#item-#{gochujang.id} .badge", "at home")
     assert has_element?(view, "#shop-item-#{gochujang.id}:not([checked])")
     assert view |> element("#store-lidl") |> render() =~ ~r/Onions.*Gochujang/s
 
@@ -210,7 +210,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     view |> element("#shop-staples") |> render_click()
 
     # Onions are already in a dinner, so they show once, with the dinner's amounts.
-    assert has_element?(view, "#store-asian #item-#{tofu.id}", "staple")
+    assert has_element?(view, "#store-asian #item-#{tofu.id}", "weekly")
     assert has_element?(view, "#store-lidl li", "1 + 2")
 
     view |> element("#send-to-bring") |> render_click()
