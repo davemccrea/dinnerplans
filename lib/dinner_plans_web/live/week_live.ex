@@ -32,7 +32,6 @@ defmodule DinnerPlansWeb.WeekLive do
        monday: monday,
        step: :plan,
        picking: nil,
-       reviewing: false,
        send_failed: nil,
        skip_planned: [],
        skip_ingredients: [],
@@ -234,36 +233,7 @@ defmodule DinnerPlansWeb.WeekLive do
       </div>
 
       <div
-        :if={@step == :shop && @sent_week && @to_send == 0 && !@reviewing}
-        id="sent"
-        class="step-panel space-y-4 py-6 text-center"
-      >
-        <div
-          phx-mounted={
-            JS.transition({"ease-out duration-500", "opacity-0 scale-50", "opacity-100 scale-100"})
-          }
-          class="avatar avatar-placeholder"
-        >
-          <div class="w-14 rounded-full bg-success text-success-content">
-            <.icon name="hero-check-solid" class="size-7" />
-          </div>
-        </div>
-        <h2 class="text-2xl font-semibold tracking-tight">
-          {ngettext("1 item sent to Bring!", "%{count} items sent to Bring!", @sent_week.item_count)}
-        </h2>
-        <p class="text-base-content/60"><.sent_at id="sent-at" at={@sent_week.sent_at} /></p>
-        <div class="flex justify-center gap-2">
-          <.button phx-click="step" phx-value-step="plan" data-transition="step-previous">
-            {gettext("Back to dinners")}
-          </.button>
-          <.button id="review-list" variant="ghost" phx-click="review">
-            {gettext("Review the list")}
-          </.button>
-        </div>
-      </div>
-
-      <div
-        :if={@step == :shop && (!@sent_week || @to_send > 0 || @reviewing)}
+        :if={@step == :shop}
         id="shop-step"
         class="step-panel space-y-5 pb-24"
       >
@@ -296,7 +266,7 @@ defmodule DinnerPlansWeb.WeekLive do
           </div>
         </div>
 
-        <div :if={@sent_week} role="status" class="alert alert-soft text-sm">
+        <div :if={@sent_week} id="sent" role="status" class="alert alert-soft text-sm">
           <.icon name="hero-check-circle" class="size-5 text-success" />
           <span>
             {ngettext("Sent 1 item", "Sent %{count} items", @sent_week.item_count)}
@@ -649,10 +619,8 @@ defmodule DinnerPlansWeb.WeekLive do
 
   @impl true
   def handle_event("step", %{"step" => step}, socket) when step in ~w(plan shop) do
-    {:noreply, assign(socket, step: String.to_existing_atom(step), reviewing: false)}
+    {:noreply, assign(socket, :step, String.to_existing_atom(step))}
   end
-
-  def handle_event("review", _params, socket), do: {:noreply, assign(socket, :reviewing, true)}
 
   def handle_event("pick", %{"date" => date}, socket) do
     {:noreply, socket |> assign(:picking, Date.from_iso8601!(date)) |> search("")}
@@ -714,7 +682,7 @@ defmodule DinnerPlansWeb.WeekLive do
              scope: socket.assigns.current_scope
            ) do
         :ok ->
-          socket |> assign(send_failed: nil, reviewing: false) |> load_week()
+          socket |> assign(:send_failed, nil) |> load_week()
 
         {:error, error} ->
           assign(socket, :send_failed, %{

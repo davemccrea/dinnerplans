@@ -81,13 +81,11 @@ defmodule DinnerPlansWeb.ShoppingListTest do
                      %{"changes" => [%{"itemId" => "Zwiebeln", "spec" => "1 + 2"}]}}
 
     refute has_element?(view, "#send-failed")
-    assert has_element?(view, "#sent", "2 items sent")
+    assert has_element?(view, "#sent", "Sent 2 items")
 
     # Still sent after a reload, with nothing new to send.
     view = open_shop(conn)
-    assert has_element?(view, "#sent", "2 items sent")
-    refute has_element?(view, "#send-to-bring")
-    view |> element("#review-list") |> render_click()
+    assert has_element?(view, "#sent", "Sent 2 items")
     refute has_element?(view, "#send-to-bring")
   end
 
@@ -122,7 +120,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
              {"Zwiebeln", "1 + 2 + 3"}
            ]
 
-    assert has_element?(view, "#sent", "4 items sent")
+    assert has_element?(view, "#sent", "Sent 4 items")
   end
 
   test "items left off a send don't come back as new", %{conn: conn, gochujang: gochujang} do
@@ -177,7 +175,6 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert_received {:bring_saved, "lidl", %{"changes" => changes}}
     assert length(changes) == 2
 
-    view |> element("#review-list") |> render_click()
     view |> element("#shop-staples") |> render_click()
     refute has_element?(view, "#item-#{tofu.id}")
   end
