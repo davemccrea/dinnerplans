@@ -74,25 +74,25 @@ defmodule DinnerPlans.Kitchen.SendToBring do
         {:cont, {:ok, [group | acc]}}
 
       group, {:ok, acc} ->
-        if Enum.any?(group.items, & &1.staple?) do
-          case Client.list_items(session, group.store.uuid) do
-            {:ok, listed} ->
-              items =
-                Enum.reject(group.items, &(&1.staple? and bring_name(&1.ingredient) in listed))
-
-              {:cont, {:ok, [%{group | items: items} | acc]}}
-
-            {:error, reason} ->
-              {:halt, {:error, "#{group.store.name}: #{reason}"}}
-          end
-        else
-          {:cont, {:ok, [group | acc]}}
-        end
+        if Enum.any?(group.items, & &1.staple?),
+          do: drop_listed(session, group, acc),
+          else: {:cont, {:ok, [group | acc]}}
     end)
     |> then(fn
       {:ok, groups} -> {:ok, Enum.reverse(groups)}
       error -> error
     end)
+  end
+
+  defp drop_listed(session, group, acc) do
+    case Client.list_items(session, group.store.uuid) do
+      {:ok, listed} ->
+        items = Enum.reject(group.items, &(&1.staple? and bring_name(&1.ingredient) in listed))
+        {:cont, {:ok, [%{group | items: items} | acc]}}
+
+      {:error, reason} ->
+        {:halt, {:error, "#{group.store.name}: #{reason}"}}
+    end
   end
 
   defp bring_name(ingredient), do: ingredient.key || ingredient.custom_name

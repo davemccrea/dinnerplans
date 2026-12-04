@@ -1,7 +1,8 @@
 defmodule DinnerPlansWeb.SessionController do
   use DinnerPlansWeb, :controller
 
-  alias DinnerPlans.{Accounts, Kitchen}
+  alias DinnerPlans.Accounts
+  alias DinnerPlans.Kitchen
   alias DinnerPlansWeb.AccountAuth
 
   # Through an invite link (/join/:invite), signing in joins that household.

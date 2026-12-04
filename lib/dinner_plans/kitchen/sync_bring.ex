@@ -10,8 +10,9 @@ defmodule DinnerPlans.Kitchen.SyncBring do
   alias DinnerPlans.Accounts
   alias DinnerPlans.Bring.Client
   alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.BringList
+  alias DinnerPlans.Kitchen.Ingredient
   alias DinnerPlans.Repo
-  alias DinnerPlans.Kitchen.{BringList, Ingredient}
 
   @locales ["en-GB", "sv-SE"]
 
@@ -30,10 +31,10 @@ defmodule DinnerPlans.Kitchen.SyncBring do
       |> Ash.Query.filter(uuid not in ^uuids)
       |> Ash.bulk_destroy!(:destroy, %{}, opts)
 
-      unless Kitchen.default_bring_list!(opts) do
-        if first = List.first(lists),
-          do: first.uuid |> Kitchen.get_bring_list!(opts) |> Kitchen.make_default_list!(opts)
-      end
+      first = List.first(lists)
+
+      if first && !Kitchen.default_bring_list!(opts),
+        do: first.uuid |> Kitchen.get_bring_list!(opts) |> Kitchen.make_default_list!(opts)
 
       # Every language's name at once, so switching language needs no sync.
       for({locale, catalog} <- catalogs, item <- catalog, do: {item.key, {locale, item.name}})
@@ -99,21 +100,25 @@ defmodule DinnerPlans.Kitchen.SyncBring do
   end
 
   defp shared_lists(household_id) do
-    household_id
-    |> Accounts.list_signed_in_members!()
-    |> Enum.reduce_while(:none, fn account, acc ->
-      with {:ok, session} <- Accounts.bring_session(account.id),
-           {:ok, lists} <- Client.lists(session) do
-        refresh_profile(account, session)
-        {:cont, if(acc == :none, do: lists, else: shared(acc, lists))}
-      else
-        error -> {:halt, error}
-      end
-    end)
-    |> case do
+    lists =
+      household_id
+      |> Accounts.list_signed_in_members!()
+      |> Enum.reduce_while(:none, &add_member_lists/2)
+
+    case lists do
       :none -> {:error, "Nobody in the household is signed in to Bring!"}
       {:error, _} = error -> error
       lists -> {:ok, lists}
+    end
+  end
+
+  defp add_member_lists(account, acc) do
+    with {:ok, session} <- Accounts.bring_session(account.id),
+         {:ok, lists} <- Client.lists(session) do
+      refresh_profile(account, session)
+      {:cont, if(acc == :none, do: lists, else: shared(acc, lists))}
+    else
+      error -> {:halt, error}
     end
   end
 

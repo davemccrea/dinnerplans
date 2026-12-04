@@ -41,6 +41,16 @@ defmodule DinnerPlans.Claude do
     """)
   end
 
+  defp decode_ingredients(text) do
+    case JSON.decode(text || "") do
+      {:ok, %{"ingredients" => rows}} ->
+        {:ok, for(%{"name" => n, "details" => a} <- rows, do: {blank_nil(a), String.trim(n)})}
+
+      _ ->
+        {:error, "Claude's answer wasn't a list"}
+    end
+  end
+
   defp ingredients(known, pantry, locale, task) do
     language = Map.get(@languages, locale, "British English")
 
@@ -71,13 +81,9 @@ defmodule DinnerPlans.Claude do
 
     case Req.post(req(), url: "/v1/messages", json: body) do
       {:ok, %{status: 200, body: %{"stop_reason" => "end_turn", "content" => content}}} ->
-        text = Enum.find_value(content, &(&1["type"] == "text" && &1["text"]))
-
-        with {:ok, %{"ingredients" => rows}} <- JSON.decode(text || "") do
-          {:ok, for(%{"name" => n, "details" => a} <- rows, do: {blank_nil(a), String.trim(n)})}
-        else
-          _ -> {:error, "Claude's answer wasn't a list"}
-        end
+        content
+        |> Enum.find_value(&(&1["type"] == "text" && &1["text"]))
+        |> decode_ingredients()
 
       {:ok, %{status: 200, body: %{"stop_reason" => reason}}} ->
         {:error, "Claude stopped: #{reason}"}

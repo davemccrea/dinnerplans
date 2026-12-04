@@ -18,6 +18,10 @@ defmodule DinnerPlans.Kitchen.IngredientLine do
         )
   # Bullets, checkboxes and "1." list numbers; "1.5 dl" has no space after the dot.
   @bullet ~r/^(?:[-–•*·▪▢☐□◻]+|\d+[.)])\s+/u
+  @spoonful Regex.compile!(
+              "^(?:#{@number}(?:\\s*[-–]\\s*#{@number})?\\s*)?(?:#{Enum.join(@spoons, "|")})\\.?$|^(?:to taste|efter smak)$",
+              "iu"
+            )
 
   @doc """
   The pasted text's non-blank lines, as `{amount, name}`; amount is nil without a leading
@@ -33,11 +37,6 @@ defmodule DinnerPlans.Kitchen.IngredientLine do
       end
     end
   end
-
-  @spoonful Regex.compile!(
-              "^(?:#{@number}(?:\\s*[-–]\\s*#{@number})?\\s*)?(?:#{Enum.join(@spoons, "|")})\\.?$|^(?:to taste|efter smak)$",
-              "iu"
-            )
 
   @doc "Whether `amount` is measured in spoons or pinches: the recipe's business, not the shop's."
   def spoonful?(amount), do: amount =~ @spoonful

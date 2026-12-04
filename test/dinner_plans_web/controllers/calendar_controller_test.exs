@@ -1,7 +1,8 @@
 defmodule DinnerPlansWeb.CalendarControllerTest do
-  use DinnerPlansWeb.ConnCase
+  use DinnerPlansWeb.ConnCase, async: false
 
-  alias DinnerPlans.{Accounts, Kitchen}
+  alias DinnerPlans.Accounts
+  alias DinnerPlans.Kitchen
   alias DinnerPlansWeb.CalendarFeed
 
   test "lists a week either side of today, skipping eating out and other accounts", %{conn: conn} do

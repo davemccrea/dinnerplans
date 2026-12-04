@@ -1,7 +1,8 @@
 defmodule DinnerPlansWeb.SettingsLive do
   use DinnerPlansWeb, :live_view
 
-  alias DinnerPlans.{Accounts, Kitchen}
+  alias DinnerPlans.Accounts
+  alias DinnerPlans.Kitchen
   alias DinnerPlans.Kitchen.SentWeek
 
   @impl true

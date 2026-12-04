@@ -4,7 +4,8 @@ defmodule DinnerPlans.Kitchen do
   household (the tenant). Its column is still named `account_id`.
   """
 
-  # shortcut: the tenant column kept its old name to avoid a rename migration on every table; rename to household_id if it confuses.
+  # shortcut: the tenant column kept its old name to avoid a rename migration on every table;
+  # rename to household_id if it confuses.
   use Ash.Domain, otp_app: :dinner_plans, extensions: [AshPhoenix]
 
   resources do
