@@ -75,7 +75,15 @@ defmodule DinnerPlansWeb.MealLive.Form do
         </div>
       </div>
 
-      <.form for={@form} id="meal-form" phx-change="validate" phx-submit="save" class="space-y-4">
+      <%!-- novalidate: Ash's errors show instead of the browser's for required and url fields --%>
+      <.form
+        for={@form}
+        id="meal-form"
+        phx-change="validate"
+        phx-submit="save"
+        novalidate
+        class="space-y-4"
+      >
         <fieldset class="fieldset gap-2">
           <legend class={legend_class()}>{gettext("Title")}</legend>
           <div class="flex items-center gap-2">
@@ -627,7 +635,13 @@ defmodule DinnerPlansWeb.MealLive.Form do
     if links != [] and String.trim(List.last(links)) == "", do: links, else: links ++ [""]
   end
 
-  defp errors(form), do: AshPhoenix.Form.errors(form, format: :plaintext)
+  # Every row's errors too; the title shows its own under the field.
+  defp errors(form) do
+    for {path, errors} <- AshPhoenix.Form.errors(form, format: :simple, for_path: :all),
+        {field, message} <- errors,
+        {path, field} != {[], :title},
+        do: message
+  end
 
   # Each name as shown, with every name it can be found by: both languages, lowercased.
   defp ingredient_names(scope) do

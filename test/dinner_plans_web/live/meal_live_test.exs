@@ -176,6 +176,26 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert has_element?(view, "#meal-error")
   end
 
+  test "leaves validation to Ash, which shows a blank title's error", %{
+    account: account,
+    conn: conn
+  } do
+    [meal] = Kitchen.list_meals!(scope: account)
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
+
+    assert has_element?(view, "#meal-form[novalidate]")
+
+    view |> form("#meal-form", meal: %{title: ""}) |> render_submit()
+
+    assert has_element?(view, "#meal-form p.text-error", "is required")
+    refute has_element?(view, "#meal-error")
+
+    view |> element("#ingredient-rows") |> render_hook("add_heading", %{"name" => " "})
+    view |> form("#meal-form", meal: %{title: "Old"}) |> render_submit()
+
+    assert has_element?(view, "#meal-error", "a heading can't be blank")
+  end
+
   test "saves notes and shows them on the meal", %{account: account, conn: conn} do
     [meal] = Kitchen.list_meals!(scope: account)
     {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")

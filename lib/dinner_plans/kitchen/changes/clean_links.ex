@@ -15,7 +15,7 @@ defmodule DinnerPlans.Kitchen.Changes.CleanLinks do
     else
       Ash.Changeset.add_error(changeset,
         field: :links,
-        message: "must start with http:// or https://"
+        message: "Links must start with http:// or https://"
       )
     end
   end
