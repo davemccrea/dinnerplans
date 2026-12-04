@@ -66,16 +66,17 @@ defmodule DinnerPlansWeb.CoreComponents do
       role="alert"
       {@rest}
     >
-      <%!-- The app's raised base-100 surface; only the left edge and icon carry the colour. --%>
+      <%!-- The app's raised base-100 surface; only the left edge and icon carry the colour.
+        Info flashes confirm something was done, so they wear the app's success green and check. --%>
       <div class={[
         "flex w-full items-start gap-3 rounded-box border border-l-4 border-base-300 bg-base-100 py-3.5 pr-2 pl-4 shadow-lg sm:w-96",
-        @kind == :info && "border-l-info",
+        @kind == :info && "border-l-success",
         @kind == :error && "border-l-error"
       ]}>
         <.icon
           :if={@kind == :info}
-          name="hero-information-circle"
-          class="mt-0.5 size-5 shrink-0 text-info"
+          name="hero-check-circle"
+          class="mt-0.5 size-5 shrink-0 text-success"
         />
         <.icon
           :if={@kind == :error}

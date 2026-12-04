@@ -118,7 +118,12 @@ defmodule DinnerPlansWeb.Layouts do
 
   def flash_group(assigns) do
     ~H"""
-    <div id={@id} aria-live="polite">
+    <%!-- Bottom corner, stacked in one container, clear of the header (and the phone tab bar, app.css). --%>
+    <div
+      id={@id}
+      aria-live="polite"
+      class="toast z-50 bottom-[calc(1rem+env(safe-area-inset-bottom))] max-sm:inset-x-4 max-sm:w-auto sm:end-6 sm:bottom-6"
+    >
       <.flash kind={:info} flash={@flash} />
       <.flash kind={:error} flash={@flash} />
 
