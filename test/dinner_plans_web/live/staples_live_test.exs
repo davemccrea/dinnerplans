@@ -62,4 +62,16 @@ defmodule DinnerPlansWeb.StaplesLiveTest do
     refute has_element?(view, "#pantry-#{flour.id}")
     refute Kitchen.get_ingredient!(flour.id, scope: account).pantry
   end
+
+  test "the add boxes suggest known ingredients as you type", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/staples")
+    view |> form("#add-staple", %{name: "Onions"}) |> render_submit()
+
+    view |> form("#add-pantry", %{name: "oni"}) |> render_change()
+    assert has_element?(view, "#pantry-suggestions [data-suggestion='Onions']")
+    refute has_element?(view, "#staple-suggestions")
+
+    view |> form("#add-pantry", %{name: "Onions"}) |> render_submit()
+    refute has_element?(view, "#pantry-suggestions")
+  end
 end
