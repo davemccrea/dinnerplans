@@ -102,10 +102,10 @@ defmodule DinnerPlans.Claude do
 
   @doc """
   Estimated calories and grams of protein, carbs, fat and fiber per serving of a dish made from
-  `input`, its ingredient rows, for `serves` servings. Claude gives each row's grams and its
-  nutrition per 100 g; the arithmetic happens here.
+  `input`, its ingredient rows, and `pdfs`, the recipe's PDF files, for `serves` servings.
+  Claude gives each row's grams and its nutrition per 100 g; the arithmetic happens here.
   """
-  def estimate_nutrition(input, serves) do
+  def estimate_nutrition(input, serves, pdfs \\ []) do
     system = """
     You are a dietitian with a food composition table. For each ingredient row of a family's home-cooked dinner, give:
     - grams: how much of it the whole dish uses. Amounts are what the household buys for the whole dish; turn counts and volumes into grams ("1 tin" coconut milk is 400 g, "2" onions about 300 g). Where a row has no amount, use a typical amount for this dish. Use 0 for anything only listed for the shopping, like salt to taste.
@@ -115,12 +115,27 @@ defmodule DinnerPlans.Claude do
 
     # The question goes in the message: given only the list, Claude answers all zeros.
     task = """
-    Give the grams and nutrition per 100 g of each ingredient in this dinner.
+    Give the grams and nutrition per 100 g of each ingredient in this dinner.#{if pdfs != [], do: " The attached recipe PDFs say what goes in it and how much; where they and the rows below differ, go by the rows."}
 
     #{input}
     """
 
-    with {:ok, text} <- ask(system, task, @nutrition_schema),
+    content =
+      case pdfs do
+        [] ->
+          task
+
+        _ ->
+          for(
+            pdf <- pdfs,
+            do: %{
+              type: "document",
+              source: %{type: "base64", media_type: "application/pdf", data: Base.encode64(pdf)}
+            }
+          ) ++ [%{type: "text", text: task}]
+      end
+
+    with {:ok, text} <- ask(system, content, @nutrition_schema),
          {:ok, %{"ingredients" => [_ | _] = rows}} <- JSON.decode(text || ""),
          per_serving = per_serving(rows, serves),
          # No dinner has no calories; a zero is an answer Claude didn't work out.

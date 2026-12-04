@@ -157,6 +157,46 @@ defmodule DinnerPlans.MealTest do
     refute_received {:asked, _}
   end
 
+  test "Claude reads a meal's recipe PDFs for its nutrition, again when one comes or goes",
+       %{account: account} do
+    test = self()
+
+    Req.Test.stub(DinnerPlans.Claude, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      content = hd(JSON.decode!(body)["messages"])["content"]
+
+      send(
+        test,
+        {:documents, for(%{"type" => "document"} = d <- content, do: d["source"]["data"])}
+      )
+
+      row = %{name: "Pie", grams: 1000, kcal: 200, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0}
+
+      Req.Test.json(conn, %{
+        "stop_reason" => "end_turn",
+        "content" => [%{"type" => "text", "text" => JSON.encode!(%{ingredients: [row]})}]
+      })
+    end)
+
+    estimate = fn meal ->
+      Oban.drain_queue(queue: :default)
+      Kitchen.get_meal!(meal.id, scope: account)
+    end
+
+    meal = Kitchen.create_meal!(%{title: "Pie", serves: 4}, scope: account)
+    assert %{kcal: nil} = estimate.(meal)
+
+    # Photos aren't read; a PDF on its own is enough to ask.
+    Kitchen.add_meal_file!(meal.id, "pie.jpg", "jpeg", scope: account)
+    pdf = Kitchen.add_meal_file!(meal.id, "pie.pdf", "%PDF", scope: account)
+    assert %{kcal: 500} = estimate.(meal)
+    assert_received {:documents, [encoded]}
+    assert Base.decode64!(encoded) == "%PDF"
+
+    Kitchen.destroy_meal_file!(pdf, scope: account)
+    assert %{kcal: nil, nutrition_estimated_at: %DateTime{}} = estimate.(meal)
+  end
+
   test "an ingredient row needs a name", %{account: account} do
     assert {:error, _} =
              Kitchen.create_meal(%{title: "Soup", meal_ingredients: [%{ingredient_name: " "}]},

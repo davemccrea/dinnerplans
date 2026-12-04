@@ -125,17 +125,25 @@ defmodule DinnerPlans.Kitchen.Meal do
       require_atomic? false
       change DinnerPlans.Kitchen.Changes.NutritionInput
 
-      # A meal without ingredients is done at once, with no numbers.
-      change fn changeset, _context ->
+      # A meal without ingredients or recipe PDFs is done at once, with no numbers.
+      change fn changeset, context ->
+        pdfs =
+          DinnerPlans.Kitchen.MealFile
+          |> Ash.Query.filter(meal_id == ^changeset.data.id and content_type == "application/pdf")
+          |> Ash.Query.select([:data])
+          |> Ash.read!(Ash.Context.to_opts(context))
+          |> Enum.map(& &1.data)
+
         result =
-          case Ash.Changeset.get_attribute(changeset, :nutrition_input) do
-            nil ->
+          case {Ash.Changeset.get_attribute(changeset, :nutrition_input), pdfs} do
+            {nil, []} ->
               {:ok, %{}}
 
-            input ->
+            {input, pdfs} ->
               DinnerPlans.Claude.estimate_nutrition(
-                input,
-                Ash.Changeset.get_attribute(changeset, :serves)
+                input || "",
+                Ash.Changeset.get_attribute(changeset, :serves),
+                pdfs
               )
           end
 
@@ -150,6 +158,20 @@ defmodule DinnerPlans.Kitchen.Meal do
             Ash.Changeset.add_error(changeset, message)
         end
       end
+    end
+
+    # A recipe PDF came or went: estimate again.
+    update :forget_nutrition do
+      require_atomic? false
+
+      change fn changeset, _context ->
+        Ash.Changeset.force_change_attributes(
+          changeset,
+          Map.new(~w(nutrition_estimated_at kcal protein_g carbs_g fat_g fiber_g)a, &{&1, nil})
+        )
+      end
+
+      change run_oban_trigger(:estimate_nutrition)
     end
 
     # After the last failed try: no estimate until the ingredients change.

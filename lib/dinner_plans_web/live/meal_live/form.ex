@@ -746,20 +746,35 @@ defmodule DinnerPlansWeb.MealLive.Form do
           )
       end
 
-    case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
-      {:ok, meal} ->
-        consume_uploaded_entries(socket, :files, fn %{path: path}, entry ->
-          {:ok,
-           Kitchen.add_meal_file!(meal.id, entry.client_name, File.read!(path),
-             scope: socket.assigns.current_scope
-           )}
-        end)
-
-        {:noreply, push_navigate(socket, to: ~p"/meals/#{meal}")}
-
-      {:error, form} ->
+    case save(socket, params) do
+      {:ok, {:invalid, form}} ->
         {:noreply, assign_form(socket, form)}
+
+      {:ok, meal} ->
+        {:noreply, push_navigate(socket, to: ~p"/meals/#{meal}")}
     end
+  end
+
+  # One transaction, so the nutrition estimate the save starts sees the new PDFs.
+  # A form that won't submit wrote nothing, so it comes back as a value, not a rollback.
+  defp save(socket, params) do
+    Ash.transact([Kitchen.Meal, MealFile], fn ->
+      case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
+        {:ok, meal} ->
+          consume_uploaded_entries(socket, :files, &add_file(&1, &2, meal, socket))
+          meal
+
+        {:error, form} ->
+          {:invalid, form}
+      end
+    end)
+  end
+
+  defp add_file(%{path: path}, entry, meal, socket) do
+    {:ok,
+     Kitchen.add_meal_file!(meal.id, entry.client_name, File.read!(path),
+       scope: socket.assigns.current_scope
+     )}
   end
 
   @impl true
