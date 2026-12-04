@@ -37,7 +37,10 @@ const liveSocket = new LiveSocket("/live", Socket, {
 // Show progress bar on live navigation and form submits
 // In the theme's primary colour, read on each show so a theme switch is picked up.
 const primary = () => getComputedStyle(document.documentElement).getPropertyValue("--color-primary")
-window.addEventListener("phx:page-loading-start", _info => {
+// Only after 300ms, so quick loads never flash it; and not for the first connect, which happens
+// behind an already-rendered page.
+window.addEventListener("phx:page-loading-start", ({detail}) => {
+  if (detail.kind === "initial") return
   topbar.config({barColors: {0: primary()}, shadowColor: "rgba(0, 0, 0, .3)", className: "topbar"})
   topbar.show(300)
 })
