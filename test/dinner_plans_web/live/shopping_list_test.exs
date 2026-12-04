@@ -76,6 +76,30 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert_received {:bring_saved, "lidl", %{"changes" => [%{"itemId" => "Zwiebeln"}]}}
   end
 
+  test "each shop's items follow Bring!'s sections, custom ones last under Other", %{
+    account: account,
+    conn: conn
+  } do
+    BringStub.stub([%{uuid: "lidl", name: "Lidl"}], [
+      %{key: "Zwiebeln", name: "Onions", sv: "Lök"},
+      %{key: "Milch", name: "Milk", section: "Milk & Cheese"}
+    ])
+
+    :ok = Kitchen.sync_bring(scope: account)
+
+    milk =
+      Kitchen.create_meal!(%{title: "Pancakes", meal_ingredients: [%{ingredient_name: "Milk"}]},
+        scope: account
+      )
+
+    Kitchen.plan_day!(~D[2026-12-02], milk.id, scope: account)
+
+    assert view_shop(conn) =~
+             ~r/Fruits &amp; Vegetables.*Onions.*Milk &amp; Cheese.*Milk.*Other.*Gochujang/s
+  end
+
+  defp view_shop(conn), do: conn |> open_shop() |> element("#store-lidl") |> render()
+
   test "a ticked left-off item is sent like any other", %{conn: conn, gochujang: gochujang} do
     view = open_shop(conn)
     view |> element("#leave_off-#{gochujang.id}") |> render_click()
@@ -152,8 +176,8 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert_received {:bring_saved, "lidl", %{"changes" => changes}}
 
     assert Enum.map(changes, &{&1["itemId"], &1["spec"]}) == [
-             {"Leeks", ""},
-             {"Zwiebeln", "1 + 2 + 3"}
+             {"Zwiebeln", "1 + 2 + 3"},
+             {"Leeks", ""}
            ]
 
     assert has_element?(view, "#sent", "Sent 4 items")
@@ -207,8 +231,8 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert_received {:bring_saved, "lidl",
                      %{
                        "changes" => [
-                         %{"itemId" => "Gochujang", "spec" => "1 burk"},
-                         %{"itemId" => "Zwiebeln", "spec" => "1 + 2"}
+                         %{"itemId" => "Zwiebeln", "spec" => "1 + 2"},
+                         %{"itemId" => "Gochujang", "spec" => "1 burk"}
                        ]
                      }}
 

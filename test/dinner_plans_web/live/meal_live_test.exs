@@ -71,6 +71,37 @@ defmodule DinnerPlansWeb.MealLiveTest do
     refute has_element?(view, "#ingredient-2-suggestion")
   end
 
+  test "sorts rows by Bring!'s sections within each heading, custom ones last", %{
+    account: account,
+    conn: conn
+  } do
+    for {key, name, position} <- [{"Zwiebeln", "Onions", 0}, {"Milch", "Milk", 2}] do
+      Ash.create!(
+        Ingredient,
+        %{key: key, names: %{"en-GB" => name}, section_position: position},
+        action: :import_catalog_item,
+        tenant: account.household_id
+      )
+    end
+
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+    rows = element(view, "#ingredient-rows")
+    refute has_element?(view, "#sort-by-section")
+
+    for name <- ["Chicken", "Milk", "Onions"],
+        do: render_hook(rows, "add_ingredient", %{name: name})
+
+    render_hook(rows, "add_heading", %{name: "Sauce"})
+    for name <- ["Tomatoes", "milk"], do: render_hook(rows, "add_ingredient", %{name: name})
+
+    view |> element("#sort-by-section") |> render_click()
+
+    for {name, i} <- Enum.with_index(["Onions", "Milk", "Chicken", "Sauce", "Milk", "Tomatoes"]) do
+      field = if name == "Sauce", do: "heading", else: "name"
+      assert has_element?(view, ~s(#ingredient-#{i}-#{field}[value="#{name}"]))
+    end
+  end
+
   test "adds a heading and reorders rows before saving", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/meals/new")
     rows = element(view, "#ingredient-rows")

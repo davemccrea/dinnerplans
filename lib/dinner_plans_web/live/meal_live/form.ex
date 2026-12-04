@@ -122,6 +122,16 @@ defmodule DinnerPlansWeb.MealLive.Form do
               do: gettext("Suggesting…"),
               else: gettext("Suggest ingredients for %{title}", title: @form[:title].value)}
           </button>
+          <button
+            :if={length(ingredient_forms(@form)) > 1}
+            type="button"
+            id="sort-by-section"
+            phx-click="sort_by_section"
+            class="btn btn-sm btn-ghost w-fit"
+          >
+            <.icon name="hero-bars-arrow-down-mini" class="size-4" />
+            {gettext("Sort by category")}
+          </button>
           <%!-- A list to read, with one box to add to it. Each row is a daisyUI .input (a label,
                so a tap anywhere edits the details), stacked with join into one card. --%>
           <div class="join join-vertical w-full">
@@ -613,6 +623,30 @@ defmodule DinnerPlansWeb.MealLive.Form do
     {:reply, %{}, assign_form(socket, form)}
   end
 
+  # Within each heading's rows, Bring!'s section order; custom ingredients (nil sorts after
+  # integers) last. Stable, so rows in one section keep the recipe's order.
+  def handle_event("sort_by_section", _params, socket) do
+    positions = socket.assigns.section_positions
+
+    {keyed, _block} =
+      socket.assigns.form
+      |> ingredient_forms()
+      |> Enum.with_index()
+      |> Enum.map_reduce(0, fn {row, i}, block ->
+        case AshPhoenix.Form.value(row, :ingredient_name) do
+          name when name in [nil, ""] ->
+            {{{block + 1, 0, nil}, i}, block + 1}
+
+          name ->
+            {{{block, 1, positions[String.downcase(String.trim(name))]}, i}, block}
+        end
+      end)
+
+    order = keyed |> Enum.sort_by(&elem(&1, 0)) |> Enum.map(&elem(&1, 1))
+    form = AshPhoenix.Form.sort_forms(socket.assigns.form, [:meal_ingredients], order)
+    {:noreply, assign_form(socket, form)}
+  end
+
   def handle_event("rename_row", %{"path" => path, "name" => name}, socket) do
     form =
       AshPhoenix.Form.update_form(socket.assigns.form, path, fn row ->
@@ -743,6 +777,15 @@ defmodule DinnerPlansWeb.MealLive.Form do
     socket
     |> assign(:ingredient_names, Ingredient.aliases(ingredients))
     |> assign(:leave_off_names, for(%{leave_off: true} = i <- ingredients, do: i.name))
+    |> assign(
+      :section_positions,
+      for(
+        {ingredient, {_name, aliases}} <- Enum.zip(ingredients, Ingredient.aliases(ingredients)),
+        name <- aliases,
+        into: %{},
+        do: {name, ingredient.section_position}
+      )
+    )
     |> assign(
       :catalog_names,
       for(

@@ -1,7 +1,7 @@
 defmodule DinnerPlans.Kitchen.Ingredient do
   @moduledoc """
-  A Bring! catalog item, identified by its Bring! key (German, e.g. `Zwiebeln`),
-  or a custom ingredient with no key. One store list per ingredient; nil means
+  A Bring! catalog item, identified by its Bring! key (German, e.g. `Zwiebeln`) and in
+  one of Bring!'s sections, or a custom ingredient with no key and no section. One store list per ingredient; nil means
   the default list.
   """
   use Ash.Resource,
@@ -25,10 +25,10 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     defaults [:read, :destroy]
 
     create :import_catalog_item do
-      accept [:key, :names]
+      accept [:key, :names, :section_names, :section_position]
       upsert? true
       upsert_identity :unique_key
-      upsert_fields [:names]
+      upsert_fields [:names, :section_names, :section_position]
     end
 
     read :by_name do
@@ -125,6 +125,10 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     attribute :key, :string, public?: true
     attribute :names, :map, default: %{}, allow_nil?: false, public?: true
     attribute :custom_name, :string, public?: true
+
+    # Bring!'s catalog section ("Fruits & Vegetables"), in Bring!'s order; nil for a custom one.
+    attribute :section_names, :map, default: %{}, allow_nil?: false, public?: true
+    attribute :section_position, :integer, public?: true
     attribute :always_add, :boolean, default: false, allow_nil?: false, public?: true
     attribute :leave_off, :boolean, default: false, allow_nil?: false, public?: true
   end
@@ -141,6 +145,15 @@ defmodule DinnerPlans.Kitchen.Ingredient do
                   fragment("(?->>'en-GB')", names) || key
               ) do
       description "The catalog name in the actor account's language (en-GB without one), or the typed name of a custom ingredient."
+    end
+
+    calculate :section_name,
+              :string,
+              expr(
+                fragment("(? ->> ?::text)", section_names, ^actor(:locale)) ||
+                  fragment("(?->>'en-GB')", section_names)
+              ) do
+      description "The Bring! catalog section in the actor account's language; nil for a custom ingredient."
     end
   end
 

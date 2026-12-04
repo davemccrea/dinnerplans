@@ -393,111 +393,116 @@ defmodule DinnerPlansWeb.WeekLive do
             {(group.store && group.store.name) || gettext("No Bring! list yet")}
           </h3>
           <ul class="list rounded-box border border-base-300 bg-base-100">
-            <li
-              :for={{item, i} <- Enum.with_index(group.items)}
-              id={"item-#{item.ingredient.id}"}
-              class="group list-row items-center py-1.5"
-              style={"--i: #{i}"}
-            >
-              <%!-- Pops in, down the list, only just after a send. --%>
-              <.icon
-                :if={item.ingredient.id in @sent}
-                name="hero-check-circle-solid"
-                class={["size-5 text-success", @just_sent && "sent-pop"]}
-              />
-              <.input
-                :if={item.ingredient.id not in @sent}
-                type="checkbox"
-                id={"shop-item-#{item.ingredient.id}"}
-                name="shop_item"
-                checked={item.ingredient.id not in @skipped}
-                phx-click="toggle_item"
-                phx-value-ingredient={item.ingredient.id}
-                wrapper_class={nil}
-              />
-              <label
-                for={"shop-item-#{item.ingredient.id}"}
-                class="list-col-grow flex min-w-0 cursor-pointer items-center gap-2"
+            <%= for {section, items} <- by_section(group.items) do %>
+              <li class="px-4 pt-3 pb-1 text-xs font-semibold tracking-wide text-base-content/50 uppercase">
+                {section || gettext("Other")}
+              </li>
+              <li
+                :for={{item, i} <- items}
+                id={"item-#{item.ingredient.id}"}
+                class="group list-row items-center py-1.5"
+                style={"--i: #{i}"}
               >
-                <span class={[
-                  "truncate transition-opacity group-has-[.checkbox:not(:checked)]:opacity-50",
-                  item.ingredient.id in @sent && "text-base-content/50"
-                ]}>
-                  {item.ingredient.name}
-                  <span :if={item.details} class="text-sm text-base-content/50">· {item.details}</span>
-                </span>
-                <span :if={item.always_add?} class="badge badge-ghost badge-sm shrink-0">
-                  {gettext("always add")}
-                </span>
-                <span :if={item.leave_off?} class="badge badge-ghost badge-sm shrink-0">
-                  {gettext("leave off")}
-                </span>
-                <span
+                <%!-- Pops in, down the list, only just after a send. --%>
+                <.icon
                   :if={item.ingredient.id in @sent}
-                  class="badge badge-success badge-soft badge-sm shrink-0"
+                  name="hero-check-circle-solid"
+                  class={["size-5 text-success", @just_sent && "sent-pop"]}
+                />
+                <.input
+                  :if={item.ingredient.id not in @sent}
+                  type="checkbox"
+                  id={"shop-item-#{item.ingredient.id}"}
+                  name="shop_item"
+                  checked={item.ingredient.id not in @skipped}
+                  phx-click="toggle_item"
+                  phx-value-ingredient={item.ingredient.id}
+                  wrapper_class={nil}
+                />
+                <label
+                  for={"shop-item-#{item.ingredient.id}"}
+                  class="list-col-grow flex min-w-0 cursor-pointer items-center gap-2"
                 >
-                  {gettext("sent")}
-                </span>
-                <span
-                  :if={@sent_week && item.ingredient.id in @changed}
-                  class="badge badge-primary badge-soft badge-sm shrink-0"
-                >
-                  {gettext("new")}
-                </span>
-              </label>
-              <%!-- Moving a sent item wouldn't move it on Bring! --%>
-              <div :if={item.ingredient.id not in @sent} class="dropdown dropdown-end">
-                <div
-                  tabindex="0"
-                  role="button"
-                  class="btn btn-ghost btn-sm btn-square text-base-content/40"
-                  aria-label={gettext("Options for %{name}", name: item.ingredient.name)}
-                >
-                  <.icon name="hero-ellipsis-horizontal-mini" class="size-4" />
+                  <span class={[
+                    "truncate transition-opacity group-has-[.checkbox:not(:checked)]:opacity-50",
+                    item.ingredient.id in @sent && "text-base-content/50"
+                  ]}>
+                    {item.ingredient.name}
+                    <span :if={item.details} class="text-sm text-base-content/50">· {item.details}</span>
+                  </span>
+                  <span :if={item.always_add?} class="badge badge-ghost badge-sm shrink-0">
+                    {gettext("always add")}
+                  </span>
+                  <span :if={item.leave_off?} class="badge badge-ghost badge-sm shrink-0">
+                    {gettext("leave off")}
+                  </span>
+                  <span
+                    :if={item.ingredient.id in @sent}
+                    class="badge badge-success badge-soft badge-sm shrink-0"
+                  >
+                    {gettext("sent")}
+                  </span>
+                  <span
+                    :if={@sent_week && item.ingredient.id in @changed}
+                    class="badge badge-primary badge-soft badge-sm shrink-0"
+                  >
+                    {gettext("new")}
+                  </span>
+                </label>
+                <%!-- Moving a sent item wouldn't move it on Bring! --%>
+                <div :if={item.ingredient.id not in @sent} class="dropdown dropdown-end">
+                  <div
+                    tabindex="0"
+                    role="button"
+                    class="btn btn-ghost btn-sm btn-square text-base-content/40"
+                    aria-label={gettext("Options for %{name}", name: item.ingredient.name)}
+                  >
+                    <.icon name="hero-ellipsis-horizontal-mini" class="size-4" />
+                  </div>
+                  <ul
+                    tabindex="0"
+                    class="dropdown-content menu z-30 w-max min-w-48 rounded-box bg-base-100 p-1 shadow-lg pointer-coarse:text-base"
+                  >
+                    <li class="menu-title">{gettext("Buy at")}</li>
+                    <li :for={list <- @lists}>
+                      <button
+                        id={"move-#{item.ingredient.id}-#{list.uuid}"}
+                        phx-click="set_store"
+                        phx-value-ingredient={item.ingredient.id}
+                        phx-value-store={list.id}
+                        aria-pressed={to_string(!!group.store && group.store.uuid == list.uuid)}
+                        class="flex justify-between gap-4 whitespace-nowrap"
+                      >
+                        {list.name}
+                        <.icon
+                          :if={group.store && group.store.uuid == list.uuid}
+                          name="hero-check-mini"
+                          class="size-4 text-primary"
+                        />
+                      </button>
+                    </li>
+                    <li class="menu-title">{gettext("List rules")}</li>
+                    <li>
+                      <button
+                        id={"leave_off-#{item.ingredient.id}"}
+                        phx-click="toggle_leave_off"
+                        phx-value-ingredient={item.ingredient.id}
+                        aria-pressed={to_string(item.leave_off?)}
+                        class="flex gap-2 whitespace-nowrap"
+                      >
+                        <.icon name="hero-archive-box-mini" class="size-4 opacity-60" />
+                        {gettext("Leave off")}
+                        <.icon
+                          :if={item.leave_off?}
+                          name="hero-check-mini"
+                          class="ms-auto size-4 text-primary"
+                        />
+                      </button>
+                    </li>
+                  </ul>
                 </div>
-                <ul
-                  tabindex="0"
-                  class="dropdown-content menu z-30 w-max min-w-48 rounded-box bg-base-100 p-1 shadow-lg pointer-coarse:text-base"
-                >
-                  <li class="menu-title">{gettext("Buy at")}</li>
-                  <li :for={list <- @lists}>
-                    <button
-                      id={"move-#{item.ingredient.id}-#{list.uuid}"}
-                      phx-click="set_store"
-                      phx-value-ingredient={item.ingredient.id}
-                      phx-value-store={list.id}
-                      aria-pressed={to_string(!!group.store && group.store.uuid == list.uuid)}
-                      class="flex justify-between gap-4 whitespace-nowrap"
-                    >
-                      {list.name}
-                      <.icon
-                        :if={group.store && group.store.uuid == list.uuid}
-                        name="hero-check-mini"
-                        class="size-4 text-primary"
-                      />
-                    </button>
-                  </li>
-                  <li class="menu-title">{gettext("List rules")}</li>
-                  <li>
-                    <button
-                      id={"leave_off-#{item.ingredient.id}"}
-                      phx-click="toggle_leave_off"
-                      phx-value-ingredient={item.ingredient.id}
-                      aria-pressed={to_string(item.leave_off?)}
-                      class="flex gap-2 whitespace-nowrap"
-                    >
-                      <.icon name="hero-archive-box-mini" class="size-4 opacity-60" />
-                      {gettext("Leave off")}
-                      <.icon
-                        :if={item.leave_off?}
-                        name="hero-check-mini"
-                        class="ms-auto size-4 text-primary"
-                      />
-                    </button>
-                  </li>
-                </ul>
-              </div>
-            </li>
+              </li>
+            <% end %>
           </ul>
         </div>
 
@@ -891,6 +896,15 @@ defmodule DinnerPlansWeb.WeekLive do
       end
 
     {:noreply, socket}
+  end
+
+  # A shop's items, already in section order, as `{section_name, [{item, index}]}`; the index
+  # runs across sections, for the pop-in stagger.
+  defp by_section(items) do
+    items
+    |> Enum.with_index()
+    |> Enum.chunk_by(fn {item, _i} -> item.ingredient.section_name end)
+    |> Enum.map(fn [{first, _} | _] = chunk -> {first.ingredient.section_name, chunk} end)
   end
 
   # Items left off the send: left-off ones unless ticked, the rest if unticked.

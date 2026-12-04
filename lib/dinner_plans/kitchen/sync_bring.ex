@@ -37,9 +37,16 @@ defmodule DinnerPlans.Kitchen.SyncBring do
         do: first.uuid |> Kitchen.get_bring_list!(opts) |> Kitchen.make_default_list!(opts)
 
       # Every language's name at once, so switching language needs no sync.
-      for({locale, catalog} <- catalogs, item <- catalog, do: {item.key, {locale, item.name}})
-      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-      |> Enum.map(fn {key, names} -> %{key: key, names: Map.new(names)} end)
+      for({locale, catalog} <- catalogs, item <- catalog, do: {locale, item})
+      |> Enum.group_by(fn {_locale, item} -> item.key end)
+      |> Enum.map(fn {key, [{_, first} | _] = items} ->
+        %{
+          key: key,
+          names: Map.new(items, fn {locale, item} -> {locale, item.name} end),
+          section_names: Map.new(items, fn {locale, item} -> {locale, item.section} end),
+          section_position: first.section_position
+        }
+      end)
       |> Ash.bulk_create!(Ingredient, :import_catalog_item, [return_errors?: true] ++ opts)
 
       fold_customs_into_catalog(context.tenant)

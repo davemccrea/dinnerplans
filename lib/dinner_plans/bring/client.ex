@@ -74,15 +74,23 @@ defmodule DinnerPlans.Bring.Client do
     end
   end
 
-  @doc "The item catalog for a locale, as `[%{key: german_key, name: localised_name}]`."
+  @doc """
+  The item catalog for a locale, as `[%{key: german_key, name: localised_name, section: _,
+  section_position: _}]`; sections come in Bring!'s order, from 0.
+  """
   def catalog(locale) do
     case Req.get(req(), url: "#{@web}/locale/catalog.#{locale}.json") do
       {:ok, %{status: 200, body: %{"catalog" => %{"sections" => sections}}}} ->
         {:ok,
          for(
-           section <- sections,
+           {section, position} <- Enum.with_index(sections),
            item <- section["items"],
-           do: %{key: item["itemId"], name: item["name"]}
+           do: %{
+             key: item["itemId"],
+             name: item["name"],
+             section: section["name"],
+             section_position: position
+           }
          )}
 
       other ->

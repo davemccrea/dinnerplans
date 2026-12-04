@@ -28,11 +28,19 @@ defmodule DinnerPlans.SyncBringTest do
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
     :ok = Kitchen.sync_bring(scope: account)
 
-    assert [%Ingredient{names: %{"en-GB" => "Onions", "sv-SE" => "Lök"}}] =
-             Kitchen.list_ingredients!(scope: account)
+    assert [
+             %Ingredient{
+               names: %{"en-GB" => "Onions", "sv-SE" => "Lök"},
+               section_names: %{"en-GB" => "Fruits & Vegetables", "sv-SE" => "Frukt & grönt"},
+               section_position: 0
+             }
+           ] = Kitchen.list_ingredients!(scope: account)
 
     account = DinnerPlans.Accounts.set_account_locale!(account, "sv-SE")
-    assert [%Ingredient{name: "Lök"}] = Kitchen.list_ingredients!(load: :name, scope: account)
+
+    assert [%Ingredient{name: "Lök", section_name: "Frukt & grönt"}] =
+             Kitchen.list_ingredients!(load: [:name, :section_name], scope: account)
+
     assert %Ingredient{key: "Zwiebeln"} = Kitchen.find_ingredient_by_name!("lök", scope: account)
     # Either language finds it.
     assert %Ingredient{key: "Zwiebeln"} =

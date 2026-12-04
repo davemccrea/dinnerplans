@@ -4,7 +4,8 @@ defmodule DinnerPlans.BringStub do
 
   @doc """
   `listed` maps a list's uuid to the item ids already on it. A catalog item's
-  `name` is English; its `sv` name, if any, is Swedish. `language` is the
+  `name` is English; its `sv` name, if any, is Swedish. Its `section` (and `sv_section`)
+  default to Fruits & Vegetables; neighbouring items with one section share it. `language` is the
   account's language in Bring!.
 
   A list with `fail: true` answers 500 to reading or saving its items.
@@ -67,13 +68,14 @@ defmodule DinnerPlans.BringStub do
   end
 
   defp route("GET", "/locale/catalog.en-GB.json", conn, s) do
-    items = Enum.map(s.catalog, &%{"itemId" => &1.key, "name" => &1.name})
-    Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
+    Req.Test.json(conn, catalog(s.catalog, & &1.name, &(&1[:section] || "Fruits & Vegetables")))
   end
 
   defp route("GET", "/locale/catalog.sv-SE.json", conn, s) do
-    items = Enum.map(s.catalog, &%{"itemId" => &1.key, "name" => &1[:sv] || &1.name})
-    Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
+    Req.Test.json(
+      conn,
+      catalog(s.catalog, &(&1[:sv] || &1.name), &(&1[:sv_section] || "Frukt & grönt"))
+    )
   end
 
   defp route(method, "/rest/v2/bringlists/" <> rest, conn, s)
@@ -83,6 +85,22 @@ defmodule DinnerPlans.BringStub do
     if uuid in failing(s.lists),
       do: send_resp(conn, 500, ""),
       else: list_route(method, uuid, conn, s)
+  end
+
+  # Neighbouring items with the same (English) section share it, in the catalog's order: like
+  # Bring!, every language has the same sections in the same order.
+  defp catalog(items, name, section) do
+    sections =
+      items
+      |> Enum.chunk_by(& &1[:section])
+      |> Enum.map(fn [first | _] = chunk ->
+        %{
+          "name" => section.(first),
+          "items" => Enum.map(chunk, &%{"itemId" => &1.key, "name" => name.(&1)})
+        }
+      end)
+
+    %{"catalog" => %{"sections" => sections}}
   end
 
   defp failing(lists) when is_map(lists), do: lists |> Map.values() |> Enum.concat() |> failing()
