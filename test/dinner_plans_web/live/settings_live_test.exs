@@ -6,6 +6,15 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
 
   setup :sign_in
 
+  test "the version links to the changelog", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/settings")
+
+    {:ok, changelog, _html} =
+      view |> element("#app-version a") |> render_click() |> follow_redirect(conn)
+
+    assert render(changelog) =~ "v#{Application.spec(:dinner_plans, :vsn)}"
+  end
+
   test "Sync now lists every Bring! list and the default can be changed", %{conn: conn} do
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}, %{uuid: "ica", name: "ICA"}])
     {:ok, view, _html} = live(conn, ~p"/settings")

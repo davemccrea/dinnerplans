@@ -57,6 +57,8 @@ RUN mix assets.setup
 COPY priv priv
 
 COPY lib lib
+# The changelog page is built from it at compile time.
+COPY CHANGELOG.md ./
 
 # Compile the release
 RUN mix compile

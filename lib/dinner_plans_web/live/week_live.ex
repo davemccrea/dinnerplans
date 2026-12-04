@@ -219,7 +219,7 @@ defmodule DinnerPlansWeb.WeekLive do
       </div>
 
       <div :if={@step == :plan} id="plan-step" class="step-panel space-y-4 pb-24">
-        <div class="space-y-1">
+        <div :if={@planned > 0} class="space-y-1">
           <%!-- Not a <progress>: its value can't transition, and this one fills as days are planned. --%>
           <div
             id="week-progress"

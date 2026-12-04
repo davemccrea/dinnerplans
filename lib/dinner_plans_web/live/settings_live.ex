@@ -282,7 +282,8 @@ defmodule DinnerPlansWeb.SettingsLive do
         </section>
 
         <p id="app-version" class="text-center text-xs text-base-content/40">
-          v{Application.spec(:dinner_plans, :vsn)}
+          v{Application.spec(:dinner_plans, :vsn)} ·
+          <.link navigate={~p"/changelog"} class="link link-hover">{gettext("What's new")}</.link>
         </p>
       </div>
     </Layouts.app>

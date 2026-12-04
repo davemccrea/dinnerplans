@@ -33,6 +33,7 @@ defmodule DinnerPlansWeb.Router do
       live "/", WeekLive
       live "/list-rules", ListRulesLive
       live "/settings", SettingsLive
+      live "/changelog", ChangelogLive
       live "/meals", MealLive.Index
       live "/meals/new", MealLive.Form
       live "/meals/:id", MealLive.Show

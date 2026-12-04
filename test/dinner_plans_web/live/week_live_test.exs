@@ -96,6 +96,7 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     assert has_element?(view, "#picker-done")
     assert has_element?(view, "#choices button .hero-check-mini")
     assert has_element?(view, "#plan-tab", "1/7")
+    assert has_element?(view, "#week-progress")
 
     # Planning a meal the day has already doesn't plan it twice.
     Kitchen.plan_day!(~D[2026-12-02], tacos.id, scope: account)
@@ -115,6 +116,7 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     Kitchen.plan_day!(~D[2026-12-02], soup.id, scope: account)
     view |> element("#clear-2026-12-02") |> render_click()
     assert has_element?(view, "#plan-tab", "0/7")
+    refute has_element?(view, "#week-progress")
   end
 
   test "tonight shows every meal planned for it", %{
