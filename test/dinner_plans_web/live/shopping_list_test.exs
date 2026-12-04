@@ -30,8 +30,8 @@ defmodule DinnerPlansWeb.ShoppingListTest do
             %{ingredient_name: "Onions", details: "2"},
             # Headings group a meal's rows; they never reach the list.
             %{heading: "Sauce"},
-            # A spoonful is the recipe's business; Bring! gets just the name.
-            %{ingredient_name: "Gochujang", details: "1 msk"}
+            # Details go to Bring! as written.
+            %{ingredient_name: "Gochujang", details: "1 burk"}
           ]
         },
         scope: account
@@ -106,7 +106,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     view |> element("#send-to-bring") |> render_click()
 
     assert_received {:bring_saved, "asian",
-                     %{"changes" => [%{"itemId" => "Gochujang", "spec" => ""}]}}
+                     %{"changes" => [%{"itemId" => "Gochujang", "spec" => "1 burk"}]}}
 
     assert_received {:bring_saved, "lidl",
                      %{"changes" => [%{"itemId" => "Zwiebeln", "spec" => "1 + 2"}]}}

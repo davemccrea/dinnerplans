@@ -1,7 +1,7 @@
 defmodule DinnerPlans.Kitchen.IngredientLine do
   @moduledoc "Splits a line pasted from a recipe, like \"400 g mince\", into its amount and name."
 
-  # Measures for the recipe, not the shop: kept on the meal, left off the Bring! list.
+  # Measures for the recipe, not the shop: dropped when a list is pasted.
   @spoons ~w(tsp tbsp teaspoon teaspoons tablespoon tablespoons pinch pinches dash dashes
              drop drops tsk msk krm tesked teskedar matsked matskedar kryddmått nypa nypor
              skvätt droppe droppar)
@@ -19,12 +19,19 @@ defmodule DinnerPlans.Kitchen.IngredientLine do
   # Bullets, checkboxes and "1." list numbers; "1.5 dl" has no space after the dot.
   @bullet ~r/^(?:[-–•*·▪▢☐□◻]+|\d+[.)])\s+/u
 
-  @doc "The pasted text's non-blank lines, as `{amount, name}`; amount is nil without a leading number."
+  @doc """
+  The pasted text's non-blank lines, as `{amount, name}`; amount is nil without a leading
+  number, or when it's a spoonful: a meal's details are what goes to Bring!.
+  """
   def parse_all(text) do
     for line <- String.split(text, ~r/\R/u),
         line = line |> String.trim() |> String.replace(@bullet, ""),
-        line != "",
-        do: parse(line)
+        line != "" do
+      case parse(line) do
+        {amount, name} when is_binary(amount) -> {unless(spoonful?(amount), do: amount), name}
+        row -> row
+      end
+    end
   end
 
   @spoonful Regex.compile!(

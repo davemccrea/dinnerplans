@@ -47,13 +47,15 @@ defmodule DinnerPlans.Kitchen.IngredientLineTest do
   end
 
   test "takes every non-blank line, without bullets or list numbers" do
-    text = "- 400 g mince\r\n\n• 1 onion\n▢ salt\n2. 1.5 dl milk\n  "
+    text = "- 400 g mince\r\n\n• 1 onion\n▢ salt\n2. 1.5 dl milk\n1 msk olja\n  "
 
     assert IngredientLine.parse_all(text) == [
              {"400 g", "mince"},
              {"1", "onion"},
              {nil, "salt"},
-             {"1.5 dl", "milk"}
+             {"1.5 dl", "milk"},
+             # A spoonful is the recipe's business, not the shop's.
+             {nil, "olja"}
            ]
   end
 end

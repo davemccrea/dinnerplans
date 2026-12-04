@@ -49,7 +49,7 @@ defmodule DinnerPlans.Claude do
     Write names in #{language}, as a shop would: just the ingredient, without preparation, notes, "(optional)" or what it's for.
     When an ingredient is in the household's known list below, use that exact name.
     The rows are for buying, not cooking (the recipe itself is kept elsewhere), so give an amount only where it helps decide how much to buy: fresh produce, meat, fish and dairy, by weight, volume or count, like "400 g" mince or "2" onions. Leave the amount empty for cupboard ingredients a household usually has, like flour, sugar, oil, vinegar, salt, spices, dried herbs, yeast and stock, and for anything "to taste".
-    Write amounts short: "400 g", "2 dl", "2", "1 tbsp" (Swedish: "1 msk").
+    Write amounts short: "400 g", "2 dl", "2". Never in spoons or pinches; the amount goes to the shopping list as written.
 
     Known ingredients:
     #{Enum.join(known, "\n")}
