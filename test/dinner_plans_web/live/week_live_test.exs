@@ -138,10 +138,32 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     for day <- 30..36, date = Date.add(~D[2026-11-30], day - 30) do
       refute has_element?(view, "#week-sorted")
       view |> element("#pick-#{date}") |> render_click()
+      # Suggestions skip meals planned on another day, so search for it.
+      view |> form("#meal-search", q: soup.title) |> render_change()
       view |> element("#choices button", soup.title) |> render_click()
     end
 
     assert has_element?(view, "#week-sorted")
+  end
+
+  test "the picker suggests most-cooked meals not already planned this week", %{
+    account: account,
+    conn: conn,
+    soup: soup,
+    tacos: tacos
+  } do
+    Kitchen.plan_day!(~D[2026-11-01], soup.id, scope: account)
+    Kitchen.plan_day!(~D[2026-11-02], soup.id, scope: account)
+    Kitchen.plan_day!(~D[2026-11-03], tacos.id, scope: account)
+    {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
+
+    view |> element("#pick-2026-12-02") |> render_click()
+    assert view |> element("#choices") |> render() =~ ~r/Soup.*Tacos/s
+
+    view |> element("#choices button", "Soup") |> render_click()
+    view |> element("#pick-2026-12-03") |> render_click()
+    refute has_element?(view, "#choices button", "Soup")
+    assert has_element?(view, "#choices button", "Tacos")
   end
 
   test "a search that finds nothing offers a new meal with that title", %{conn: conn} do

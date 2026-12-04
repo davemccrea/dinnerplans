@@ -928,17 +928,28 @@ defmodule DinnerPlansWeb.WeekLive do
     |> JS.pop_focus()
   end
 
+  # Unsearched, it suggests the five most-cooked meals not already on another day this
+  # week; a search shows every match.
   defp search(socket, q) do
+    opts = [load: [:last_cooked_on], scope: socket.assigns.current_scope]
+
+    meals =
+      if String.trim(q) == "" do
+        # Mount searches before the week has loaded.
+        {days, picking} = {socket.assigns[:days] || [], socket.assigns[:picking]}
+        taken = for day <- days, day.date != picking, d <- day.dinners, d.meal_id, do: d.meal_id
+        page = [limit: 5 + length(taken)]
+
+        Kitchen.search_meals!(q, %{sort: :most_cooked}, [page: page] ++ opts).results
+        |> Enum.reject(&(&1.id in taken))
+        |> Enum.take(5)
+      else
+        Kitchen.search_meals!(q, opts)
+      end
+
     socket
     |> assign(:query, q)
-    |> stream(
-      :choices,
-      Kitchen.search_meals!(q,
-        load: [:last_cooked_on],
-        scope: socket.assigns.current_scope
-      ),
-      reset: true
-    )
+    |> stream(:choices, meals, reset: true)
   end
 
   # The list as plain text, to paste into Bring! by hand.
