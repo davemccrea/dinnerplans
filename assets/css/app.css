@@ -101,6 +101,13 @@
   --menu-active-fg: var(--color-base-content);
 }
 
+/* With --depth 0 daisyUI's select popup has no shadow and a base-200 edge, so it melts into the page;
+   give it the same lift as the dropdown menus. */
+.select::picker(select) {
+  border-color: var(--color-base-300);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
 /* iOS Safari zooms the page into any field under 16px; daisyUI fields are 14px.
    Small selects keep their small text: a zoom on opening one is the lesser evil. */
 @media (pointer: coarse) {
