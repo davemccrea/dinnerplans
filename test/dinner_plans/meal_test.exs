@@ -124,7 +124,7 @@ defmodule DinnerPlans.MealTest do
     assert DinnerPlansWeb.CoreComponents.cooked_text(%{
              last_cooked_on: Date.add(today, -21),
              times_cooked: 1
-           }) == "3 weeks ago · 1×"
+           }) == "3 weeks ago"
 
     assert %{last_cooked_on: nil, times_cooked: 0} =
              Kitchen.create_meal!(%{title: "New"}, scope: account)

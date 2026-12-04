@@ -542,7 +542,7 @@ defmodule DinnerPlansWeb.CoreComponents do
   end
 
   @doc """
-  When a meal was last cooked and how often, e.g. "3 weeks ago · 12×"; nothing if it never was.
+  When a meal was last cooked and how often, e.g. "3 weeks ago · 12×" (no count when once); nothing if it never was.
   Needs the meal's `last_cooked_on` and `times_cooked` loaded; `count={false}` leaves out how often.
   """
   attr :meal, :map, required: true
@@ -556,6 +556,7 @@ defmodule DinnerPlansWeb.CoreComponents do
     """
   end
 
+  def cooked_text(%{last_cooked_on: date, times_cooked: 1}), do: ago(date)
   def cooked_text(%{last_cooked_on: date, times_cooked: n}), do: "#{ago(date)} · #{n}×"
 
   @doc "An account's Bring! profile photo, or the first letter of its name or email."
