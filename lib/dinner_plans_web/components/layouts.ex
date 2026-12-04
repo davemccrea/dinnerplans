@@ -66,7 +66,7 @@ defmodule DinnerPlansWeb.Layouts do
       </nav>
     </header>
 
-    <main class="px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-6">
+    <main class="px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-12">
       <div class="mx-auto max-w-2xl space-y-6">
         <.install_hint :if={@current_scope} />
         {render_slot(@inner_block)}
