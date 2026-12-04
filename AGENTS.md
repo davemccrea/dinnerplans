@@ -4,7 +4,7 @@ This is a web application written using the Phoenix web framework.
 
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Commit directly to `main` when asked to commit; don't create a branch first
-- Deploy only with `just deploy [patch|minor|major]`, which drafts the release notes, bumps the version, adds the notes to `CHANGELOG.md`, tags, pushes, rebuilds on the server and publishes the GitHub release. Never deploy by pulling and rebuilding on the server by hand: every deploy needs a version bump and a changelog entry
+- Deploy only with `just deploy [patch|minor|major]`, run on the server (services-vm); it drafts the release notes, bumps the version, adds the notes to `CHANGELOG.md`, tags, pushes, rebuilds and publishes the GitHub release. Never deploy by pulling and rebuilding on the server by hand: every deploy needs a version bump and a changelog entry
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 
 ### Phoenix v1.8 guidelines

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Draft the release notes, bump the version in mix.exs and add the notes to CHANGELOG.md, tag,
-# push, rebuild the app on the server, then publish the GitHub release.
+# push, rebuild the app here, then publish the GitHub release.
 # Usage: scripts/deploy.sh [patch|minor|major]  (asks when not given)
 set -euo pipefail
 
@@ -8,6 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 fail() { printf '✗ %s\n' "$1" >&2; exit 1; }
 
+[[ "$(hostname)" == "services-vm" ]] || fail "deploy runs on services-vm only"
 [[ -z "$(git status --porcelain)" ]] || fail "working tree is not clean, commit or stash first"
 [[ "$(git rev-parse --abbrev-ref HEAD)" == "main" ]] || fail "must deploy from main"
 
@@ -84,8 +85,7 @@ git tag "$TAG"
 git push --atomic origin main "refs/tags/$TAG"
 echo "✓ pushed $TAG"
 
-# The ssh config sets a RemoteCommand, which a command on the line conflicts with.
-ssh -o RemoteCommand=none -o RequestTTY=no services-vm 'cd ~/stacks/dinnerplans && git pull --ff-only && docker compose up -d --build'
+docker compose up -d --build
 echo "✓ $TAG deployed"
 
 scripts/release.sh "$TAG" || fail "$TAG is live but its release isn't published, rerun: scripts/release.sh $TAG"
