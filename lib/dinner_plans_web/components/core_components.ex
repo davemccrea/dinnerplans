@@ -546,13 +546,11 @@ defmodule DinnerPlansWeb.CoreComponents do
 
   @doc "When a meal was last cooked, e.g. \"3 weeks ago\"; nothing if it never was. Needs `last_cooked_on` loaded."
   attr :meal, :map, required: true
+  attr :class, :any, default: "text-sm font-normal text-base-content/50"
 
   def cooked(assigns) do
     ~H"""
-    <span
-      :if={@meal.last_cooked_on not in [nil, Date.utc_today()]}
-      class="text-sm font-normal text-base-content/50"
-    >
+    <span :if={@meal.last_cooked_on not in [nil, Date.utc_today()]} class={@class}>
       {ago(@meal.last_cooked_on)}
     </span>
     """
@@ -576,7 +574,9 @@ defmodule DinnerPlansWeb.CoreComponents do
         <.icon name="hero-sparkles-mini" class="size-3.5 align-[-2px]" />
         <span class="sr-only">{gettext("Estimated by Claude:")}</span>
         ≈ {gettext("%{n} kcal", n: @meal.kcal)} · {gettext("%{n} g protein", n: @meal.protein_g)} · {gettext(
-          "%{n} g fiber", n: @meal.fiber_g)}
+          "%{n} g fiber",
+          n: @meal.fiber_g
+        )}
       </span>
     </span>
     """

@@ -132,11 +132,13 @@ defmodule DinnerPlansWeb.MealLive.Index do
             navigate={~p"/meals/#{meal}"}
             class="justify-between py-3 font-medium"
           >
-            <span class="flex flex-col">
-              {meal.title}
-              <.cooked :if={@sort == "longest_ago"} meal={meal} />
-            </span>
+            {meal.title}
             <span class="flex items-center gap-2">
+              <.cooked
+                :if={@sort == "longest_ago"}
+                meal={meal}
+                class="whitespace-nowrap text-sm font-normal tabular-nums text-base-content/60"
+              />
               <%!-- What the list is sorted by, marked as Claude's estimate --%>
               <span
                 :if={sorted_value(meal, @sort)}
