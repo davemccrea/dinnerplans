@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.7.0 (2026-12-04)
+
+**Meals**
+- Each meal now has a Serves count, leftovers included. Existing meals start with your household's size.
+- DinnerPlans uses Claude to estimate each meal's calories, protein, carbs, fat and fiber per serving. The estimate updates when you change the ingredients or Serves, and older meals get one too. It appears as a card on the meal page with a bar showing where the calories come from.
+- You can sort the meals list by fewest calories, most protein, or most protein per calorie. Sorting by protein per calorie puts lean, filling meals first.
+- A meal's links and files now show at the top of its page.
+- You can mark an ingredient as something you already have at home straight from its row in the meal form. "Leave off" is now called "Have at home" (Har hemma) and has a house icon.
+- Fixed: ingredient rows can be dragged to reorder them on a new meal again.
+- Fixed: the meal page no longer adds a blank line before the notes.
+
+**Week plan**
+- The meal picker now lists the meals already picked for that day at the top.
+
+**General**
+- Every page has a little more space at the bottom.
+
 ## v0.6.0 (2026-12-04)
 
 **Shopping list**
