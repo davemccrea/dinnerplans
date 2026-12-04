@@ -10,7 +10,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
   def mount(params, _session, socket) do
     {:ok,
      socket
-     |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
+     |> assign_ingredient_names(socket.assigns.current_scope)
      |> assign(:query, "")
      |> assign(:suggesting, false)
      |> assign(:pasted, %{})
@@ -180,10 +180,15 @@ defmodule DinnerPlansWeb.MealLive.Form do
                 >
                   <span class="truncate">{row[:ingredient_name].value}</span>
                   <span
-                    :if={new_name?(row[:ingredient_name].value, @ingredient_names)}
+                    :if={custom?(row[:ingredient_name].value, @catalog_names)}
                     class="badge badge-ghost badge-sm shrink-0"
+                    title={
+                      gettext(
+                        "Not in Bring!'s catalog: no icon there, and the name stays as typed in every language"
+                      )
+                    }
                   >
-                    {gettext("new")}
+                    {gettext("custom")}
                   </span>
                 </span>
                 <%!-- Plain inputs: <.input> brings its own <label>, and labels can't nest --%>
@@ -759,13 +764,31 @@ defmodule DinnerPlansWeb.MealLive.Form do
   end
 
   # Each name as shown, with every name it can be found by: both languages, lowercased.
-  defp ingredient_names(scope) do
-    for ingredient <- Kitchen.list_ingredients!(load: :name, scope: scope),
+  # And every Bring! catalog name, lowercased, to tell custom ingredients apart.
+  defp assign_ingredient_names(socket, scope) do
+    ingredients = Kitchen.list_ingredients!(load: :name, scope: scope)
+
+    socket
+    |> assign(
+      :ingredient_names,
+      for(
+        ingredient <- ingredients,
         do:
           {ingredient.name,
            Enum.uniq(
              Enum.map([ingredient.name | Map.values(ingredient.names)], &String.downcase/1)
            )}
+      )
+    )
+    |> assign(
+      :catalog_names,
+      for(
+        %{key: key, names: names} when key != nil <- ingredients,
+        name <- Map.values(names),
+        into: MapSet.new(),
+        do: String.downcase(name)
+      )
+    )
   end
 
   defp known_name(typed, names) do
@@ -776,7 +799,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
   # A heading row ("Sauce") names no ingredient.
   defp heading?(row), do: row[:ingredient_name].value in [nil, ""]
 
-  defp new_name?(name, names), do: !known_name(name, names)
+  # Not a Bring! catalog item, saved or not: it won't change language or get Bring!'s icon.
+  defp custom?(name, catalog_names),
+    do: String.downcase(String.trim(name || "")) not in catalog_names
 
   # The closest existing name to a new one, likely a typo or duplicate. 0.9 flags
   # "Cayene pepper" but not "Garlic powder" next to "Garlic".

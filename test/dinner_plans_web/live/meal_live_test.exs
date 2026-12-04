@@ -29,6 +29,8 @@ defmodule DinnerPlansWeb.MealLiveTest do
       )
 
     {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
+    # Saved, but still not in Bring!'s catalog.
+    assert has_element?(view, "#ingredient-0 .badge", "custom")
 
     view |> element("#ingredient-0 button") |> render_click()
     view |> element("#link-0 button") |> render_click()
@@ -50,7 +52,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
 
     add.("Onoins")
     assert view |> element("#ingredient-0-suggestion") |> render() =~ "Did you mean Onions?"
-    assert has_element?(view, "#ingredient-0", "new")
+    assert has_element?(view, "#ingredient-0", "custom")
 
     view |> element("#ingredient-0-suggestion button") |> render_click()
     assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))

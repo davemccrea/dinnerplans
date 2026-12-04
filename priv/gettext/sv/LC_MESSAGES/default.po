@@ -904,3 +904,13 @@ msgstr "Ingen matlagning"
 #, elixir-autogen, elixir-format
 msgid "No ingredients"
 msgstr "Inga ingredienser"
+
+#: lib/dinner_plans_web/live/meal_live/form.ex:185
+#, elixir-autogen, elixir-format
+msgid "Not in Bring!'s catalog: no icon there, and the name stays as typed in every language"
+msgstr "Finns inte i Bring!s katalog: ingen ikon där, och namnet står som det skrevs på alla språk"
+
+#: lib/dinner_plans_web/live/meal_live/form.ex:187
+#, elixir-autogen, elixir-format
+msgid "custom"
+msgstr "egen"
