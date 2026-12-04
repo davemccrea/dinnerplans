@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.6.0 (2026-12-04)
+
+**Shopping list**
+- Each shop's list for the week is now grouped under Bring!'s sections, in the same order Bring! uses.
+- Custom items are listed last, under Other.
+- Items you've marked to leave off are listed at the end of their section.
+
+**Meals**
+- A new Sort by category button on the meal form puts a meal's items in Bring!'s section order.
+
+**App**
+- The DinnerPlans app icon is now charcoal, so it suits every theme. Apps already installed on your home screen will switch to the new icon too.
+
 ## v0.5.0 (2026-12-04)
 
 **Week plan**
