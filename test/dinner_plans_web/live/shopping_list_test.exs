@@ -256,4 +256,40 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert has_element?(view, "#shopping-text", "Onions – 1 + 2")
     refute Kitchen.get_sent_week!(~D[2026-11-30], scope: account)
   end
+
+  test "a store failing mid-send names the store, and the week isn't remembered as sent", %{
+    account: account,
+    conn: conn,
+    gochujang: gochujang
+  } do
+    view = open_shop(conn)
+    view |> element("#move-#{gochujang.id}-asian") |> render_click()
+
+    BringStub.stub([
+      %{uuid: "lidl", name: "Lidl", fail: true},
+      %{uuid: "asian", name: "Asian shop"}
+    ])
+
+    view |> element("#send-to-bring") |> render_click()
+
+    # The Asian shop went first and got its items; Lidl failed.
+    assert_received {:bring_saved, "asian", _}
+    assert has_element?(view, "#send-failed", "Lidl: Bring! answered 500")
+    refute Kitchen.get_sent_week!(~D[2026-11-30], scope: account)
+  end
+
+  test "a list that can't be read while checking staples stops the send before saving", %{
+    account: account,
+    conn: conn
+  } do
+    Kitchen.add_staple!("Tofu", scope: account)
+    view = open_shop(conn)
+    view |> element("#shop-staples") |> render_click()
+    BringStub.stub([%{uuid: "lidl", name: "Lidl", fail: true}])
+
+    view |> element("#send-to-bring") |> render_click()
+
+    assert has_element?(view, "#send-failed", "Lidl: Bring! answered 500")
+    refute_received {:bring_saved, _, _}
+  end
 end

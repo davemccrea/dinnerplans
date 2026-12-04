@@ -74,8 +74,8 @@ defmodule DinnerPlans.Accounts.Account do
     update :expire do
       description "Forgets the refresh token after Bring! rejects it, which signs the account out."
       accept []
-      require_atomic? false
-      change set_attribute(:refresh_token, nil)
+      # Atomic, so it's written even when an unreadable token already loaded as nil.
+      change atomic_update(:refresh_token, expr(nil))
     end
   end
 

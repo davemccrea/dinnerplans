@@ -119,8 +119,16 @@ defmodule DinnerPlans.Accounts do
       expire_account!(account)
       {:error, "Bring! signed you out; sign in again"}
     else
-      nil -> {:error, "Bring! signed you out; sign in again"}
-      result -> result
+      # Its stored token no longer decrypts, as after a change of secret key.
+      %Account{refresh_token: nil} = account ->
+        expire_account!(account)
+        {:error, "Bring! signed you out; sign in again"}
+
+      nil ->
+        {:error, "Bring! signed you out; sign in again"}
+
+      result ->
+        result
     end
   end
 end

@@ -7,6 +7,8 @@ defmodule DinnerPlans.BringStub do
   `name` is English; its `sv` name, if any, is Swedish. `language` is the
   account's language in Bring!.
 
+  A list with `fail: true` answers 500 to reading or saving its items.
+
   `lists` may instead map a Bring! user uuid to that user's lists. Signing in
   as partner@example.com is user-2; any other email is user-1.
   """
@@ -74,7 +76,19 @@ defmodule DinnerPlans.BringStub do
     Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
   end
 
-  defp route("GET", "/rest/v2/bringlists/" <> uuid, conn, s) do
+  defp route(method, "/rest/v2/bringlists/" <> rest, conn, s)
+       when method in ["GET", "PUT"] do
+    uuid = String.trim_trailing(rest, "/items")
+
+    if uuid in failing(s.lists),
+      do: send_resp(conn, 500, ""),
+      else: list_route(method, uuid, conn, s)
+  end
+
+  defp failing(lists) when is_map(lists), do: lists |> Map.values() |> Enum.concat() |> failing()
+  defp failing(lists), do: for(%{fail: true, uuid: uuid} <- lists, do: uuid)
+
+  defp list_route("GET", uuid, conn, s) do
     items = Enum.map(Map.get(s.listed, uuid, []), &%{"itemId" => &1, "specification" => ""})
 
     # Like Bring!, leave out "purchase" when nothing is left to buy.
@@ -82,9 +96,9 @@ defmodule DinnerPlans.BringStub do
     Req.Test.json(conn, %{"uuid" => uuid, "items" => Map.put(purchase, "recently", [])})
   end
 
-  defp route("PUT", "/rest/v2/bringlists/" <> rest, conn, s) do
+  defp list_route("PUT", uuid, conn, s) do
     {:ok, body, conn} = read_body(conn)
-    send(s.test, {:bring_saved, String.trim_trailing(rest, "/items"), JSON.decode!(body)})
+    send(s.test, {:bring_saved, uuid, JSON.decode!(body)})
     send_resp(conn, 204, "")
   end
 end
