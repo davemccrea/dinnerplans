@@ -1,8 +1,8 @@
 # Sample data for trying the app out, added to every household that has signed in
-# (accounts only come from signing in with Bring!): meals, staples and pantry items,
+# (accounts only come from signing in with Bring!): meals, Always add and Leave off items,
 # and dinners planned over the past four weeks and this one, so the week, shopping
 # list and "cooked" sorting all have something to show. Run it again safely: a meal
-# whose title the household already has is skipped, staples and pantry are only set
+# whose title the household already has is skipped, the list rules are only set
 # when the household has none, and only empty days get planned.
 #
 #     mix run priv/repo/seeds.exs
@@ -159,8 +159,8 @@ meals = [
   }
 ]
 
-staples = ["Milk", "Bread", "Eggs", "Bananas", "Coffee"]
-pantry = ["Salt", "Pepper", "Olive oil", "Flour", "Rice", "Soy sauce"]
+always_add = ["Milk", "Bread", "Eggs", "Bananas", "Coffee"]
+leave_off = ["Salt", "Pepper", "Olive oil", "Flour", "Rice", "Soy sauce"]
 
 today = Date.utc_today()
 this_monday = Date.beginning_of_week(today)
@@ -180,10 +180,10 @@ for account <- Ash.read!(Account, authorize?: false) do
       IO.puts("#{account.email}: added #{meal.title}")
     end
 
-    if Kitchen.list_staples!(scope) == [] and Kitchen.list_pantry!(scope) == [] do
-      Enum.each(staples, &Kitchen.add_staple!(&1, scope))
-      Enum.each(pantry, &Kitchen.add_pantry!(&1, scope))
-      IO.puts("#{account.email}: added staples and pantry")
+    if Kitchen.list_always_add!(scope) == [] and Kitchen.list_leave_off!(scope) == [] do
+      Enum.each(always_add, &Kitchen.mark_always_add!(&1, scope))
+      Enum.each(leave_off, &Kitchen.mark_leave_off!(&1, scope))
+      IO.puts("#{account.email}: added Always add and Leave off")
     end
 
     meal_ids =
