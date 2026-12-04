@@ -8,6 +8,14 @@ defmodule DinnerPlans.Accounts.Account do
     domain: DinnerPlans.Accounts,
     data_layer: AshPostgres.DataLayer
 
+  # daisyUI's themes, in the order its docs list them.
+  @themes ~w(light dark cupcake bumblebee emerald corporate synthwave retro cyberpunk valentine
+             halloween garden forest aqua lofi pastel fantasy wireframe black luxury dracula cmyk
+             autumn business acid lemonade night winter dim nord sunset abyss silk caramellatte
+             coffee)
+
+  def themes, do: @themes
+
   postgres do
     table "accounts"
     repo DinnerPlans.Repo
@@ -54,6 +62,10 @@ defmodule DinnerPlans.Accounts.Account do
       accept [:locale]
     end
 
+    update :set_theme do
+      accept [:theme]
+    end
+
     update :set_profile do
       description "Keeps the name and photo in step with Bring!; the locale stays the account's own choice."
       accept [:name, :photo_url]
@@ -89,6 +101,12 @@ defmodule DinnerPlans.Accounts.Account do
       default "en-GB"
       public? true
       constraints match: ~r/\A(en-GB|sv-SE)\z/
+    end
+
+    attribute :theme, :string do
+      description "The daisyUI theme picked in Settings; nil until one is, which leaves the browser's own."
+      public? true
+      constraints match: ~r/\A(#{Enum.join(@themes, "|")})\z/
     end
 
     timestamps()

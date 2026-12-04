@@ -88,6 +88,14 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
     end
   end
 
+  test "a picked theme is saved to the account and rendered on every page", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    refute html_response(get(conn, ~p"/settings"), 200) =~ ~s(data-theme=")
+
+    render_hook(view, "set_theme", %{"theme" => "dracula"})
+    assert html_response(get(conn, ~p"/settings"), 200) =~ ~s(data-theme="dracula">)
+  end
+
   # The browser decides whether it shows (install_hint in layouts.ex); the page only offers it.
   test "signed-in pages carry the install hint, hidden until the browser shows it", %{conn: conn} do
     BringStub.stub([])

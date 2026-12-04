@@ -22,8 +22,8 @@ defmodule DinnerPlansWeb.SettingsLive do
       <div class="divide-y divide-base-300 *:py-8 *:first:pt-2 *:last:pb-0">
         <section class="flex items-center justify-between gap-4">
           <h2 class="text-lg font-semibold tracking-tight">{gettext("Appearance")}</h2>
-          <%!-- The theme lives in the browser (localStorage), so the hook shows the current one
-            and LiveView leaves the choice alone. --%>
+          <%!-- The browser applies the theme at once; the account keeps it for other devices.
+            The hook shows the current one, so LiveView leaves the choice alone. --%>
           <div id="theme-picker-field" phx-update="ignore" class="min-w-0">
             <.input
               type="select"
@@ -41,9 +41,10 @@ defmodule DinnerPlansWeb.SettingsLive do
               mounted() {
                 this.el.value = document.documentElement.getAttribute("data-theme")
                 // The root layout's script applies and saves the theme.
-                this.el.addEventListener("change", () =>
+                this.el.addEventListener("change", () => {
                   this.el.dispatchEvent(new CustomEvent("phx:set-theme", {bubbles: true}))
-                )
+                  this.pushEvent("set_theme", {theme: this.el.value})
+                })
               }
             }
           </script>
@@ -288,13 +289,7 @@ defmodule DinnerPlansWeb.SettingsLive do
     """
   end
 
-  # daisyUI's themes, in the order its docs list them.
-  @themes ~w(light dark cupcake bumblebee emerald corporate synthwave retro cyberpunk valentine
-             halloween garden forest aqua lofi pastel fantasy wireframe black luxury dracula cmyk
-             autumn business acid lemonade night winter dim nord sunset abyss silk caramellatte
-             coffee)
-
-  defp themes, do: Enum.map(@themes, &{String.capitalize(&1), &1})
+  defp themes, do: Enum.map(Accounts.Account.themes(), &{String.capitalize(&1), &1})
 
   @impl true
   def handle_event("sync", _params, socket) do
@@ -322,6 +317,11 @@ defmodule DinnerPlansWeb.SettingsLive do
     _ = Kitchen.sync_bring(scope: account)
     # A full reload re-renders every page, layout and <html lang> in the new language.
     {:noreply, redirect(socket, to: ~p"/settings")}
+  end
+
+  def handle_event("set_theme", %{"theme" => theme}, socket) do
+    account = Accounts.set_account_theme!(socket.assigns.current_scope, theme)
+    {:noreply, assign(socket, :current_scope, account)}
   end
 
   def handle_event("reset_calendar", _params, socket) do

@@ -17,6 +17,7 @@ defmodule DinnerPlans.Accounts do
       define :upsert_account, action: :upsert
       define :expire_account, action: :expire
       define :set_account_locale, action: :set_locale, args: [:locale]
+      define :set_account_theme, action: :set_theme, args: [:theme]
       define :set_account_profile, action: :set_profile
 
       define :get_account_by_bring_uuid,

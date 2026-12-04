@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang={Gettext.get_locale(DinnerPlansWeb.Gettext)}>
+<html
+  lang={Gettext.get_locale(DinnerPlansWeb.Gettext)}
+  data-theme={assigns[:current_scope] && @current_scope.theme}
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -24,7 +27,7 @@
             getComputedStyle(document.documentElement).getPropertyValue("--color-base-100");
         };
 
-        // A theme picked in Settings sticks; until then it's light.
+        // A theme picked in Settings sticks, on the account and in this browser; until then it's light.
         const setTheme = (theme) => {
           if (theme) {
             localStorage.setItem("phx:theme", theme);
@@ -32,9 +35,8 @@
           document.documentElement.setAttribute("data-theme", theme || "light");
           paintThemeColor();
         };
-        if (!document.documentElement.hasAttribute("data-theme")) {
-          setTheme(localStorage.getItem("phx:theme"));
-        }
+        // The account's theme, rendered on <html>, wins over this browser's.
+        setTheme(document.documentElement.getAttribute("data-theme") || localStorage.getItem("phx:theme"));
         window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue));
         window.addEventListener("phx:set-theme", (e) => setTheme(e.target.value));
       })();
