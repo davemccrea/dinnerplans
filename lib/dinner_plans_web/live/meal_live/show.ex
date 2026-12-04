@@ -84,9 +84,11 @@ defmodule DinnerPlansWeb.MealLive.Show do
 
       <section :if={@meal.notes} id="meal-notes">
         <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Notes")}</h2>
-        <p class="rounded-box border border-base-300 bg-base-100 p-4 whitespace-pre-line">
-          {@meal.notes}
-        </p>
+        <%!-- Inline, so pre-line doesn't show the template's newlines --%>
+        <p
+          class="rounded-box border border-base-300 bg-base-100 p-4 whitespace-pre-line"
+          phx-no-format
+        >{@meal.notes}</p>
       </section>
 
       <section :if={@meal.links != []} id="meal-links">
