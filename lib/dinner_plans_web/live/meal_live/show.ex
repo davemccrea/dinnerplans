@@ -40,13 +40,22 @@ defmodule DinnerPlansWeb.MealLive.Show do
 
       <section :if={@meal.meal_ingredients != []} id="meal-ingredients">
         <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Ingredients")}</h2>
-        <ul class="list rounded-box border border-base-300">
+        <ul class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300">
           <li
             :for={row <- @meal.meal_ingredients}
-            class={["list-row py-2.5", row.heading && "bg-base-200 font-semibold"]}
+            class={[
+              "flex items-baseline gap-4 px-4",
+              if(row.heading,
+                do:
+                  "bg-base-200/60 py-2 text-xs font-semibold uppercase tracking-wide text-base-content/60",
+                else: "py-2.5"
+              )
+            ]}
           >
-            <span class="list-col-grow">{row.heading || row.ingredient_name}</span>
-            <span :if={!row.heading} class="text-base-content/60">{row.amount}</span>
+            <span class="min-w-0 flex-1 break-words">{row.heading || row.ingredient_name}</span>
+            <span :if={!row.heading} class="shrink-0 text-right tabular-nums text-base-content/60">
+              {row.amount}
+            </span>
           </li>
         </ul>
       </section>
