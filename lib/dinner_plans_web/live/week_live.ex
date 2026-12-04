@@ -523,7 +523,7 @@ defmodule DinnerPlansWeb.WeekLive do
               >
                 <span class="flex items-center gap-2">
                   <.icon name="hero-building-storefront-mini" class="size-4 opacity-60" />
-                  <span data-fly-title>{gettext("Eating out")}</span>
+                  <span data-fly-title>{gettext("No cooking")}</span>
                 </span>
                 <.icon
                   :if={match?([%{eating_out: true} | _], @on_day)}
@@ -626,7 +626,7 @@ defmodule DinnerPlansWeb.WeekLive do
         <p class="text-xs font-medium uppercase tracking-wider opacity-70">{gettext("Tonight")}</p>
         <h2 class="text-2xl font-semibold tracking-tight">
           {if @dinner == :eating_out,
-            do: gettext("Eating out"),
+            do: gettext("No cooking"),
             else: Enum.map_join(@dinner, " & ", & &1.title)}
         </h2>
         <div :if={@dinner != :eating_out} class="flex flex-wrap items-center gap-x-1 gap-y-2">
@@ -680,7 +680,7 @@ defmodule DinnerPlansWeb.WeekLive do
             class="flex items-center gap-1.5 text-base-content/70"
           >
             <.icon name="hero-building-storefront-mini" class="size-4 shrink-0 opacity-60" />
-            <span data-fly-title class="truncate font-medium">{gettext("Eating out")}</span>
+            <span data-fly-title class="truncate font-medium">{gettext("No cooking")}</span>
           </span>
           <%!-- Not a <ul>: the menu would indent it as a submenu. --%>
           <div
@@ -875,7 +875,7 @@ defmodule DinnerPlansWeb.WeekLive do
 
   defp dinners_on(days, date), do: Enum.find(days, &(&1.date == date)).dinners
 
-  defp dinner_title([%{eating_out: true} | _]), do: gettext("Eating out")
+  defp dinner_title([%{eating_out: true} | _]), do: gettext("No cooking")
   defp dinner_title(dinners), do: Enum.map_join(dinners, " & ", & &1.meal.title)
 
   defp to_send(groups, skip, changed) do

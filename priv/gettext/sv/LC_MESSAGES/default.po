@@ -369,14 +369,6 @@ msgstr "Menade du %{name}?"
 msgid "Dinners"
 msgstr "Middagar"
 
-#: lib/dinner_plans_web/live/week_live.ex:526
-#: lib/dinner_plans_web/live/week_live.ex:629
-#: lib/dinner_plans_web/live/week_live.ex:683
-#: lib/dinner_plans_web/live/week_live.ex:878
-#, elixir-autogen, elixir-format
-msgid "Eating out"
-msgstr "Äter ute"
-
 #: lib/dinner_plans_web/controllers/session_html/new.html.heex:19
 #, elixir-autogen, elixir-format
 msgid "Email"
@@ -899,3 +891,11 @@ msgstr "hemma"
 #, elixir-autogen, elixir-format
 msgid "weekly"
 msgstr "varje vecka"
+
+#: lib/dinner_plans_web/live/week_live.ex:526
+#: lib/dinner_plans_web/live/week_live.ex:629
+#: lib/dinner_plans_web/live/week_live.ex:683
+#: lib/dinner_plans_web/live/week_live.ex:878
+#, elixir-autogen, elixir-format
+msgid "No cooking"
+msgstr "Ingen matlagning"

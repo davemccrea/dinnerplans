@@ -183,7 +183,7 @@ defmodule DinnerPlansWeb.WeekLiveTest do
 
     view |> element("#pick-2026-12-02") |> render_click()
     view |> element("#eat-out") |> render_click()
-    assert has_element?(view, "#day-2026-12-02", "Eating out")
+    assert has_element?(view, "#day-2026-12-02", "No cooking")
     refute has_element?(view, "#day-2026-12-02", "Soup")
     refute has_element?(view, "#day-2026-12-02", "Tacos")
     # It counts as planned but buys nothing.
@@ -193,14 +193,14 @@ defmodule DinnerPlansWeb.WeekLiveTest do
 
     view |> element("#plan-tab") |> render_click()
     view |> element("#pick-2026-12-02") |> render_click()
-    assert has_element?(view, "#meal-picker", "Now: Eating out")
+    assert has_element?(view, "#meal-picker", "Now: No cooking")
     view |> element("#choices button", "Soup") |> render_click()
     assert has_element?(view, "#day-2026-12-02", "Soup")
 
     view |> element("#pick-2026-12-02") |> render_click()
     view |> element("#eat-out") |> render_click()
     view |> element("#clear-2026-12-02") |> render_click()
-    refute has_element?(view, "#day-2026-12-02", "Eating out")
+    refute has_element?(view, "#day-2026-12-02", "No cooking")
     assert has_element?(view, "#plan-tab", "0/7")
   end
 
@@ -208,7 +208,7 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     Kitchen.plan_day!(Date.utc_today(), nil, %{eating_out: true}, scope: account)
     {:ok, view, _html} = live(conn, ~p"/")
 
-    assert has_element?(view, "#tonight", "Eating out")
+    assert has_element?(view, "#tonight", "No cooking")
     refute has_element?(view, "#tonight a")
   end
 

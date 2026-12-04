@@ -369,14 +369,6 @@ msgstr ""
 msgid "Dinners"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:526
-#: lib/dinner_plans_web/live/week_live.ex:629
-#: lib/dinner_plans_web/live/week_live.ex:683
-#: lib/dinner_plans_web/live/week_live.ex:878
-#, elixir-autogen, elixir-format
-msgid "Eating out"
-msgstr ""
-
 #: lib/dinner_plans_web/controllers/session_html/new.html.heex:19
 #, elixir-autogen, elixir-format
 msgid "Email"
@@ -898,4 +890,12 @@ msgstr ""
 #: lib/dinner_plans_web/live/week_live.ex:405
 #, elixir-autogen, elixir-format
 msgid "weekly"
+msgstr ""
+
+#: lib/dinner_plans_web/live/week_live.ex:526
+#: lib/dinner_plans_web/live/week_live.ex:629
+#: lib/dinner_plans_web/live/week_live.ex:683
+#: lib/dinner_plans_web/live/week_live.ex:878
+#, elixir-autogen, elixir-format
+msgid "No cooking"
 msgstr ""
