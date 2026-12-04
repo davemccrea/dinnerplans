@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.5.0 (2026-12-04)
+
+**Week plan**
+- The week's progress bar now fills smoothly as you plan.
+- When you open the meal picker, it suggests your five most-cooked meals and skips any already planned this week. Searching still shows every match.
+
+**Shopping list**
+- After you send to Bring!, a check pops in next to each item that went. It plays once, right after the send, and doesn't repeat every time the page updates.
+- If you leave days or items out of a Bring! send, you can still send them later. Turn them back on and they'll go out with your next send.
+
 ## v0.4.2 (2026-12-04)
 
 No user-facing changes in this release; it only tidies up styling behind the scenes.
