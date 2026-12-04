@@ -163,6 +163,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
 
     assert_received {:claude, %{"messages" => [%{"content" => content}], "system" => system}}
     assert content =~ "dinner: Soup"
+    assert content =~ "for 4 servings"
 
     assert system =~ "Onions"
     assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))

@@ -71,6 +71,44 @@ defmodule DinnerPlansWeb.SettingsLive do
           </div>
         </section>
 
+        <section id="servings" class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold tracking-tight">{gettext("Household size")}</h2>
+            <p class="text-sm text-base-content/60">
+              {gettext("Suggested ingredients are for this many people.")}
+            </p>
+          </div>
+          <div class="join shrink-0" role="group" aria-label={gettext("Household size")}>
+            <.button
+              id="servings-down"
+              class="join-item btn-square"
+              phx-click="set_servings"
+              phx-value-servings={@household.servings - 1}
+              disabled={@household.servings <= 1}
+              aria-label={gettext("Fewer people")}
+            >
+              <.icon name="hero-minus-mini" class="size-4" />
+            </.button>
+            <span
+              id="servings-count"
+              class="join-item flex w-12 items-center justify-center border-y border-base-300 font-semibold tabular-nums"
+              aria-live="polite"
+            >
+              {@household.servings}
+            </span>
+            <.button
+              id="servings-up"
+              class="join-item btn-square"
+              phx-click="set_servings"
+              phx-value-servings={@household.servings + 1}
+              disabled={@household.servings >= 12}
+              aria-label={gettext("More people")}
+            >
+              <.icon name="hero-plus-mini" class="size-4" />
+            </.button>
+          </div>
+        </section>
+
         <section class="space-y-4">
           <div class="flex items-center justify-between gap-4">
             <h2 class="text-lg font-semibold tracking-tight">{gettext("Bring! lists")}</h2>
@@ -291,6 +329,14 @@ defmodule DinnerPlansWeb.SettingsLive do
      socket
      |> assign_household(Accounts.reset_calendar_token!(socket.assigns.household))
      |> put_flash(:info, gettext("Made a new calendar link"))}
+  end
+
+  def handle_event("set_servings", %{"servings" => servings}, socket) do
+    case Accounts.set_servings(socket.assigns.household, String.to_integer(servings)) do
+      {:ok, household} -> {:noreply, assign_household(socket, household)}
+      # Past 1 or 12: the stepper's buttons are disabled there, so nothing to say.
+      {:error, _} -> {:noreply, socket}
+    end
   end
 
   def handle_event("new_invite", _params, socket) do

@@ -44,6 +44,7 @@ defmodule DinnerPlans.Accounts do
       define :new_invite, action: :new_invite
       define :use_invite, action: :use_invite
       define :reset_calendar_token, action: :reset_calendar_token
+      define :set_servings, action: :set_servings, args: [:servings]
     end
   end
 

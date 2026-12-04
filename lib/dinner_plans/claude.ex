@@ -23,10 +23,10 @@ defmodule DinnerPlans.Claude do
   def enabled?, do: api_key() not in [nil, ""]
 
   @doc "The ingredients for `title` as `{amount, name}`, preferring the `known` names."
-  def suggest_ingredients(title, known, locale) do
+  def suggest_ingredients(title, known, locale, servings) do
     ingredients(known, locale, """
     Suggest the ingredients for this dinner: #{title}
-    Where an ingredient takes an amount, give it for 4 servings in metric, like "500 g" or "2 dl", or a count like "2".
+    Where an ingredient takes an amount, give it for #{servings} servings in metric, like "500 g" or "2 dl", or a count like "2".
     """)
   end
 

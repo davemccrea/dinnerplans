@@ -20,6 +20,19 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
     refute has_element?(view, "#list-lidl input[checked]")
   end
 
+  test "the household size steps between 1 and 12, starting at 4", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    assert has_element?(view, "#servings-count", "4")
+
+    for _ <- 1..3, do: view |> element("#servings-down") |> render_click()
+    assert has_element?(view, "#servings-count", "1")
+    assert has_element?(view, "#servings-down[disabled]")
+
+    view |> element("#servings-up") |> render_click()
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    assert has_element?(view, "#servings-count", "2")
+  end
+
   test "choosing Svenska shows the app in Swedish", %{conn: conn, account: account} do
     BringStub.stub([])
     {:ok, view, _html} = live(conn, ~p"/settings")

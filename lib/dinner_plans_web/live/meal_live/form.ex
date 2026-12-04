@@ -593,11 +593,14 @@ defmodule DinnerPlansWeb.MealLive.Form do
   def handle_event("suggest_ingredients", _params, socket) do
     title = socket.assigns.form[:title].value
     known = Enum.map(socket.assigns.ingredient_names, &elem(&1, 0))
-    locale = socket.assigns.current_scope.locale
+    %{locale: locale, household_id: household_id} = socket.assigns.current_scope
+    servings = DinnerPlans.Accounts.get_household!(household_id).servings
 
     socket
     |> assign(:suggesting, true)
-    |> start_async(:suggest, fn -> Claude.suggest_ingredients(title, known, locale) end)
+    |> start_async(:suggest, fn ->
+      Claude.suggest_ingredients(title, known, locale, servings)
+    end)
     |> then(&{:noreply, &1})
   end
 

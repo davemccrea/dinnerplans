@@ -36,6 +36,11 @@ defmodule DinnerPlans.Accounts.Household do
       change set_attribute(:invite_token, &Ash.UUID.generate/0)
     end
 
+    update :set_servings do
+      description "How many the household cooks for; Claude's suggested amounts follow it."
+      accept [:servings]
+    end
+
     update :use_invite do
       description "An invite works once."
       accept []
@@ -55,6 +60,13 @@ defmodule DinnerPlans.Accounts.Household do
 
     # The secret in the invite link; nil when there's no open invite.
     attribute :invite_token, :uuid, sensitive?: true
+
+    attribute :servings, :integer do
+      allow_nil? false
+      default 4
+      constraints min: 1, max: 12
+      public? true
+    end
 
     timestamps()
   end
