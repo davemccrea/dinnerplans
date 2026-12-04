@@ -15,17 +15,34 @@ defmodule DinnerPlans.Kitchen.IngredientLineTest do
           {"1 egg", {"1", "egg"}},
           {"400 grated cheese", {"400", "grated cheese"}},
           {"salt and pepper", {nil, "salt and pepper"}},
-          {"2", {nil, "2"}}
+          {"2", {nil, "2"}},
+          {"2 matskedar socker", {"2 matskedar", "socker"}},
+          {"1 kryddmått kanel", {"1 kryddmått", "kanel"}}
         ] do
       assert IngredientLine.parse(line) == expected, line
     end
   end
 
   test "knows a spoonful from a shop's amount" do
-    for amount <- ["1 tbsp", "½ tsk", "1-2 msk.", "1 krm", "pinch", "2 Tablespoons", "1 nypa"],
+    for amount <- [
+          "1 tbsp",
+          "½ tsk",
+          "1-2 msk.",
+          "1 krm",
+          "pinch",
+          "2 Tablespoons",
+          "1 nypa",
+          "2 matskedar",
+          "1 ½ tesked",
+          "1 kryddmått",
+          "1 skvätt",
+          "3 drops",
+          "to taste",
+          "efter smak"
+        ],
         do: assert(IngredientLine.spoonful?(amount), amount)
 
-    for amount <- ["400 g", "2 dl", "1", "2 cloves", "1 burk"],
+    for amount <- ["400 g", "2 dl", "1", "2 cloves", "1 burk", "2 cups", "1 tsk salt"],
         do: refute(IngredientLine.spoonful?(amount), amount)
   end
 

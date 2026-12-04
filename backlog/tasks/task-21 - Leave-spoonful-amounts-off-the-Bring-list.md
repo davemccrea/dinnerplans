@@ -4,6 +4,7 @@ title: Leave spoonful amounts off the Bring! list
 status: in-progress
 assignee: []
 created_date: '2026-12-04 11:43'
+updated_date: '2026-12-04 11:45'
 labels: []
 dependencies: []
 type: feature
@@ -18,7 +19,9 @@ ordinal: 18000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Amounts in tsp, tbsp, teaspoon(s), tablespoon(s), tsk, msk, krm, pinch(es), nypa or dash are left off the shopping list and what's sent to Bring!; the ingredient itself still goes
-- [ ] #2 The meal keeps the amount as written
-- [ ] #3 Grams, dl, counts and other amounts still go along, joined with ' + ' as before
+- [x] #1 Spoon and pinch amounts in English and Swedish (tsp/tbsp/teaspoon(s)/tablespoon(s), pinch(es), dash(es), drop(s), tsk/msk/krm, tesked(ar), matsked(ar), kryddmått, nypa/nypor, skvätt, droppe/droppar) and 'to taste'/'efter smak' are left off the shopping list and Bring!; the ingredient itself still goes
+- [x] #2 The meal keeps the amount as written
+- [x] #3 Grams, dl, counts, cups and other amounts still go along, joined with ' + ' as before
+- [x] #4 The paste parser and the spoonful check share one unit list
+- [x] #5 Both Claude prompts write amounts the same short way (tsp/tbsp, Swedish tsk/msk/krm/nypa) and leave 'to taste' empty
 <!-- AC:END -->

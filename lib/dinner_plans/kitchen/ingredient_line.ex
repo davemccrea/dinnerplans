@@ -1,11 +1,14 @@
 defmodule DinnerPlans.Kitchen.IngredientLine do
   @moduledoc "Splits a line pasted from a recipe, like \"400 g mince\", into its amount and name."
 
-  @units ~w(g kg mg ml cl dl l tsk msk krm st klyfta klyftor paket pkt burk burkar förp nypa
-            skiva skivor knippe kruka tsp tbsp teaspoon teaspoons tablespoon tablespoons cup cups
-            oz lb lbs pound pounds clove cloves can cans pinch slice slices bunch)
-         |> Enum.sort_by(&(-String.length(&1)))
-         |> Enum.join("|")
+  # Measures for the recipe, not the shop: kept on the meal, left off the Bring! list.
+  @spoons ~w(tsp tbsp teaspoon teaspoons tablespoon tablespoons pinch pinches dash dashes
+             drop drops tsk msk krm tesked teskedar matsked matskedar kryddmått nypa nypor
+             skvätt droppe droppar)
+  @shop ~w(g kg mg ml cl dl l st klyfta klyftor paket pkt burk burkar förp skiva skivor
+           knippe kruka cup cups oz lb lbs pound pounds clove cloves can cans slice slices bunch)
+  # Longest first, so "teaspoons" wins over "tsp"-like prefixes.
+  @units (@spoons ++ @shop) |> Enum.sort_by(&(-String.length(&1))) |> Enum.join("|")
 
   @number ~S"(?:\d+(?:[.,/]\d+)?\s*[½⅓⅔¼¾]?|[½⅓⅔¼¾⅛])"
   # The unit must end at a space, so "400 grated cheese" keeps "grated".
@@ -25,7 +28,7 @@ defmodule DinnerPlans.Kitchen.IngredientLine do
   end
 
   @spoonful Regex.compile!(
-              "^[\\d\\s½⅓⅔¼¾⅛.,/–-]*(?:tsp|tbsp|teaspoons?|tablespoons?|tsk|msk|krm|pinch(?:es)?|nypa|dash)\\.?$",
+              "^(?:#{@number}(?:\\s*[-–]\\s*#{@number})?\\s*)?(?:#{Enum.join(@spoons, "|")})\\.?$|^(?:to taste|efter smak)$",
               "iu"
             )
 

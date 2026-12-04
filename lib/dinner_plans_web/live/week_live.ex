@@ -616,13 +616,13 @@ defmodule DinnerPlansWeb.WeekLive do
             <.icon name="hero-building-storefront-mini" class="size-4 shrink-0 opacity-60" />
             <span data-fly-title class="truncate font-medium">{gettext("Eating out")}</span>
           </span>
-          <span
+          <ul
             :if={match?([%{eating_out: false} | _], @dinners)}
             data-fly-title
-            class="truncate font-medium"
+            class="flex min-w-0 flex-col font-medium"
           >
-            {dinner_title(@dinners)}
-          </span>
+            <li :for={d <- @dinners} class="truncate">{d.meal.title}</li>
+          </ul>
           <span :if={@dinners == []} class="flex items-center gap-1 text-base-content/40">
             <.icon name="hero-plus-mini" class="size-4" /> {gettext("Add meal(s)")}
           </span>
