@@ -90,8 +90,8 @@ defmodule DinnerPlansWeb.WeekLiveTest do
 
     view |> element("#pick-2026-12-02") |> render_click()
     view |> element("#choices button", "Tacos") |> render_click()
-    assert has_element?(view, "#day-2026-12-02 li li", "Soup")
-    assert has_element?(view, "#day-2026-12-02 li li", "Tacos")
+    assert has_element?(view, "#day-2026-12-02 [data-fly-title] span", "Soup")
+    assert has_element?(view, "#day-2026-12-02 [data-fly-title] span", "Tacos")
     # Still open, with both ticked; still one day planned.
     assert has_element?(view, "#picker-done")
     assert has_element?(view, "#choices button .hero-check-mini")
