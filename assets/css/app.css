@@ -109,14 +109,15 @@
 
 /* Page transitions, started in page_transitions.js. The header carries its own
    view-transition-name, so it stays put while the page under it moves. */
-::view-transition-group(site-header) {
+::view-transition-group(site-header),
+::view-transition-group(tab-bar) {
   z-index: 1;
 }
 
 /* A snapshot drops the header's backdrop blur, so the page sliding beneath would
    show through its translucent background; keep it solid while pages move. */
-html[data-page-transition="push"] header,
-html[data-page-transition="pop"] header {
+html[data-page-transition="push"] :is(header, .dock),
+html[data-page-transition="pop"] :is(header, .dock) {
   background-color: var(--color-base-100);
 }
 
@@ -250,8 +251,8 @@ html[data-page-transition^="step-"] {
 html[data-page-transition="fly"] {
   &::view-transition-old(root) { display: none; }
   &::view-transition-new(root) { animation: none; }
-  /* The header must dim with the page under the sheet's backdrop. */
-  & header { view-transition-name: none; }
+  /* The header and tab bar must dim with the page under the sheet's backdrop. */
+  & :is(header, .dock) { view-transition-name: none; }
 }
 ::view-transition-group(flying-meal) {
   animation-duration: 450ms;

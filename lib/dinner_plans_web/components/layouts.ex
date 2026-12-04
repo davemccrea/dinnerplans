@@ -41,41 +41,59 @@ defmodule DinnerPlansWeb.Layouts do
     ~H"""
     <%!-- Its own view-transition name keeps it in place while the page under it moves (app.css). --%>
     <header class="sticky top-0 z-10 [view-transition-name:site-header] border-b border-base-300 bg-base-100/90 backdrop-blur">
-      <nav class="navbar mx-auto max-w-2xl gap-0.5 sm:gap-1">
-        <%!-- The name gives way on the narrowest phones so the tabs never push the page sideways. --%>
-        <.link
-          navigate={~p"/"}
-          class="btn btn-ghost mr-auto min-w-0 shrink px-2 text-base tracking-tight sm:text-lg"
-        >
-          <span class="truncate">DinnerPlans</span>
+      <nav class="navbar mx-auto max-w-2xl gap-1">
+        <.link navigate={~p"/"} class="btn btn-ghost mr-auto px-2 text-lg tracking-tight">
+          DinnerPlans
         </.link>
         <.link
-          :for={{key, label, path} <- (@current_scope && nav_items()) || []}
+          :for={{key, label, _icon, path} <- nav_items(@current_scope)}
           navigate={path}
           aria-current={@active == key && "page"}
-          class={["btn btn-ghost btn-sm px-2 sm:px-3", @active == key && "btn-active"]}
+          class={["btn btn-ghost btn-sm hidden px-3 sm:inline-flex", @active == key && "btn-active"]}
         >
           {label}
         </.link>
       </nav>
     </header>
 
-    <main class="px-4 py-6">
+    <main class="px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-6">
       <div class="mx-auto max-w-2xl space-y-6">
         {render_slot(@inner_block)}
       </div>
     </main>
 
+    <%!-- Phones get a tab bar within thumb reach, as native apps do; wider screens keep the header links.
+      Its view-transition name keeps it in place while pages move (app.css). --%>
+    <nav
+      :if={@current_scope}
+      class="dock z-10 [view-transition-name:tab-bar] border-t border-base-300 bg-base-100/90 backdrop-blur sm:hidden"
+    >
+      <.link
+        :for={{key, label, icon, path} <- nav_items(@current_scope)}
+        navigate={path}
+        aria-current={@active == key && "page"}
+        class={["transition-colors", (@active == key && "text-primary") || "text-base-content/60"]}
+      >
+        <.icon name={elem(icon, if(@active == key, do: 1, else: 0))} class="size-6" />
+        <span class="dock-label font-medium">{label}</span>
+      </.link>
+    </nav>
+
     <.flash_group flash={@flash} />
     """
   end
 
-  defp nav_items do
+  defp nav_items(nil), do: []
+
+  # Outline and filled icons spelled out in full, so Tailwind finds both classes.
+  defp nav_items(_scope) do
     [
-      {:week, gettext("Plan"), ~p"/"},
-      {:meals, gettext("Meals"), ~p"/meals"},
-      {:staples, gettext("Staples"), ~p"/staples"},
-      {:settings, gettext("Settings"), ~p"/settings"}
+      {:week, gettext("Plan"), {"hero-calendar-days", "hero-calendar-days-solid"}, ~p"/"},
+      {:meals, gettext("Meals"), {"hero-book-open", "hero-book-open-solid"}, ~p"/meals"},
+      {:staples, gettext("Staples"), {"hero-archive-box", "hero-archive-box-solid"},
+       ~p"/staples"},
+      {:settings, gettext("Settings"), {"hero-cog-6-tooth", "hero-cog-6-tooth-solid"},
+       ~p"/settings"}
     ]
   end
 
