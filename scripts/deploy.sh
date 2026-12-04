@@ -58,7 +58,7 @@ changed. Leave out internal-only work such as tests, seeds, specs, refactors and
 nothing user-facing changed, say so in one line. Output only the Markdown notes, with no title,
 no Markdown headings and no preamble."
 
-NOTES="$(mktemp -t release-notes)"
+NOTES="$(mktemp -t release-notes.XXXXXX)"
 trap 'rm -f "$NOTES"' EXIT
 
 printf '%s\n' "$COMMITS" | claude -p "$PROMPT" --tools "" --no-session-persistence > "$NOTES" ||
