@@ -34,6 +34,7 @@ defmodule DinnerPlans.Claude do
   def tidy_ingredients(text, known, pantry, locale) do
     ingredients(known, pantry, locale, """
     Turn this ingredient list, pasted from a recipe, into rows: one per ingredient, in the same order, optional ones included. Where an ingredient takes an amount, keep the recipe's quantity and unit, without words like "heaping".
+    Write each spice, like cumin or paprika, as its own row named "Spices" (in Swedish "Kryddor") with the spice's name, like "cumin", as its details.
 
     <list>
     #{text}
@@ -48,7 +49,8 @@ defmodule DinnerPlans.Claude do
     You write the ingredient rows of a family's dinner, for a shopping list.
     Write names in #{language}, as a shop would: just the ingredient, without preparation, notes, "(optional)" or what it's for.
     When an ingredient is in the household's known list below, use that exact name.
-    The amount goes to the shopping list as written, so give one only for what the household most likely has to buy this week: fresh produce, meat, fish and dairy, by weight, volume or count, like "500 g" mince or "2" onions.
+    Each row has a name and details: what the shopper needs to know beyond the name, usually the amount, or blank.
+    The details go to the shopping list as written, so give one only for what the household most likely has to buy this week: fresh produce, meat, fish and dairy, by weight, volume or count, like "500 g" mince or "2" onions.
     Assume the household already has its pantry (listed below) and everyday cupboard ingredients like flour, sugar, oil, vinegar, salt, spices, dried herbs, yeast and stock: list those without an amount, so "sugar", never "2 tbsp" sugar. Leave out anything "to taste" from the amount too.
     Write amounts short: "500 g", "2 dl", "2". Never in spoons or pinches.
 
