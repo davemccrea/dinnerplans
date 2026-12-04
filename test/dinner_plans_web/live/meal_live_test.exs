@@ -425,35 +425,46 @@ defmodule DinnerPlansWeb.MealLiveTest do
     refute has_element?(view, "#meals", "Stew")
     refute has_element?(view, "#meal-pages")
 
-    view |> form("#meal-search", q: "", sort: "fewest_ingredients") |> render_change()
-    assert_patch(view, ~p"/meals?sort=fewest_ingredients")
+    view |> form("#meal-search", q: "", sort: "ingredient_count") |> render_change()
+    assert_patch(view, ~p"/meals?sort=ingredient_count")
     assert has_element?(view, "#meal-pages", "Page 1 of 2")
 
     # By Claude's estimates, which show on the rows; meals without one go last.
     DinnerPlans.Repo.query!("UPDATE meals SET kcal = 900, protein_g = 10 WHERE title = 'Stew 02'")
     DinnerPlans.Repo.query!("UPDATE meals SET kcal = 400, protein_g = 45 WHERE title = 'Stew 03'")
 
-    view |> form("#meal-search", q: "", sort: "fewest_kcal") |> render_change()
+    view |> form("#meal-search", q: "", sort: "kcal") |> render_change()
     assert view |> element("#meals") |> render() =~ ~r/Stew 03.*≈ 400 kcal.*Stew 02.*≈ 900 kcal/s
 
-    view |> form("#meal-search", q: "", sort: "most_protein") |> render_change()
-    assert view |> element("#meals") |> render() =~ ~r/Stew 03.*≈ 45 g protein.*Stew 02/s
+    view |> form("#meal-search", q: "", sort: "protein_g") |> render_change()
+    assert_patch(view, ~p"/meals?sort=protein_g")
+    assert view |> element("#meals") |> render() =~ ~r/Stew 03.*≈ 45 g.*Stew 02/s
+
+    # Reversing keeps meals without an estimate last.
+    view |> element("#meal-order", "Most") |> render_click()
+    assert_patch(view, ~p"/meals?order=asc&sort=protein_g")
+    assert has_element?(view, "#meal-order", "Least")
+    assert view |> element("#meals") |> render() =~ ~r/Stew 02.*Stew 03.*Stew 01/s
 
     # 30 g in 300 kcal beats 45 g in 900.
     DinnerPlans.Repo.query!("UPDATE meals SET kcal = 300, protein_g = 30 WHERE title = 'Stew 04'")
     DinnerPlans.Repo.query!("UPDATE meals SET kcal = 900, protein_g = 45 WHERE title = 'Stew 03'")
-    view |> form("#meal-search", q: "", sort: "most_protein_per_kcal") |> render_change()
+    view |> form("#meal-search", q: "", sort: "protein_per_100_kcal") |> render_change()
 
     assert view |> element("#meals") |> render() =~
-             ~r/Stew 04.*≈ 10.0 g protein per 100 kcal.*Stew 03.*≈ 5.0 g.*Stew 02.*≈ 1.1 g/s
+             ~r/Stew 04.*≈ 10.0 g\/100 kcal.*Stew 03.*≈ 5.0 g.*Stew 02.*≈ 1.1 g/s
 
     # When a meal was last cooked shows only when sorting by it.
     [stew] = Kitchen.search_meals!("Stew 05", scope: account)
     Kitchen.plan_day!(Date.add(Date.utc_today(), -1), stew.id, scope: account)
-    view |> form("#meal-search", q: "Stew 05", sort: "most_cooked") |> render_change()
+    view |> form("#meal-search", q: "Stew 0", sort: "times_cooked") |> render_change()
     refute has_element?(view, "#meals", "Yesterday")
-    view |> form("#meal-search", q: "Stew 05", sort: "longest_ago") |> render_change()
-    assert has_element?(view, "#meals", "Yesterday")
+
+    assert view |> element("#meals") |> render() =~
+             ~r/Stew 05.*Cooked once.*Stew 01.*Never cooked/s
+
+    view |> form("#meal-search", q: "Stew 0", sort: "last_cooked_on") |> render_change()
+    assert view |> element("#meals") |> render() =~ ~r/Stew 01.*Never cooked.*Stew 05.*Yesterday/s
   end
 
   defp claude_answer(text) do

@@ -48,15 +48,16 @@ defmodule DinnerPlans.Kitchen.Meal do
         constraints: [
           one_of: [
             :title,
-            :least_cooked,
-            :most_cooked,
-            :longest_ago,
-            :fewest_ingredients,
-            :fewest_kcal,
-            :most_protein,
-            :most_protein_per_kcal
+            :times_cooked,
+            :last_cooked_on,
+            :ingredient_count,
+            :kcal,
+            :protein_g,
+            :protein_per_100_kcal
           ]
         ]
+
+      argument :order, :atom, default: :asc, constraints: [one_of: [:asc, :desc]]
 
       pagination offset?: true, countable: true, required?: false, default_limit: 20
 
@@ -75,17 +76,20 @@ defmodule DinnerPlans.Kitchen.Meal do
       end
 
       prepare fn query, _context ->
+        dir = query.arguments.order
+
         sort =
           case query.arguments.sort do
-            :least_cooked -> [times_cooked: :asc]
-            :most_cooked -> [times_cooked: :desc]
-            :longest_ago -> [last_cooked_on: :asc_nils_first]
-            :fewest_ingredients -> [ingredient_count: :asc]
+            # Never cooked counts as longest ago.
+            :last_cooked_on ->
+              [last_cooked_on: if(dir == :asc, do: :asc_nils_first, else: :desc_nils_last)]
+
             # Meals without an estimate last, whichever way.
-            :fewest_kcal -> [kcal: :asc_nils_last]
-            :most_protein -> [protein_g: :desc_nils_last]
-            :most_protein_per_kcal -> [protein_per_100_kcal: :desc_nils_last]
-            _ -> []
+            field when field in [:kcal, :protein_g, :protein_per_100_kcal] ->
+              [{field, if(dir == :asc, do: :asc_nils_last, else: :desc_nils_last)}]
+
+            field ->
+              [{field, dir}]
           end
 
         Ash.Query.sort(query, sort ++ [title: :asc])

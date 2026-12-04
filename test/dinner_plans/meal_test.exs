@@ -283,12 +283,16 @@ defmodule DinnerPlans.MealTest do
     Kitchen.plan_day!(Date.add(Date.utc_today(), -30), pie.id, scope: account)
 
     titles =
-      &(Kitchen.search_meals!("", %{sort: &1}, scope: account) |> Enum.map(fn m -> m.title end))
+      &(Kitchen.search_meals!("", %{sort: &1, order: &2}, scope: account)
+        |> Enum.map(fn m -> m.title end))
 
-    assert titles.(:title) == ["Curry", "Pie", "Soup"]
-    assert titles.(:least_cooked) == ["Soup", "Pie", "Curry"]
-    assert titles.(:most_cooked) == ["Curry", "Pie", "Soup"]
-    assert titles.(:longest_ago) == ["Soup", "Pie", "Curry"]
-    assert titles.(:fewest_ingredients) == ["Pie", "Soup", "Curry"]
+    assert titles.(:title, :asc) == ["Curry", "Pie", "Soup"]
+    assert titles.(:title, :desc) == ["Soup", "Pie", "Curry"]
+    assert titles.(:times_cooked, :asc) == ["Soup", "Pie", "Curry"]
+    assert titles.(:times_cooked, :desc) == ["Curry", "Pie", "Soup"]
+    assert titles.(:last_cooked_on, :asc) == ["Soup", "Pie", "Curry"]
+    assert titles.(:last_cooked_on, :desc) == ["Curry", "Pie", "Soup"]
+    assert titles.(:ingredient_count, :asc) == ["Pie", "Soup", "Curry"]
+    assert titles.(:ingredient_count, :desc) == ["Curry", "Soup", "Pie"]
   end
 end

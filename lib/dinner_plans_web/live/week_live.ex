@@ -971,7 +971,7 @@ defmodule DinnerPlansWeb.WeekLive do
         page = [limit: 5 + length(taken)]
 
         suggestions =
-          Kitchen.search_meals!(q, %{sort: :most_cooked}, [page: page] ++ opts).results
+          Kitchen.search_meals!(q, %{sort: :times_cooked, order: :desc}, [page: page] ++ opts).results
           |> Enum.reject(&(&1.id in taken))
           |> Enum.take(5)
 
