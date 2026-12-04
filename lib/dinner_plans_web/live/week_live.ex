@@ -36,7 +36,7 @@ defmodule DinnerPlansWeb.WeekLive do
        send_failed: nil,
        skip_planned: [],
        skip_ingredients: [],
-       include_staples: true
+       include_staples: false
      )
      |> load_week()}
   end

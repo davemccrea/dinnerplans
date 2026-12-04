@@ -154,7 +154,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert Kitchen.get_sent_week!(~D[2026-11-30], scope: account).item_count == 1
   end
 
-  test "staples go out with the week, once each, and can be left out", %{
+  test "staples are left out until chosen, then go out with the week once each", %{
     account: account,
     conn: conn
   } do
@@ -166,6 +166,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     )
 
     view = open_shop(conn)
+    view |> element("#shop-staples") |> render_click()
 
     # Onions are already in a dinner, so they show once, with the dinner's amounts.
     assert has_element?(view, "#store-asian #item-#{tofu.id}", "staple")
@@ -190,6 +191,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}], [], %{"lidl" => ["Milk"]})
 
     view = open_shop(conn)
+    view |> element("#shop-staples") |> render_click()
     view |> element("#send-to-bring") |> render_click()
 
     assert_received {:bring_saved, "lidl", %{"changes" => changes}}
