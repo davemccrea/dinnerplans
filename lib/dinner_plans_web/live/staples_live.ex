@@ -6,7 +6,7 @@ defmodule DinnerPlansWeb.StaplesLive do
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
-    {:ok, socket |> assign(:page_title, gettext("Regulars")) |> load()}
+    {:ok, load(socket)}
   end
 
   @impl true

@@ -30,7 +30,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
       )
 
     socket
-    |> assign(:page_title, gettext("Edit meal"))
+    |> assign(:heading, gettext("Edit meal"))
     |> assign(:meal, meal)
     |> assign(:files, meal.files)
     |> assign_form(
@@ -41,7 +41,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
   # A title can come from the week's meal search: "Add “Lasagne” as a new meal".
   defp load(socket, params) do
     socket
-    |> assign(:page_title, gettext("New meal"))
+    |> assign(:heading, gettext("New meal"))
     |> assign(:meal, nil)
     |> assign(:files, [])
     |> assign_form(
@@ -58,7 +58,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:meals}>
       <div class="flex items-center justify-between gap-4">
-        <h1 class="text-2xl font-semibold tracking-tight">{@page_title}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{@heading}</h1>
         <div class="flex shrink-0 gap-2">
           <.button
             variant="ghost"

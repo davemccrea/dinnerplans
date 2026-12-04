@@ -15,7 +15,6 @@ defmodule DinnerPlansWeb.WeekLive do
 
     {:ok,
      socket
-     |> assign(:page_title, gettext("Plan"))
      |> load_household()
      |> search("")}
   end
@@ -568,7 +567,7 @@ defmodule DinnerPlansWeb.WeekLive do
               >
                 <span class="flex flex-col items-start">
                   <span data-fly-title>{meal.title}</span>
-                  <.cooked meal={meal} count={false} />
+                  <.cooked meal={meal} />
                 </span>
                 <.icon
                   :if={Enum.any?(@on_day || [], &(&1.meal_id == meal.id))}

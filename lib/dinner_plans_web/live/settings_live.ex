@@ -8,7 +8,6 @@ defmodule DinnerPlansWeb.SettingsLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, gettext("Settings"))
      |> assign_household(Accounts.get_household!(socket.assigns.current_scope.household_id))
      |> load_lists()}
   end
