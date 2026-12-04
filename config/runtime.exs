@@ -23,7 +23,7 @@ end
 config :dinner_plans, DinnerPlansWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
-if api_key = System.get_env("ANTHROPIC_API_KEY") do
+if api_key = System.get_env("DINNER_PLANS_ANTHROPIC_API_KEY") do
   # Turns on "Suggest ingredients" on the meal form.
   config :dinner_plans, anthropic_api_key: api_key
 end

@@ -17,7 +17,7 @@ services:
       PHX_HOST: ${PHX_HOST:?set to the public hostname, e.g. dinnerplans.example.com}
       ALLOWED_EMAILS: ${ALLOWED_EMAILS:?list the Bring! emails that may sign in}
       # Optional: turns on "Suggest ingredients" on the meal form.
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DINNER_PLANS_ANTHROPIC_API_KEY: ${DINNER_PLANS_ANTHROPIC_API_KEY:-}
     command: ["sh", "-c", "/app/bin/migrate && exec /app/bin/server"]
 
   tunnel:

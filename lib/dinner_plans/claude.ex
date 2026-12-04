@@ -1,5 +1,5 @@
 defmodule DinnerPlans.Claude do
-  @moduledoc "Asks the Claude API for a meal's ingredients. Off unless ANTHROPIC_API_KEY is set."
+  @moduledoc "Asks the Claude API for a meal's ingredients. Off unless DINNER_PLANS_ANTHROPIC_API_KEY is set."
 
   @schema %{
     type: "object",
