@@ -131,7 +131,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
                       name: row[:heading].value || row[:ingredient_name].value
                     )
                   }
-                  class="-ml-1 mr-1 flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-field text-base-content/30 hover:text-base-content/60 focus-visible:outline-2 active:cursor-grabbing"
+                  class="-ml-1 mr-1 flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-field text-base-content/30 hover:text-base-content/60 active:cursor-grabbing"
                 >
                   <.icon name="hero-bars-2-mini" class="size-4" />
                 </span>
@@ -174,8 +174,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   id={"ingredient-#{row.index}-amount"}
                   name={row[:amount].name}
                   value={row[:amount].value}
-                  placeholder={gettext("Amount")}
-                  aria-label={gettext("Amount for %{name}", name: row[:ingredient_name].value)}
+                  placeholder={gettext("Details")}
+                  aria-label={gettext("Details for %{name}", name: row[:ingredient_name].value)}
                   autocomplete="off"
                   enterkeyhint="next"
                   data-amount
