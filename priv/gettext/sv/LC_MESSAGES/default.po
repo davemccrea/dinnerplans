@@ -744,3 +744,28 @@ msgstr "Logga in med ditt Bring!-konto för att planera tillsammans."
 #, elixir-autogen, elixir-format
 msgid "Done"
 msgstr "Klar"
+
+#: lib/dinner_plans_web/components/layouts.ex:129
+#, elixir-autogen, elixir-format
+msgid "Install"
+msgstr "Installera"
+
+#: lib/dinner_plans_web/components/layouts.ex:112
+#, elixir-autogen, elixir-format
+msgid "It opens full screen, like any other app."
+msgstr "Den öppnas i helskärm, som vilken app som helst."
+
+#: lib/dinner_plans_web/components/layouts.ex:118
+#, elixir-autogen, elixir-format
+msgid "Open the browser's menu, then Install app."
+msgstr "Öppna webbläsarens meny och välj Installera app."
+
+#: lib/dinner_plans_web/components/layouts.ex:110
+#, elixir-autogen, elixir-format
+msgid "Put DinnerPlans on your home screen"
+msgstr "Lägg DinnerPlans på hemskärmen"
+
+#: lib/dinner_plans_web/components/layouts.ex:115
+#, elixir-autogen, elixir-format
+msgid "Tap Share, then Add to Home Screen."
+msgstr "Tryck på Dela och sedan Lägg till på hemskärmen."

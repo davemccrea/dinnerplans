@@ -67,6 +67,7 @@ defmodule DinnerPlansWeb.Layouts do
 
     <main class="px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-6">
       <div class="mx-auto max-w-2xl space-y-6">
+        <.install_hint :if={@current_scope} />
         {render_slot(@inner_block)}
       </div>
     </main>
@@ -89,6 +90,90 @@ defmodule DinnerPlansWeb.Layouts do
     </nav>
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  # Suggests installing the app, once: on phones only, never inside the installed app, and gone
+  # for good on this device once closed or used. Hidden until the hook decides it applies; it
+  # shows whichever way of installing fits this browser.
+  defp install_hint(assigns) do
+    ~H"""
+    <div
+      id="install-hint"
+      phx-hook=".InstallHint"
+      phx-update="ignore"
+      hidden
+      class="alert items-start rounded-box border-base-300 bg-base-100 shadow-sm"
+    >
+      <.icon name="hero-device-phone-mobile" class="size-5 text-primary" />
+      <div class="min-w-0">
+        <p class="font-semibold">{gettext("Put DinnerPlans on your home screen")}</p>
+        <p data-way="prompt" hidden class="text-sm text-base-content/70">
+          {gettext("It opens full screen, like any other app.")}
+        </p>
+        <p data-way="ios" hidden class="text-sm text-base-content/70">
+          {gettext("Tap Share, then Add to Home Screen.")}
+        </p>
+        <p data-way="menu" hidden class="text-sm text-base-content/70">
+          {gettext("Open the browser's menu, then Install app.")}
+        </p>
+      </div>
+      <div class="flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          data-way="prompt"
+          data-action="install"
+          hidden
+          class="btn btn-primary btn-sm"
+        >
+          {gettext("Install")}
+        </button>
+        <button
+          type="button"
+          data-action="dismiss"
+          class="btn btn-ghost btn-sm btn-circle text-base-content/40"
+          aria-label={gettext("close")}
+        >
+          <.icon name="hero-x-mark-mini" class="size-4" />
+        </button>
+      </div>
+    </div>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".InstallHint">
+      // window.installPrompt is Chrome's install dialog, kept by app.js when the browser offers one.
+      export default {
+        mounted() {
+          const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone
+          const phone = matchMedia("(pointer: coarse)").matches
+          if (installed || !phone || localStorage.getItem("phx:install-hint")) return
+
+          // iPadOS reports itself as a Mac, but a Mac has no touch screen.
+          const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+          this.show(window.installPrompt ? "prompt" : ios ? "ios" : "menu")
+          this.onInstallable = () => this.show("prompt")
+          window.addEventListener("app:installable", this.onInstallable)
+
+          this.el.addEventListener("click", async (e) => {
+            const action = e.target.closest("[data-action]")?.dataset.action
+            if (action === "dismiss") this.done()
+            if (action === "install" && window.installPrompt) {
+              window.installPrompt.prompt()
+              const {outcome} = await window.installPrompt.userChoice
+              window.installPrompt = null
+              outcome === "accepted" ? this.done() : this.show(ios ? "ios" : "menu")
+            }
+          })
+        },
+        destroyed() { window.removeEventListener("app:installable", this.onInstallable) },
+        show(way) {
+          for (const el of this.el.querySelectorAll("[data-way]")) el.hidden = el.dataset.way !== way
+          this.el.hidden = false
+        },
+        done() {
+          localStorage.setItem("phx:install-hint", "done")
+          this.el.hidden = true
+        },
+      }
+    </script>
     """
   end
 

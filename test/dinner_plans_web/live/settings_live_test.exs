@@ -75,6 +75,15 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
     end
   end
 
+  # The browser decides whether it shows (install_hint in layouts.ex); the page only offers it.
+  test "signed-in pages carry the install hint, hidden until the browser shows it", %{conn: conn} do
+    BringStub.stub([])
+    {:ok, view, _html} = live(conn, ~p"/settings")
+
+    assert has_element?(view, "#install-hint[hidden][phx-hook]")
+    assert has_element?(view, ~s(#install-hint [data-action="dismiss"]))
+  end
+
   test "the calendar link can be reset", %{conn: conn, account: account} do
     BringStub.stub([])
     {:ok, view, _html} = live(conn, ~p"/settings")

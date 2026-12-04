@@ -744,3 +744,28 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Done"
 msgstr ""
+
+#: lib/dinner_plans_web/components/layouts.ex:129
+#, elixir-autogen, elixir-format
+msgid "Install"
+msgstr ""
+
+#: lib/dinner_plans_web/components/layouts.ex:112
+#, elixir-autogen, elixir-format
+msgid "It opens full screen, like any other app."
+msgstr ""
+
+#: lib/dinner_plans_web/components/layouts.ex:118
+#, elixir-autogen, elixir-format
+msgid "Open the browser's menu, then Install app."
+msgstr ""
+
+#: lib/dinner_plans_web/components/layouts.ex:110
+#, elixir-autogen, elixir-format
+msgid "Put DinnerPlans on your home screen"
+msgstr ""
+
+#: lib/dinner_plans_web/components/layouts.ex:115
+#, elixir-autogen, elixir-format
+msgid "Tap Share, then Add to Home Screen."
+msgstr ""

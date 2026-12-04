@@ -46,6 +46,15 @@ window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 // LiveView never overwrites a focused input, so the server asks for a form to be cleared.
 window.addEventListener("phx:reset-form", ({detail}) => document.getElementById(detail.id)?.reset())
 
+// Chrome offers to install the app at a moment of its choosing, often before any page hook
+// mounts; keep the offer for the install hint (layouts.ex) instead of Chrome's own banner.
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault()
+  window.installPrompt = e
+  window.dispatchEvent(new Event("app:installable"))
+})
+window.addEventListener("appinstalled", () => localStorage.setItem("phx:install-hint", "done"))
+
 // connect if there are any LiveViews on the page
 liveSocket.connect()
 
