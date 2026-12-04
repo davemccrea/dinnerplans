@@ -359,7 +359,7 @@ defmodule DinnerPlansWeb.WeekLive do
               >
                 <span class={[
                   "truncate transition-opacity",
-                  item.ingredient.id in @skipped && "line-through opacity-40",
+                  item.ingredient.id in @skipped && "opacity-50",
                   item.ingredient.id in @sent && "text-base-content/50"
                 ]}>
                   {item.ingredient.name}
