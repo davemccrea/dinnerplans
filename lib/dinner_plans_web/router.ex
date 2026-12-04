@@ -41,6 +41,11 @@ defmodule DinnerPlansWeb.Router do
     get "/files/:id", MealFileController, :show
   end
 
+  # The secret token in the URL is the key: calendar apps can't sign in.
+  scope "/", DinnerPlansWeb do
+    get "/calendar/:file", CalendarController, :show
+  end
+
   # Other scopes may use custom stacks.
   # scope "/api", DinnerPlansWeb do
   #   pipe_through :api

@@ -29,6 +29,19 @@ defmodule DinnerPlans.Accounts.Account do
       upsert_fields [:email, :refresh_token, :updated_at]
     end
 
+    read :by_calendar_token do
+      argument :token, :uuid, allow_nil?: false
+      get? true
+      filter expr(calendar_token == ^arg(:token))
+    end
+
+    update :reset_calendar_token do
+      description "A new calendar feed link; the old one stops working."
+      accept []
+      require_atomic? false
+      change set_attribute(:calendar_token, &Ash.UUID.generate/0)
+    end
+
     update :set_locale do
       accept [:locale]
     end
@@ -55,11 +68,19 @@ defmodule DinnerPlans.Accounts.Account do
       constraints match: ~r/\A(en-GB|sv-SE)\z/
     end
 
+    # The secret in the calendar feed's URL: calendar apps can't sign in.
+    attribute :calendar_token, :uuid do
+      allow_nil? false
+      default &Ash.UUID.generate/0
+      sensitive? true
+    end
+
     timestamps()
   end
 
   identities do
     identity :unique_bring_uuid, [:bring_uuid]
+    identity :unique_calendar_token, [:calendar_token]
   end
 
   defimpl Ash.Scope.ToOpts do

@@ -15,6 +15,13 @@ defmodule DinnerPlans.Accounts do
       define :upsert_account, action: :upsert
       define :expire_account, action: :expire
       define :set_account_locale, action: :set_locale, args: [:locale]
+
+      define :get_account_by_calendar_token,
+        action: :by_calendar_token,
+        args: [:token],
+        not_found_error?: false
+
+      define :reset_calendar_token, action: :reset_calendar_token
     end
   end
 

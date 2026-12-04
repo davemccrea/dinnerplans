@@ -24,6 +24,14 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
       filter expr(date >= ^arg(:monday) and date <= date_add(^arg(:monday), 6, :day))
     end
 
+    read :dinners do
+      description "Days with a meal planned from `from` to `to`, oldest first, with the meal."
+      argument :from, :date, allow_nil?: false
+      argument :to, :date, allow_nil?: false
+      filter expr(date >= ^arg(:from) and date <= ^arg(:to) and not is_nil(meal_id))
+      prepare build(load: [:meal], sort: [date: :asc])
+    end
+
     create :plan do
       accept [:date, :meal_id, :eating_out]
       upsert? true

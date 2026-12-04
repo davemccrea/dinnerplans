@@ -73,4 +73,18 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
       assert has_element?(view, ~s(#theme-picker button[data-phx-theme="#{theme}"]))
     end
   end
+
+  test "the calendar link can be reset", %{conn: conn, account: account} do
+    BringStub.stub([])
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    old = account.calendar_token
+
+    assert has_element?(view, ~s(#calendar-subscribe[href^="webcal://"][href$="#{old}.ics"]))
+    assert has_element?(view, ~s(#calendar-copy[data-url$="#{old}.ics"]))
+
+    view |> element("#calendar-reset") |> render_click()
+    new = DinnerPlans.Accounts.get_signed_in_account!(account.id).calendar_token
+    assert new != old
+    assert has_element?(view, ~s(#calendar-copy[data-url$="#{new}.ics"]))
+  end
 end

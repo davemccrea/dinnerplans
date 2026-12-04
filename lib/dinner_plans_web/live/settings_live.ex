@@ -6,7 +6,11 @@ defmodule DinnerPlansWeb.SettingsLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(:page_title, gettext("Settings")) |> load_lists()}
+    {:ok,
+     socket
+     |> assign(:page_title, gettext("Settings"))
+     |> assign_calendar_url(socket.assigns.current_scope)
+     |> load_lists()}
   end
 
   @impl true
@@ -155,6 +159,54 @@ defmodule DinnerPlansWeb.SettingsLive do
       </section>
 
       <section class="space-y-4">
+        <h2 class="text-lg font-semibold tracking-tight">{gettext("Calendar")}</h2>
+        <p class="text-sm text-base-content/60">
+          {gettext(
+            "Subscribe to see the dinners from a week ago to a week ahead in your calendar app. Anyone with the link can see them."
+          )}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <.button
+            id="calendar-subscribe"
+            variant="primary"
+            href={{:webcal, String.replace(@calendar_url, ~r/\Ahttps?:/, "")}}
+          >
+            <.icon name="hero-calendar-days-mini" class="size-4" /> {gettext("Subscribe")}
+          </.button>
+          <.button
+            id="calendar-copy"
+            phx-hook=".CopyLink"
+            data-url={@calendar_url}
+            data-copied={gettext("Copied")}
+          >
+            <.icon name="hero-clipboard-document-mini" class="size-4" />
+            <span>{gettext("Copy link")}</span>
+          </.button>
+          <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyLink">
+            export default {
+              mounted() {
+                this.el.addEventListener("click", async () => {
+                  await navigator.clipboard.writeText(this.el.dataset.url)
+                  const label = this.el.querySelector("span")
+                  const text = label.textContent
+                  label.textContent = this.el.dataset.copied
+                  setTimeout(() => (label.textContent = text), 1500)
+                })
+              }
+            }
+          </script>
+          <.button
+            id="calendar-reset"
+            variant="ghost"
+            phx-click="reset_calendar"
+            data-confirm={gettext("Make a new link? Calendars using the old one stop updating.")}
+          >
+            {gettext("Reset link")}
+          </.button>
+        </div>
+      </section>
+
+      <section class="space-y-4">
         <h2 class="text-lg font-semibold tracking-tight">{gettext("Account")}</h2>
         <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 px-4 py-3">
           <p class="min-w-0 truncate text-sm">
@@ -204,6 +256,16 @@ defmodule DinnerPlansWeb.SettingsLive do
     {:noreply, redirect(socket, to: ~p"/settings")}
   end
 
+  def handle_event("reset_calendar", _params, socket) do
+    account = DinnerPlans.Accounts.reset_calendar_token!(socket.assigns.current_scope)
+
+    {:noreply,
+     socket
+     |> assign(:current_scope, account)
+     |> assign_calendar_url(account)
+     |> put_flash(:info, gettext("Made a new calendar link"))}
+  end
+
   def handle_event("forget_sent", _params, socket) do
     Ash.bulk_destroy!(SentWeek, :destroy, %{}, scope: socket.assigns.current_scope)
     {:noreply, put_flash(socket, :info, gettext("Forgot what was sent"))}
@@ -216,6 +278,9 @@ defmodule DinnerPlansWeb.SettingsLive do
 
     {:noreply, load_lists(socket)}
   end
+
+  defp assign_calendar_url(socket, account),
+    do: assign(socket, :calendar_url, url(~p"/calendar/#{"#{account.calendar_token}.ics"}"))
 
   defp load_lists(socket) do
     assign(

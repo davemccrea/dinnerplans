@@ -36,6 +36,7 @@ defmodule DinnerPlans.Kitchen do
     resource DinnerPlans.Kitchen.PlannedDay do
       define :list_week, action: :week, args: [:monday]
       define :plan_day, action: :plan, args: [:date, :meal_id]
+      define :list_dinners, action: :dinners, args: [:from, :to]
 
       define :shopping_list,
         action: :shopping_list,

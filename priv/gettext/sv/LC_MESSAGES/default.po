@@ -22,24 +22,24 @@ msgstr "Åtgärder"
 msgid "Attempting to reconnect"
 msgstr "Försöker återansluta"
 
-#: lib/dinner_plans_web/live/settings_live.ex:116
+#: lib/dinner_plans_web/live/settings_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Default"
 msgstr "Standard"
 
-#: lib/dinner_plans_web/live/settings_live.ex:100
+#: lib/dinner_plans_web/live/settings_live.ex:104
 #, elixir-autogen, elixir-format
 msgid "Each Bring! list is a shop. New ingredients go to the default list."
 msgstr "Varje Bring!-lista är en butik. Nya ingredienser hamnar i standardlistan."
 
-#: lib/dinner_plans_web/live/settings_live.ex:133
+#: lib/dinner_plans_web/live/settings_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "No Bring! lists yet. Press Sync now."
 msgstr "Inga Bring!-listor än. Tryck på Synka nu."
 
 #: lib/dinner_plans_web/components/layouts.ex:95
-#: lib/dinner_plans_web/live/settings_live.ex:9
-#: lib/dinner_plans_web/live/settings_live.ex:16
+#: lib/dinner_plans_web/live/settings_live.ex:11
+#: lib/dinner_plans_web/live/settings_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr "Inställningar"
@@ -49,22 +49,22 @@ msgstr "Inställningar"
 msgid "Something went wrong!"
 msgstr "Något gick fel!"
 
-#: lib/dinner_plans_web/live/settings_live.ex:191
+#: lib/dinner_plans_web/live/settings_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "Sync failed: %{error}"
 msgstr "Synkningen misslyckades: %{error}"
 
-#: lib/dinner_plans_web/live/settings_live.ex:96
+#: lib/dinner_plans_web/live/settings_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "Sync now"
 msgstr "Synka nu"
 
-#: lib/dinner_plans_web/live/settings_live.ex:185
+#: lib/dinner_plans_web/live/settings_live.ex:237
 #, elixir-autogen, elixir-format
 msgid "Synced with Bring!"
 msgstr "Synkat med Bring!"
 
-#: lib/dinner_plans_web/live/settings_live.ex:94
+#: lib/dinner_plans_web/live/settings_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "Syncing…"
 msgstr "Synkar…"
@@ -175,7 +175,7 @@ msgstr "För många filer"
 msgid "Upload failed"
 msgstr "Uppladdningen misslyckades"
 
-#: lib/dinner_plans_web/live/week_live.ex:818
+#: lib/dinner_plans_web/live/week_live.ex:819
 #, elixir-autogen, elixir-format
 msgid "%{from} – %{to}"
 msgstr "%{from} – %{to}"
@@ -185,18 +185,18 @@ msgstr "%{from} – %{to}"
 msgid "Choose dinner"
 msgstr "Välj middag"
 
-#: lib/dinner_plans_web/live/week_live.ex:808
+#: lib/dinner_plans_web/live/week_live.ex:809
 #, elixir-autogen, elixir-format
 msgid "Fri"
 msgstr "fre"
 
-#: lib/dinner_plans_web/live/week_live.ex:804
+#: lib/dinner_plans_web/live/week_live.ex:805
 #, elixir-autogen, elixir-format
 msgid "Mon"
 msgstr "mån"
 
 #: lib/dinner_plans_web/live/week_live.ex:140
-#: lib/dinner_plans_web/live/week_live.ex:795
+#: lib/dinner_plans_web/live/week_live.ex:796
 #, elixir-autogen, elixir-format
 msgid "Next week"
 msgstr "Nästa vecka"
@@ -212,7 +212,7 @@ msgstr "Inga rätter hittades."
 msgid "Previous week"
 msgstr "Föregående vecka"
 
-#: lib/dinner_plans_web/live/week_live.ex:809
+#: lib/dinner_plans_web/live/week_live.ex:810
 #, elixir-autogen, elixir-format
 msgid "Sat"
 msgstr "lör"
@@ -222,22 +222,22 @@ msgstr "lör"
 msgid "Search meals"
 msgstr "Sök rätter"
 
-#: lib/dinner_plans_web/live/week_live.ex:810
+#: lib/dinner_plans_web/live/week_live.ex:811
 #, elixir-autogen, elixir-format
 msgid "Sun"
 msgstr "sön"
 
-#: lib/dinner_plans_web/live/week_live.ex:807
+#: lib/dinner_plans_web/live/week_live.ex:808
 #, elixir-autogen, elixir-format
 msgid "Thu"
 msgstr "tor"
 
-#: lib/dinner_plans_web/live/week_live.ex:805
+#: lib/dinner_plans_web/live/week_live.ex:806
 #, elixir-autogen, elixir-format
 msgid "Tue"
 msgstr "tis"
 
-#: lib/dinner_plans_web/live/week_live.ex:806
+#: lib/dinner_plans_web/live/week_live.ex:807
 #, elixir-autogen, elixir-format
 msgid "Wed"
 msgstr "ons"
@@ -316,7 +316,7 @@ msgid_plural "%{count} years ago"
 msgstr[0] "för 1 år sedan"
 msgstr[1] "för %{count} år sedan"
 
-#: lib/dinner_plans_web/live/settings_live.ex:158
+#: lib/dinner_plans_web/live/settings_live.ex:210
 #, elixir-autogen, elixir-format
 msgid "Account"
 msgstr "Konto"
@@ -352,7 +352,7 @@ msgstr "Mängd"
 msgid "Amount for %{name}"
 msgstr "Mängd %{name}"
 
-#: lib/dinner_plans_web/live/settings_live.ex:19
+#: lib/dinner_plans_web/live/settings_live.ex:23
 #, elixir-autogen, elixir-format
 msgid "Appearance"
 msgstr "Utseende"
@@ -367,7 +367,7 @@ msgstr "Tillbaka till middagarna"
 msgid "Back to today"
 msgstr "Tillbaka till idag"
 
-#: lib/dinner_plans_web/live/settings_live.ex:88
+#: lib/dinner_plans_web/live/settings_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Bring! lists"
 msgstr "Bring!-listor"
@@ -387,7 +387,7 @@ msgstr "Rensa middagen på %{day}"
 msgid "Close"
 msgstr "Stäng"
 
-#: lib/dinner_plans_web/live/settings_live.ex:34
+#: lib/dinner_plans_web/live/settings_live.ex:38
 #, elixir-autogen, elixir-format
 msgid "Dark"
 msgstr "Mörkt"
@@ -402,6 +402,7 @@ msgstr "Standardlista"
 msgid "Did you mean %{name}?"
 msgstr "Menade du %{name}?"
 
+#: lib/dinner_plans_web/controllers/calendar_controller.ex:17
 #: lib/dinner_plans_web/live/week_live.ex:161
 #, elixir-autogen, elixir-format
 msgid "Dinners"
@@ -409,7 +410,7 @@ msgstr "Middagar"
 
 #: lib/dinner_plans_web/live/week_live.ex:448
 #: lib/dinner_plans_web/live/week_live.ex:582
-#: lib/dinner_plans_web/live/week_live.ex:733
+#: lib/dinner_plans_web/live/week_live.ex:734
 #, elixir-autogen, elixir-format
 msgid "Eating out"
 msgstr "Äter ute"
@@ -424,12 +425,12 @@ msgstr "Redigera basvaror"
 msgid "Email"
 msgstr "E-post"
 
-#: lib/dinner_plans_web/live/settings_live.ex:147
+#: lib/dinner_plans_web/live/settings_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "Forget what was sent"
 msgstr "Glöm vad som skickats"
 
-#: lib/dinner_plans_web/live/settings_live.ex:208
+#: lib/dinner_plans_web/live/settings_live.ex:271
 #, elixir-autogen, elixir-format
 msgid "Forgot what was sent"
 msgstr "Glömde vad som skickats"
@@ -449,12 +450,12 @@ msgstr "Rubrik"
 msgid "Ingredients and notes"
 msgstr "Ingredienser och anteckningar"
 
-#: lib/dinner_plans_web/live/week_live.ex:796
+#: lib/dinner_plans_web/live/week_live.ex:797
 #, elixir-autogen, elixir-format
 msgid "Last week"
 msgstr "Förra veckan"
 
-#: lib/dinner_plans_web/live/settings_live.ex:33
+#: lib/dinner_plans_web/live/settings_live.ex:37
 #, elixir-autogen, elixir-format
 msgid "Light"
 msgstr "Ljust"
@@ -506,7 +507,7 @@ msgstr "Inget att köpa än. Planera en middag eller lägg till basvaror."
 msgid "Now: %{meal}"
 msgstr "Nu: %{meal}"
 
-#: lib/dinner_plans_web/live/settings_live.ex:151
+#: lib/dinner_plans_web/live/settings_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "Once a week is sent, only new or changed items go out again. Forget it to send the whole list again."
 msgstr "När en vecka har skickats går bara nya eller ändrade varor ut igen. Glöm den för att skicka hela listan igen."
@@ -566,7 +567,7 @@ msgid_plural "Send %{count} new items"
 msgstr[0] "Skicka 1 ny vara"
 msgstr[1] "Skicka %{count} nya varor"
 
-#: lib/dinner_plans_web/live/settings_live.ex:145
+#: lib/dinner_plans_web/live/settings_live.ex:149
 #, elixir-autogen, elixir-format
 msgid "Send every week's whole list again next time?"
 msgstr "Skicka varje veckas hela lista igen nästa gång?"
@@ -578,7 +579,7 @@ msgid_plural "Sent %{count} items"
 msgstr[0] "Skickade 1 vara"
 msgstr[1] "Skickade %{count} varor"
 
-#: lib/dinner_plans_web/live/settings_live.ex:140
+#: lib/dinner_plans_web/live/settings_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "Sent lists"
 msgstr "Skickade listor"
@@ -589,12 +590,12 @@ msgstr "Skickade listor"
 msgid "Sign in"
 msgstr "Logga in"
 
-#: lib/dinner_plans_web/live/settings_live.ex:172
+#: lib/dinner_plans_web/live/settings_live.ex:224
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr "Logga ut"
 
-#: lib/dinner_plans_web/live/settings_live.ex:161
+#: lib/dinner_plans_web/live/settings_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "Signed in as"
 msgstr "Inloggad som"
@@ -617,17 +618,17 @@ msgstr "Basvara"
 msgid "Staples"
 msgstr "Basvaror"
 
-#: lib/dinner_plans_web/live/settings_live.ex:32
+#: lib/dinner_plans_web/live/settings_live.ex:36
 #, elixir-autogen, elixir-format
 msgid "System"
 msgstr "System"
 
-#: lib/dinner_plans_web/live/settings_live.ex:26
+#: lib/dinner_plans_web/live/settings_live.ex:30
 #, elixir-autogen, elixir-format
 msgid "Theme"
 msgstr "Tema"
 
-#: lib/dinner_plans_web/live/week_live.ex:794
+#: lib/dinner_plans_web/live/week_live.ex:795
 #, elixir-autogen, elixir-format
 msgid "This week"
 msgstr "Den här veckan"
@@ -688,13 +689,53 @@ msgstr "ny"
 msgid "staple"
 msgstr "basvara"
 
-#: lib/dinner_plans_web/live/settings_live.ex:66
 #: lib/dinner_plans_web/live/settings_live.ex:70
+#: lib/dinner_plans_web/live/settings_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "Språk"
 
-#: lib/dinner_plans_web/live/settings_live.ex:68
+#: lib/dinner_plans_web/live/settings_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "The app and the Bring! ingredient names use this language."
 msgstr "Appen och Bring!-ingrediensernas namn använder det här språket."
+
+#: lib/dinner_plans_web/live/settings_live.ex:162
+#, elixir-autogen, elixir-format
+msgid "Calendar"
+msgstr "Kalender"
+
+#: lib/dinner_plans_web/live/settings_live.ex:180
+#, elixir-autogen, elixir-format
+msgid "Copied"
+msgstr "Kopierad"
+
+#: lib/dinner_plans_web/live/settings_live.ex:183
+#, elixir-autogen, elixir-format
+msgid "Copy link"
+msgstr "Kopiera länk"
+
+#: lib/dinner_plans_web/live/settings_live.ex:266
+#, elixir-autogen, elixir-format
+msgid "Made a new calendar link"
+msgstr "Ny kalenderlänk skapad"
+
+#: lib/dinner_plans_web/live/settings_live.ex:202
+#, elixir-autogen, elixir-format
+msgid "Make a new link? Calendars using the old one stop updating."
+msgstr "Skapa en ny länk? Kalendrar som använder den gamla slutar uppdateras."
+
+#: lib/dinner_plans_web/live/settings_live.ex:204
+#, elixir-autogen, elixir-format
+msgid "Reset link"
+msgstr "Återställ länk"
+
+#: lib/dinner_plans_web/live/settings_live.ex:174
+#, elixir-autogen, elixir-format
+msgid "Subscribe"
+msgstr "Prenumerera"
+
+#: lib/dinner_plans_web/live/settings_live.ex:164
+#, elixir-autogen, elixir-format
+msgid "Subscribe to see the dinners from a week ago to a week ahead in your calendar app. Anyone with the link can see them."
+msgstr "Prenumerera för att se middagarna från en vecka bakåt till en vecka framåt i din kalenderapp. Alla som har länken kan se dem."
