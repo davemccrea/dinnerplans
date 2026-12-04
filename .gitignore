@@ -38,3 +38,6 @@ npm-debug.log
 
 # Local settings (ALLOWED_EMAILS), loaded by just
 .env
+
+# Playwright browser scratch output
+/.playwright-mcp/
