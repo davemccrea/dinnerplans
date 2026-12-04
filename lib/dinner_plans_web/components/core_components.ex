@@ -66,13 +66,14 @@ defmodule DinnerPlansWeb.CoreComponents do
       class="toast toast-top toast-end z-50"
       {@rest}
     >
-      <div class={[
-        "alert w-80 sm:w-96 max-w-80 sm:max-w-96 text-wrap",
-        @kind == :info && "alert-info",
-        @kind == :error && "alert-error"
-      ]}>
-        <.icon :if={@kind == :info} name="hero-information-circle" class="size-5 shrink-0" />
-        <.icon :if={@kind == :error} name="hero-exclamation-circle" class="size-5 shrink-0" />
+      <%!-- The same raised base-100 surface as the app's menus; only the icon carries the colour. --%>
+      <div class="alert w-80 sm:w-96 max-w-80 sm:max-w-96 text-wrap rounded-box border-base-300 bg-base-100 shadow-lg">
+        <.icon :if={@kind == :info} name="hero-information-circle" class="size-5 shrink-0 text-info" />
+        <.icon
+          :if={@kind == :error}
+          name="hero-exclamation-circle"
+          class="size-5 shrink-0 text-error"
+        />
         <div>
           <p :if={@title} class="font-semibold">{@title}</p>
           <p>{msg}</p>
