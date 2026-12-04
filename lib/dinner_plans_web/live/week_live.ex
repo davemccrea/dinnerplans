@@ -328,6 +328,42 @@ defmodule DinnerPlansWeb.WeekLive do
           {gettext("Nothing to buy yet. Plan a dinner or add some staples.")}
         </p>
 
+        <%!-- Until closed, then gone for good on this device. --%>
+        <div
+          :if={@shopping != []}
+          id="shop-hint"
+          phx-hook=".ShopHint"
+          phx-update="ignore"
+          hidden
+          class="alert alert-soft items-start text-sm"
+        >
+          <.icon name="hero-light-bulb" class="size-5 text-primary" />
+          <span>
+            {gettext(
+              "Untick what you already have. The ⋯ menu moves an item to another shop, or marks it as usually in the pantry so it starts unticked every week."
+            )}
+          </span>
+          <button
+            type="button"
+            class="btn btn-ghost btn-xs btn-circle text-base-content/40"
+            aria-label={gettext("close")}
+          >
+            <.icon name="hero-x-mark-mini" class="size-4" />
+          </button>
+        </div>
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".ShopHint">
+          export default {
+            mounted() {
+              if (localStorage.getItem("phx:shop-hint")) return
+              this.el.hidden = false
+              this.el.querySelector("button").addEventListener("click", () => {
+                localStorage.setItem("phx:shop-hint", "done")
+                this.el.hidden = true
+              })
+            }
+          }
+        </script>
+
         <div :for={group <- @shopping} id={"store-#{(group.store && group.store.uuid) || "none"}"}>
           <h3 class="mb-2 text-sm font-medium text-base-content/60">
             {(group.store && group.store.name) || gettext("No Bring! list yet")}
