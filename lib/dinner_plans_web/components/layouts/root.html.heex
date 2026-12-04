@@ -7,6 +7,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <%!-- A new name whenever the icon changes: Cloudflare caches it for hours, and iOS keeps whatever it got. --%>
     <link rel="apple-touch-icon" href="/images/home-icon-dp.png" />
+    <%!-- ~p gives the digested name in prod, so Cloudflare can't serve a stale favicon. --%>
+    <link rel="icon" type="image/png" href={~p"/images/icon-192.png"} />
     <meta name="apple-mobile-web-app-title" content="DinnerPlans" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#fdfbfc" />
