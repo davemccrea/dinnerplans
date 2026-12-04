@@ -1,5 +1,5 @@
 defmodule DinnerPlansWeb.SettingsLiveTest do
-  use DinnerPlansWeb.ConnCase
+  use DinnerPlansWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
   alias DinnerPlans.BringStub

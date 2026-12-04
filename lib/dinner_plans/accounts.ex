@@ -7,7 +7,8 @@ defmodule DinnerPlans.Accounts do
   """
   use Ash.Domain, otp_app: :dinner_plans
 
-  alias DinnerPlans.Accounts.{Account, Household}
+  alias DinnerPlans.Accounts.Account
+  alias DinnerPlans.Accounts.Household
   alias DinnerPlans.Bring.Client
 
   resources do

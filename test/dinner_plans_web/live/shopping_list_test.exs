@@ -1,8 +1,8 @@
 defmodule DinnerPlansWeb.ShoppingListTest do
-  use DinnerPlansWeb.ConnCase
+  use DinnerPlansWeb.ConnCase, async: false
 
-  import Phoenix.LiveViewTest
   require Ash.Query
+  import Phoenix.LiveViewTest
   alias DinnerPlans.BringStub
   alias DinnerPlans.Kitchen
   alias DinnerPlans.Kitchen.Ingredient

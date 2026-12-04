@@ -16,70 +16,75 @@ defmodule DinnerPlans.BringStub do
         listed \\ %{},
         language \\ "en"
       ) do
-    test = self()
+    s = %{test: self(), lists: lists, catalog: catalog, listed: listed, language: language}
+    Req.Test.stub(DinnerPlans.Bring.Client, &route(&1.method, &1.request_path, &1, s))
+  end
 
-    Req.Test.stub(DinnerPlans.Bring.Client, fn conn ->
-      case {conn.method, conn.request_path} do
-        {"POST", "/rest/v2/bringauth"} ->
-          {:ok, body, conn} = read_body(conn)
+  defp route("POST", "/rest/v2/bringauth", conn, _s) do
+    {:ok, body, conn} = read_body(conn)
 
-          if URI.decode_query(body)["password"] == "secret" do
-            email = URI.decode_query(body)["email"]
+    if URI.decode_query(body)["password"] == "secret" do
+      email = URI.decode_query(body)["email"]
 
-            Req.Test.json(conn, %{
-              "uuid" => if(email == "partner@example.com", do: "user-2", else: "user-1"),
-              "email" => email,
-              "access_token" => "token",
-              "refresh_token" => "refresh"
-            })
-          else
-            send_resp(conn, 401, "")
-          end
+      Req.Test.json(conn, %{
+        "uuid" => if(email == "partner@example.com", do: "user-2", else: "user-1"),
+        "email" => email,
+        "access_token" => "token",
+        "refresh_token" => "refresh"
+      })
+    else
+      send_resp(conn, 401, "")
+    end
+  end
 
-        {"POST", "/rest/v2/bringauth/token"} ->
-          {:ok, body, conn} = read_body(conn)
+  defp route("POST", "/rest/v2/bringauth/token", conn, _s) do
+    {:ok, body, conn} = read_body(conn)
 
-          if URI.decode_query(body)["refresh_token"] == "refresh",
-            do: Req.Test.json(conn, %{"access_token" => "token"}),
-            else: send_resp(conn, 400, "")
+    if URI.decode_query(body)["refresh_token"] == "refresh",
+      do: Req.Test.json(conn, %{"access_token" => "token"}),
+      else: send_resp(conn, 400, "")
+  end
 
-        # user-1 has a name and photo in Bring!; user-2 has neither.
-        {"GET", "/rest/v2/bringusers/" <> uuid} ->
-          Req.Test.json(conn, %{
-            "userLocale" => %{"language" => language, "country" => "SE"},
-            "name" => if(uuid == "user-1", do: "Sam", else: ""),
-            "photoPath" => if(uuid == "user-1", do: "bring/user/portrait/photo-1", else: ""),
-            "publicUserUuid" => "public-#{uuid}"
-          })
+  # user-1 has a name and photo in Bring!; user-2 has neither.
+  defp route("GET", "/rest/v2/bringusers/" <> uuid, conn, s) do
+    Req.Test.json(conn, %{
+      "userLocale" => %{"language" => s.language, "country" => "SE"},
+      "name" => if(uuid == "user-1", do: "Sam", else: ""),
+      "photoPath" => if(uuid == "user-1", do: "bring/user/portrait/photo-1", else: ""),
+      "publicUserUuid" => "public-#{uuid}"
+    })
+  end
 
-        {"GET", "/rest/bringusers/" <> user_lists} ->
-          user = String.trim_trailing(user_lists, "/lists")
-          users_lists = if is_map(lists), do: Map.fetch!(lists, user), else: lists
+  defp route("GET", "/rest/bringusers/" <> user_lists, conn, s) do
+    user = String.trim_trailing(user_lists, "/lists")
+    users_lists = if is_map(s.lists), do: Map.fetch!(s.lists, user), else: s.lists
 
-          Req.Test.json(conn, %{
-            "lists" => Enum.map(users_lists, &%{"listUuid" => &1.uuid, "name" => &1.name})
-          })
+    Req.Test.json(conn, %{
+      "lists" => Enum.map(users_lists, &%{"listUuid" => &1.uuid, "name" => &1.name})
+    })
+  end
 
-        {"GET", "/locale/catalog.en-GB.json"} ->
-          items = Enum.map(catalog, &%{"itemId" => &1.key, "name" => &1.name})
-          Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
+  defp route("GET", "/locale/catalog.en-GB.json", conn, s) do
+    items = Enum.map(s.catalog, &%{"itemId" => &1.key, "name" => &1.name})
+    Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
+  end
 
-        {"GET", "/locale/catalog.sv-SE.json"} ->
-          items = Enum.map(catalog, &%{"itemId" => &1.key, "name" => &1[:sv] || &1.name})
-          Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
+  defp route("GET", "/locale/catalog.sv-SE.json", conn, s) do
+    items = Enum.map(s.catalog, &%{"itemId" => &1.key, "name" => &1[:sv] || &1.name})
+    Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
+  end
 
-        {"GET", "/rest/v2/bringlists/" <> uuid} ->
-          items = Enum.map(Map.get(listed, uuid, []), &%{"itemId" => &1, "specification" => ""})
+  defp route("GET", "/rest/v2/bringlists/" <> uuid, conn, s) do
+    items = Enum.map(Map.get(s.listed, uuid, []), &%{"itemId" => &1, "specification" => ""})
 
-          # Like Bring!, leave out "purchase" when nothing is left to buy.
-          purchase = if items == [], do: %{}, else: %{"purchase" => items}
-          Req.Test.json(conn, %{"uuid" => uuid, "items" => Map.put(purchase, "recently", [])})
+    # Like Bring!, leave out "purchase" when nothing is left to buy.
+    purchase = if items == [], do: %{}, else: %{"purchase" => items}
+    Req.Test.json(conn, %{"uuid" => uuid, "items" => Map.put(purchase, "recently", [])})
+  end
 
-        {"PUT", "/rest/v2/bringlists/" <> rest} ->
-          {:ok, body, conn} = read_body(conn)
-          send(test, {:bring_saved, String.trim_trailing(rest, "/items"), JSON.decode!(body)})
-          send_resp(conn, 204, "")
-      end
-    end)
+  defp route("PUT", "/rest/v2/bringlists/" <> rest, conn, s) do
+    {:ok, body, conn} = read_body(conn)
+    send(s.test, {:bring_saved, String.trim_trailing(rest, "/items"), JSON.decode!(body)})
+    send_resp(conn, 204, "")
   end
 end

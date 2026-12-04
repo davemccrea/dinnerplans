@@ -1,7 +1,8 @@
 defmodule DinnerPlansWeb.CalendarController do
   use DinnerPlansWeb, :controller
 
-  alias DinnerPlans.{Accounts, Kitchen}
+  alias DinnerPlans.Accounts
+  alias DinnerPlans.Kitchen
   alias DinnerPlansWeb.CalendarFeed
 
   # No sign-in: calendar apps can't, so the secret token in the URL is the key.

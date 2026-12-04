@@ -1,9 +1,10 @@
 defmodule DinnerPlans.SyncBringTest do
-  use DinnerPlans.DataCase
+  use DinnerPlans.DataCase, async: false
 
   alias DinnerPlans.BringStub
   alias DinnerPlans.Kitchen
-  alias DinnerPlans.Kitchen.{BringList, Ingredient}
+  alias DinnerPlans.Kitchen.BringList
+  alias DinnerPlans.Kitchen.Ingredient
 
   setup do
     %{account: account_fixture()}
