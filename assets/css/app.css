@@ -204,12 +204,24 @@ button:is(.btn, [type="submit"]):is(.phx-submit-loading, .phx-click-loading, [ar
 ::view-transition-group(tab-bar) {
   z-index: 1;
 }
+/* The bars don't change, so show the new snapshot as is: a crossfade of two
+   identical images dips mid-way on iOS, fading the header. */
+::view-transition-old(site-header),
+::view-transition-old(tab-bar) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(tab-bar) {
+  animation: none;
+}
 
 /* A snapshot drops the header's backdrop blur, so the page sliding beneath would
-   show through its translucent background; keep it solid while pages move. */
-html[data-page-transition="push"] :is(header, .dock),
-html[data-page-transition="pop"] :is(header, .dock) {
+   show through its translucent background, and iOS Safari can drop or smear a
+   backdrop-filtered snapshot outright; keep both bars solid and unfiltered during
+   every transition, Plan/Shop steps and week paging included. */
+html[data-page-transition] :is(header, .dock) {
   background-color: var(--color-base-100);
+  backdrop-filter: none;
 }
 
 /* The page-loading bar stays at the top too, rather than sliding with the page. */
