@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bump the version in mix.exs, tag it, push, and rebuild the app on the server.
+# Bump the version in mix.exs, tag it, push, rebuild the app on the server, then publish release notes.
 # Usage: scripts/deploy.sh [patch|minor|major]  (asks when not given)
 set -euo pipefail
 
@@ -50,3 +50,6 @@ echo "✓ pushed $TAG"
 # The ssh config sets a RemoteCommand, which a command on the line conflicts with.
 ssh -o RemoteCommand=none -o RequestTTY=no services-vm 'cd ~/stacks/dinnerplans && git pull --ff-only && docker compose up -d --build'
 echo "✓ $TAG deployed"
+
+# The deploy has succeeded, so a failed release mustn't look like a failed deploy.
+scripts/release.sh "$TAG" || echo "release notes not published, rerun with: scripts/release.sh $TAG"

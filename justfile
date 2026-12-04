@@ -44,7 +44,7 @@ reset-db:
 seed-db:
     mix run priv/repo/seeds.exs
 
-# Bump the version (patch, minor or major; asks if not given), tag, push, and pull and rebuild on the server
+# Bump the version (patch, minor or major; asks if not given), tag, push, pull and rebuild on the server, and publish release notes
 [group('deploy')]
 deploy *bump:
     scripts/deploy.sh {{ bump }}
