@@ -99,7 +99,7 @@ defmodule DinnerPlans.Bring.Client do
   end
 
   @doc """
-  Puts items on a list. Each item is `%{name: key_or_custom_name, specification: amount}`.
+  Puts items on a list. Each item is `%{name: key_or_custom_name, specification: details}`.
   An item already on the list gets the new specification rather than a duplicate.
   """
   def save_items(session, list_uuid, items) do

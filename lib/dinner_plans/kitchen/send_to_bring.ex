@@ -8,7 +8,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
   taken off Bring!.
 
   A staple that isn't in any dinner and is already on its Bring! list is left
-  alone, so its amount (typed in Bring!) isn't wiped.
+  alone, so its details (typed in Bring!) aren't wiped.
   """
   use Ash.Resource.Actions.Implementation
 
@@ -97,7 +97,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
 
   defp bring_name(ingredient), do: ingredient.key || ingredient.custom_name
 
-  @doc "Saves `[%{store: _, items: [%{ingredient: _, amount: _}]}]` to Bring!, skipping empty groups."
+  @doc "Saves `[%{store: _, items: [%{ingredient: _, details: _}]}]` to Bring!, skipping empty groups."
   def save_groups(session, groups) do
     groups
     |> Enum.reject(&(&1.items == []))
@@ -108,7 +108,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
       %{store: store, items: items}, _ ->
         items =
           Enum.map(items, fn item ->
-            %{name: bring_name(item.ingredient), specification: item.amount}
+            %{name: bring_name(item.ingredient), specification: item.details}
           end)
 
         case Client.save_items(session, store.uuid, items) do

@@ -1,6 +1,6 @@
 defmodule DinnerPlans.Kitchen.MealIngredient do
   @moduledoc """
-  One ingredient row of a meal, with its free-text amount (Bring!'s specification).
+  One ingredient row of a meal, with its free-text details (Bring!'s specification).
   The row names its ingredient; the name becomes the catalog item with that name in
   the account's language, or a new custom ingredient. A row with a heading instead (e.g. "Sauce")
   groups the rows after it and has no ingredient.
@@ -24,14 +24,14 @@ defmodule DinnerPlans.Kitchen.MealIngredient do
 
     create :create do
       primary? true
-      accept [:amount, :position, :heading]
+      accept [:details, :position, :heading]
       argument :ingredient_name, :string
       change DinnerPlans.Kitchen.Changes.FindOrCreateIngredient
     end
 
     update :update do
       primary? true
-      accept [:amount, :position, :heading]
+      accept [:details, :position, :heading]
       argument :ingredient_name, :string
       require_atomic? false
       change DinnerPlans.Kitchen.Changes.FindOrCreateIngredient
@@ -46,7 +46,7 @@ defmodule DinnerPlans.Kitchen.MealIngredient do
   attributes do
     uuid_primary_key :id
     attribute :account_id, :uuid, allow_nil?: false
-    attribute :amount, :string, public?: true
+    attribute :details, :string, public?: true
     attribute :position, :integer, allow_nil?: false, public?: true
     attribute :heading, :string, public?: true
   end

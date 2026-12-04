@@ -15,13 +15,13 @@ meals = [
     title: "Spaghetti Bolognese",
     notes: "Simmer the sauce for at least an hour.",
     meal_ingredients: [
-      %{ingredient_name: "Spaghetti", amount: "500 g"},
+      %{ingredient_name: "Spaghetti", details: "500 g"},
       %{heading: "Sauce"},
-      %{ingredient_name: "Minced meat", amount: "500 g"},
-      %{ingredient_name: "Onions", amount: "2"},
-      %{ingredient_name: "Carrots", amount: "2"},
-      %{ingredient_name: "Garlic", amount: "2 cloves"},
-      %{ingredient_name: "Tomatoes", amount: "2 tins"},
+      %{ingredient_name: "Minced meat", details: "500 g"},
+      %{ingredient_name: "Onions", details: "2"},
+      %{ingredient_name: "Carrots", details: "2"},
+      %{ingredient_name: "Garlic", details: "2 cloves"},
+      %{ingredient_name: "Tomatoes", details: "2 tins"},
       %{ingredient_name: "Olive oil"},
       %{ingredient_name: "Parmesan"}
     ]
@@ -30,22 +30,22 @@ meals = [
     title: "Chicken curry",
     notes: "Naan or poppadoms on the side if anyone's hungry.",
     meal_ingredients: [
-      %{ingredient_name: "Chicken", amount: "600 g"},
-      %{ingredient_name: "Onions", amount: "1"},
-      %{ingredient_name: "Garlic", amount: "3 cloves"},
+      %{ingredient_name: "Chicken", details: "600 g"},
+      %{ingredient_name: "Onions", details: "1"},
+      %{ingredient_name: "Garlic", details: "3 cloves"},
       %{ingredient_name: "Ginger"},
-      %{ingredient_name: "Coconut milk", amount: "1 tin"},
+      %{ingredient_name: "Coconut milk", details: "1 tin"},
       %{ingredient_name: "Curry paste"},
-      %{ingredient_name: "Rice", amount: "300 g"}
+      %{ingredient_name: "Rice", details: "300 g"}
     ]
   },
   %{
     title: "Vegetable soup",
     meal_ingredients: [
-      %{ingredient_name: "Potatoes", amount: "4"},
-      %{ingredient_name: "Leeks", amount: "1"},
-      %{ingredient_name: "Carrots", amount: "3"},
-      %{ingredient_name: "Vegetable stock", amount: "1 l"},
+      %{ingredient_name: "Potatoes", details: "4"},
+      %{ingredient_name: "Leeks", details: "1"},
+      %{ingredient_name: "Carrots", details: "3"},
+      %{ingredient_name: "Vegetable stock", details: "1 l"},
       %{ingredient_name: "Bread"}
     ]
   },
@@ -53,22 +53,22 @@ meals = [
     title: "Fish tacos",
     links: ["https://example.com/fish-tacos"],
     meal_ingredients: [
-      %{ingredient_name: "Fish", amount: "400 g"},
-      %{ingredient_name: "Tortillas", amount: "8"},
+      %{ingredient_name: "Fish", details: "400 g"},
+      %{ingredient_name: "Tortillas", details: "8"},
       %{heading: "Toppings"},
-      %{ingredient_name: "Avocado", amount: "2"},
-      %{ingredient_name: "Red cabbage", amount: "¼"},
+      %{ingredient_name: "Avocado", details: "2"},
+      %{ingredient_name: "Red cabbage", details: "¼"},
       %{ingredient_name: "Sour cream"},
-      %{ingredient_name: "Limes", amount: "2"}
+      %{ingredient_name: "Limes", details: "2"}
     ]
   },
   %{
     title: "Pizza",
     notes: "Oven as hot as it goes. Everyone picks their own toppings.",
     meal_ingredients: [
-      %{ingredient_name: "Pizza dough", amount: "2"},
-      %{ingredient_name: "Mozzarella", amount: "2"},
-      %{ingredient_name: "Tomatoes", amount: "1 tin"},
+      %{ingredient_name: "Pizza dough", details: "2"},
+      %{ingredient_name: "Mozzarella", details: "2"},
+      %{ingredient_name: "Tomatoes", details: "1 tin"},
       %{ingredient_name: "Ham"},
       %{ingredient_name: "Mushrooms"}
     ]
@@ -76,10 +76,10 @@ meals = [
   %{
     title: "Salmon with potatoes",
     meal_ingredients: [
-      %{ingredient_name: "Salmon", amount: "500 g"},
-      %{ingredient_name: "Potatoes", amount: "800 g"},
+      %{ingredient_name: "Salmon", details: "500 g"},
+      %{ingredient_name: "Potatoes", details: "800 g"},
       %{ingredient_name: "Dill"},
-      %{ingredient_name: "Lemon", amount: "1"},
+      %{ingredient_name: "Lemon", details: "1"},
       %{ingredient_name: "Butter"}
     ]
   },
@@ -88,13 +88,13 @@ meals = [
     notes: "Make double and freeze half.",
     meal_ingredients: [
       %{heading: "Meatballs"},
-      %{ingredient_name: "Minced meat", amount: "500 g"},
-      %{ingredient_name: "Eggs", amount: "1"},
+      %{ingredient_name: "Minced meat", details: "500 g"},
+      %{ingredient_name: "Eggs", details: "1"},
       %{ingredient_name: "Breadcrumbs"},
-      %{ingredient_name: "Onions", amount: "1"},
+      %{ingredient_name: "Onions", details: "1"},
       %{heading: "Mash"},
-      %{ingredient_name: "Potatoes", amount: "1 kg"},
-      %{ingredient_name: "Milk", amount: "2 dl"},
+      %{ingredient_name: "Potatoes", details: "1 kg"},
+      %{ingredient_name: "Milk", details: "2 dl"},
       %{ingredient_name: "Butter"},
       %{ingredient_name: "Lingonberry jam"}
     ]
@@ -103,9 +103,9 @@ meals = [
     title: "Pancakes",
     links: ["https://example.com/pancakes"],
     meal_ingredients: [
-      %{ingredient_name: "Flour", amount: "3 dl"},
-      %{ingredient_name: "Milk", amount: "6 dl"},
-      %{ingredient_name: "Eggs", amount: "3"},
+      %{ingredient_name: "Flour", details: "3 dl"},
+      %{ingredient_name: "Milk", details: "6 dl"},
+      %{ingredient_name: "Eggs", details: "3"},
       %{ingredient_name: "Strawberry jam"},
       %{ingredient_name: "Whipped cream"}
     ]
@@ -113,33 +113,33 @@ meals = [
   %{
     title: "Chili con carne",
     meal_ingredients: [
-      %{ingredient_name: "Minced meat", amount: "500 g"},
-      %{ingredient_name: "Kidney beans", amount: "2 tins"},
-      %{ingredient_name: "Tomatoes", amount: "2 tins"},
-      %{ingredient_name: "Onions", amount: "1"},
-      %{ingredient_name: "Peppers", amount: "2"},
+      %{ingredient_name: "Minced meat", details: "500 g"},
+      %{ingredient_name: "Kidney beans", details: "2 tins"},
+      %{ingredient_name: "Tomatoes", details: "2 tins"},
+      %{ingredient_name: "Onions", details: "1"},
+      %{ingredient_name: "Peppers", details: "2"},
       %{ingredient_name: "Chili"},
-      %{ingredient_name: "Rice", amount: "300 g"}
+      %{ingredient_name: "Rice", details: "300 g"}
     ]
   },
   %{
     title: "Halloumi salad",
     meal_ingredients: [
-      %{ingredient_name: "Halloumi", amount: "2"},
-      %{ingredient_name: "Lettuce", amount: "1"},
-      %{ingredient_name: "Cucumber", amount: "1"},
-      %{ingredient_name: "Cherry tomatoes", amount: "250 g"},
-      %{ingredient_name: "Couscous", amount: "200 g"}
+      %{ingredient_name: "Halloumi", details: "2"},
+      %{ingredient_name: "Lettuce", details: "1"},
+      %{ingredient_name: "Cucumber", details: "1"},
+      %{ingredient_name: "Cherry tomatoes", details: "250 g"},
+      %{ingredient_name: "Couscous", details: "200 g"}
     ]
   },
   %{
     title: "Stir-fried noodles",
     notes: "Use whatever vegetables are left at the end of the week.",
     meal_ingredients: [
-      %{ingredient_name: "Noodles", amount: "250 g"},
-      %{ingredient_name: "Tofu", amount: "400 g"},
-      %{ingredient_name: "Broccoli", amount: "1"},
-      %{ingredient_name: "Peppers", amount: "1"},
+      %{ingredient_name: "Noodles", details: "250 g"},
+      %{ingredient_name: "Tofu", details: "400 g"},
+      %{ingredient_name: "Broccoli", details: "1"},
+      %{ingredient_name: "Peppers", details: "1"},
       %{ingredient_name: "Soy sauce"},
       %{ingredient_name: "Spring onions"}
     ]
@@ -147,13 +147,13 @@ meals = [
   %{
     title: "Lasagne",
     meal_ingredients: [
-      %{ingredient_name: "Lasagne sheets", amount: "1 pack"},
-      %{ingredient_name: "Minced meat", amount: "500 g"},
-      %{ingredient_name: "Tomatoes", amount: "2 tins"},
+      %{ingredient_name: "Lasagne sheets", details: "1 pack"},
+      %{ingredient_name: "Minced meat", details: "500 g"},
+      %{ingredient_name: "Tomatoes", details: "2 tins"},
       %{heading: "White sauce"},
-      %{ingredient_name: "Butter", amount: "50 g"},
-      %{ingredient_name: "Flour", amount: "½ dl"},
-      %{ingredient_name: "Milk", amount: "5 dl"},
+      %{ingredient_name: "Butter", details: "50 g"},
+      %{ingredient_name: "Flour", details: "½ dl"},
+      %{ingredient_name: "Milk", details: "5 dl"},
       %{ingredient_name: "Grated cheese"}
     ]
   }

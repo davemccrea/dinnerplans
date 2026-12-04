@@ -8,8 +8,8 @@ defmodule DinnerPlans.Claude do
         type: "array",
         items: %{
           type: "object",
-          properties: %{amount: %{type: "string"}, name: %{type: "string"}},
-          required: ["amount", "name"],
+          properties: %{details: %{type: "string"}, name: %{type: "string"}},
+          required: ["details", "name"],
           additionalProperties: false
         }
       }
@@ -70,7 +70,7 @@ defmodule DinnerPlans.Claude do
         text = Enum.find_value(content, &(&1["type"] == "text" && &1["text"]))
 
         with {:ok, %{"ingredients" => rows}} <- JSON.decode(text || "") do
-          {:ok, for(%{"name" => n, "amount" => a} <- rows, do: {blank_nil(a), String.trim(n)})}
+          {:ok, for(%{"name" => n, "details" => a} <- rows, do: {blank_nil(a), String.trim(n)})}
         else
           _ -> {:error, "Claude's answer wasn't a list"}
         end

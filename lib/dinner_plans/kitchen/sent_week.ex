@@ -2,7 +2,7 @@ defmodule DinnerPlans.Kitchen.SentWeek do
   @moduledoc """
   When a week's shopping list was last sent to Bring!, how many items went, which
   ingredients they were, and a snapshot of the whole list then (every dinner and
-  staple, ingredient id => amount), so a later send only puts out what is new or changed.
+  staple, ingredient id => details), so a later send only puts out what is new or changed.
   """
   use Ash.Resource,
     otp_app: :dinner_plans,
@@ -57,22 +57,22 @@ defmodule DinnerPlans.Kitchen.SentWeek do
     identity :unique_monday, [:monday]
   end
 
-  @doc "The shopping list's items as a snapshot: ingredient id => amount (\"\" for none)."
+  @doc "The shopping list's items as a snapshot: ingredient id => details (\"\" for none)."
   def snapshot(groups),
     do:
       for(
         group <- groups,
         item <- group.items,
         into: %{},
-        do: {item.ingredient.id, item.amount || ""}
+        do: {item.ingredient.id, item.details || ""}
       )
 
-  @doc "Ids of the items in `groups` not sent yet, or sent with another amount."
+  @doc "Ids of the items in `groups` not sent yet, or sent with other details."
   def changed(nil, groups), do: groups |> snapshot() |> Map.keys() |> MapSet.new()
 
   def changed(sent_week, groups) do
-    for {id, amount} <- snapshot(groups),
-        sent_week.items[id] != amount,
+    for {id, details} <- snapshot(groups),
+        sent_week.items[id] != details,
         into: MapSet.new(),
         do: id
   end

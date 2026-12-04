@@ -107,9 +107,9 @@ defmodule DinnerPlansWeb.MealLiveTest do
     refute has_element?(view, "#tidying")
 
     assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
-    assert has_element?(view, ~s(#ingredient-0-amount[value="2"]))
+    assert has_element?(view, ~s(#ingredient-0-details[value="2"]))
     assert has_element?(view, ~s(#ingredient-1-name[value="mince"]))
-    assert has_element?(view, ~s(#ingredient-1-amount[value="400 g"]))
+    assert has_element?(view, ~s(#ingredient-1-details[value="400 g"]))
     assert has_element?(view, ~s(#ingredient-2-name[value="salt"]))
     refute has_element?(view, "#ingredient-3")
   end
@@ -122,7 +122,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
       send(test, {:claude, JSON.decode!(body)})
 
       answer =
-        ~s({"ingredients": [{"amount": "1", "name": "lök"}, {"amount": "½ tsp", "name": "Anise seeds"}]})
+        ~s({"ingredients": [{"details": "1", "name": "lök"}, {"details": "½ tsp", "name": "Anise seeds"}]})
 
       Req.Test.json(conn, claude_answer(answer))
     end)
@@ -138,7 +138,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert content =~ pasted
     assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
     assert has_element?(view, ~s(#ingredient-1-name[value="Anise seeds"]))
-    assert has_element?(view, ~s(#ingredient-1-amount[value="½ tsp"]))
+    assert has_element?(view, ~s(#ingredient-1-details[value="½ tsp"]))
     refute has_element?(view, "#paste-hint")
   end
 
@@ -150,7 +150,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
       send(test, {:claude, JSON.decode!(body)})
 
       answer =
-        ~s({"ingredients": [{"amount": "2", "name": "lök"}, {"amount": "", "name": "salt"}]})
+        ~s({"ingredients": [{"details": "2", "name": "lök"}, {"details": "", "name": "salt"}]})
 
       Req.Test.json(conn, claude_answer(answer))
     end)
@@ -169,7 +169,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
 
     assert system =~ "Onions"
     assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
-    assert has_element?(view, ~s(#ingredient-0-amount[value="2"]))
+    assert has_element?(view, ~s(#ingredient-0-details[value="2"]))
     assert has_element?(view, ~s(#ingredient-1-name[value="salt"]))
     refute has_element?(view, "#suggest-ingredients")
   end
@@ -207,7 +207,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
     |> form("#meal-form",
       meal: %{
         title: "Soup",
-        meal_ingredients: %{"0" => %{amount: "2"}},
+        meal_ingredients: %{"0" => %{details: "2"}},
         links: ["https://www.bbc.co.uk/food/soup"]
       }
     )
@@ -228,7 +228,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
       |> form("#meal-form",
         meal: %{
           title: "Soup",
-          meal_ingredients: %{"0" => %{amount: "2"}},
+          meal_ingredients: %{"0" => %{details: "2"}},
           links: ["https://www.bbc.co.uk/food/soup"]
         },
         # Typed in the add box but not added: still saved.

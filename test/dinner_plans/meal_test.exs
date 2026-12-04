@@ -25,15 +25,18 @@ defmodule DinnerPlans.MealTest do
         %{
           title: "Bibimbap",
           meal_ingredients: [
-            %{ingredient_name: "gochujang", amount: "2 tbsp"},
-            %{ingredient_name: " onions ", amount: ""}
+            %{ingredient_name: "gochujang", details: "2 tbsp"},
+            %{ingredient_name: " onions ", details: ""}
           ]
         },
         scope: account
       )
       |> Ash.load!([meal_ingredients: :ingredient], tenant: account.household_id)
 
-    assert [%{amount: "2 tbsp", ingredient: custom}, %{amount: nil, ingredient: %{id: onions_id}}] =
+    assert [
+             %{details: "2 tbsp", ingredient: custom},
+             %{details: nil, ingredient: %{id: onions_id}}
+           ] =
              meal.meal_ingredients
 
     assert custom.custom_name == "gochujang" and custom.key == nil
@@ -76,11 +79,11 @@ defmodule DinnerPlans.MealTest do
       )
 
     meal =
-      Kitchen.update_meal!(meal, %{meal_ingredients: [%{ingredient_name: "Leeks", amount: "2"}]},
+      Kitchen.update_meal!(meal, %{meal_ingredients: [%{ingredient_name: "Leeks", details: "2"}]},
         scope: account
       )
 
-    assert [%{amount: "2"}] =
+    assert [%{details: "2"}] =
              Ash.load!(meal, :meal_ingredients, tenant: account.household_id).meal_ingredients
   end
 

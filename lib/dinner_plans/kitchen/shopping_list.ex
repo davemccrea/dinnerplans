@@ -27,15 +27,15 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
       |> Enum.reject(&is_nil(&1.ingredient))
       |> Enum.group_by(& &1.ingredient.id)
       |> Enum.map(fn {_id, [first | _] = rows} ->
-        # "1 tbsp" sugar is no use in a shop, so only buyable amounts go along.
-        amounts =
+        # "1 tbsp" sugar is no use in a shop, so only buyable details go along.
+        details =
           rows
-          |> Enum.map(& &1.amount)
+          |> Enum.map(& &1.details)
           |> Enum.reject(&(is_nil(&1) or IngredientLine.spoonful?(&1)))
 
         %{
           ingredient: first.ingredient,
-          amount: if(amounts != [], do: Enum.join(amounts, " + ")),
+          details: if(details != [], do: Enum.join(details, " + ")),
           staple?: false,
           pantry?: first.ingredient.pantry
         }
@@ -47,7 +47,7 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
       if include_staples do
         for staple <- Kitchen.list_staples!([load: [:name, :store_list]] ++ opts),
             staple.id not in in_dinners,
-            do: %{ingredient: staple, amount: nil, staple?: true, pantry?: false}
+            do: %{ingredient: staple, details: nil, staple?: true, pantry?: false}
       else
         []
       end

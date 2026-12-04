@@ -402,7 +402,7 @@ defmodule DinnerPlansWeb.WeekLive do
                   item.ingredient.id in @sent && "text-base-content/50"
                 ]}>
                   {item.ingredient.name}
-                  <span :if={item.amount} class="text-sm text-base-content/50">· {item.amount}</span>
+                  <span :if={item.details} class="text-sm text-base-content/50">· {item.details}</span>
                 </span>
                 <span :if={item.staple?} class="badge badge-ghost badge-sm shrink-0">
                   {gettext("weekly")}
@@ -938,7 +938,7 @@ defmodule DinnerPlansWeb.WeekLive do
     |> Enum.map_join("\n\n", fn group ->
       lines =
         Enum.map(group.items, fn item ->
-          Enum.join(Enum.reject([item.ingredient.name, item.amount], &is_nil/1), " – ")
+          Enum.join(Enum.reject([item.ingredient.name, item.details], &is_nil/1), " – ")
         end)
 
       Enum.join([(group.store && group.store.name) || "?" | lines], "\n")

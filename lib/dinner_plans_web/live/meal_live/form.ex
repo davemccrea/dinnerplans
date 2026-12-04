@@ -121,7 +121,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
               else: gettext("Suggest ingredients for %{title}", title: @form[:title].value)}
           </button>
           <%!-- A list to read, with one box to add to it. Each row is a daisyUI .input (a label,
-               so a tap anywhere edits the amount), stacked with join into one card. --%>
+               so a tap anywhere edits the details), stacked with join into one card. --%>
           <div class="join join-vertical w-full">
             <.inputs_for :let={row} field={@form[:meal_ingredients]} skip_hidden>
               <label
@@ -164,7 +164,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   required
                   autocomplete="off"
                   enterkeyhint="next"
-                  data-amount
+                  data-details
                   class="h-10 min-w-0 flex-1 font-semibold"
                 />
                 <input
@@ -195,14 +195,14 @@ defmodule DinnerPlansWeb.MealLive.Form do
                 <input
                   :if={!heading?(row)}
                   type="text"
-                  id={"ingredient-#{row.index}-amount"}
-                  name={row[:amount].name}
-                  value={row[:amount].value}
+                  id={"ingredient-#{row.index}-details"}
+                  name={row[:details].name}
+                  value={row[:details].value}
                   placeholder={gettext("Details")}
                   aria-label={gettext("Details for %{name}", name: row[:ingredient_name].value)}
                   autocomplete="off"
                   enterkeyhint="next"
-                  data-amount
+                  data-details
                   class="h-10 min-w-0 flex-1 px-2 text-base-content/70 placeholder:opacity-0 group-hover:placeholder:opacity-100 focus:placeholder:opacity-100"
                 />
                 <%!-- Shows on hover or focus with a mouse; always there on touch screens --%>
@@ -386,7 +386,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
       <script :type={Phoenix.LiveView.ColocatedHook} name=".IngredientEntry">
         // Enter adds the highlighted suggestion, or else what's typed, and moves to its
-        // amount; arrows move the highlight; Enter in an amount goes back to the add box.
+        // details; arrows move the highlight; Enter in details goes back to the add box.
         // Rows move by dragging their handle, or by arrow keys on it.
         import Sortable from "@/vendor/sortable"
         export default {
@@ -428,7 +428,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
                 move(from, to, () => document.getElementById(`ingredient-${to}-handle`)?.focus())
                 return
               }
-              if (e.target.matches("[data-amount]") && e.key === "Enter") {
+              if (e.target.matches("[data-details]") && e.key === "Enter") {
                 e.preventDefault()
                 box().focus()
               }
@@ -452,7 +452,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
               if (e.target.closest("[data-suggestion], [data-add-heading]")) e.preventDefault()
             })
             this.el.addEventListener("click", e => {
-              // A tap on the handle mustn't reach the label, which would focus the amount.
+              // A tap on the handle mustn't reach the label, which would focus the details.
               if (e.target.closest("[data-handle]")) e.preventDefault()
               const opt = e.target.closest("[data-suggestion]")
               if (opt) add(opt.dataset.suggestion)
@@ -567,12 +567,12 @@ defmodule DinnerPlansWeb.MealLive.Form do
             validate?: false
           )
 
-        {:reply, %{focus: "ingredient-#{rows}-amount"},
+        {:reply, %{focus: "ingredient-#{rows}-details"},
          socket |> assign(:query, "") |> assign_form(form)}
     end
   end
 
-  # A recipe's list pasted whole: a row per line, its amount split off.
+  # A recipe's list pasted whole: a row per line, its details split off.
   # With Claude, the rows come once it has dropped the recipe's notes; see handle_async.
   def handle_event("paste_ingredients", %{"text" => text}, socket) do
     socket = assign(socket, :query, "")
@@ -707,13 +707,13 @@ defmodule DinnerPlansWeb.MealLive.Form do
     {:noreply, socket |> assign(:pasted, pasted) |> assign_form(add_rows(socket, rows))}
   end
 
-  # `{amount, name}` rows after the form's own, names matched like typed ones.
+  # `{details, name}` rows after the form's own, names matched like typed ones.
   defp add_rows(socket, rows) do
     names = socket.assigns.ingredient_names
 
-    Enum.reduce(rows, socket.assigns.form, fn {amount, name}, form ->
+    Enum.reduce(rows, socket.assigns.form, fn {details, name}, form ->
       AshPhoenix.Form.add_form(form, :meal_ingredients,
-        params: %{"ingredient_name" => known_name(name, names) || name, "amount" => amount},
+        params: %{"ingredient_name" => known_name(name, names) || name, "details" => details},
         validate?: false
       )
     end)

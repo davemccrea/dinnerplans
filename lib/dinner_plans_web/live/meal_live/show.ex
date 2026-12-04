@@ -77,7 +77,7 @@ defmodule DinnerPlansWeb.MealLive.Show do
           >
             <span class="min-w-0 flex-1 break-words">{row.heading || row.ingredient_name}</span>
             <span :if={!row.heading} class="shrink-0 text-right tabular-nums text-base-content/60">
-              {row.amount}
+              {row.details}
             </span>
           </li>
         </ul>

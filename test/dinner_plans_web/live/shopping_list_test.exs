@@ -17,7 +17,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
       Kitchen.create_meal!(
         %{
           title: "Soup",
-          meal_ingredients: [%{ingredient_name: "Onions", amount: "1"}]
+          meal_ingredients: [%{ingredient_name: "Onions", details: "1"}]
         },
         scope: account
       )
@@ -27,11 +27,11 @@ defmodule DinnerPlansWeb.ShoppingListTest do
         %{
           title: "Bibimbap",
           meal_ingredients: [
-            %{ingredient_name: "Onions", amount: "2"},
+            %{ingredient_name: "Onions", details: "2"},
             # Headings group a meal's rows; they never reach the list.
             %{heading: "Sauce"},
             # A spoonful is the recipe's business; Bring! gets just the name.
-            %{ingredient_name: "Gochujang", amount: "1 msk"}
+            %{ingredient_name: "Gochujang", details: "1 msk"}
           ]
         },
         scope: account
@@ -130,7 +130,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
         %{
           title: "Stew",
           meal_ingredients: [
-            %{ingredient_name: "Onions", amount: "3"},
+            %{ingredient_name: "Onions", details: "3"},
             %{ingredient_name: "Leeks"}
           ]
         },
@@ -143,7 +143,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert has_element?(view, "#send-to-bring", "Send 2 new items")
     view |> element("#send-to-bring") |> render_click()
 
-    # Onions' amount changed and Leeks are new; Gochujang isn't sent again.
+    # Onions' details changed and Leeks are new; Gochujang isn't sent again.
     assert_received {:bring_saved, "lidl", %{"changes" => changes}}
 
     assert Enum.map(changes, &{&1["itemId"], &1["spec"]}) == [
@@ -209,7 +209,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     view = open_shop(conn)
     view |> element("#shop-staples") |> render_click()
 
-    # Onions are already in a dinner, so they show once, with the dinner's amounts.
+    # Onions are already in a dinner, so they show once, with the dinner's details.
     assert has_element?(view, "#store-asian #item-#{tofu.id}", "weekly")
     assert has_element?(view, "#store-lidl li", "1 + 2")
 
@@ -222,7 +222,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     refute has_element?(view, "#item-#{tofu.id}")
   end
 
-  test "a staple already on its Bring! list keeps the amount it has there", %{
+  test "a staple already on its Bring! list keeps the details it has there", %{
     account: account,
     conn: conn
   } do
