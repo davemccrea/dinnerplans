@@ -49,3 +49,7 @@ config :phoenix,
 
 config :dinner_plans, allowed_emails: ["family@example.com", "partner@example.com"]
 config :dinner_plans, bring_req_options: [plug: {Req.Test, DinnerPlans.Bring.Client}]
+
+config :dinner_plans,
+  anthropic_api_key: "test",
+  claude_req_options: [plug: {Req.Test, DinnerPlans.Claude}, retry: false]

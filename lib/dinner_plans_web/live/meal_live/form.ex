@@ -1,6 +1,7 @@
 defmodule DinnerPlansWeb.MealLive.Form do
   use DinnerPlansWeb, :live_view
 
+  alias DinnerPlans.Claude
   alias DinnerPlans.Kitchen
   alias DinnerPlans.Kitchen.IngredientLine
   alias DinnerPlans.Kitchen.MealFile
@@ -11,6 +12,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
      socket
      |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
      |> assign(:query, "")
+     |> assign(:suggesting, false)
      |> load(params)
      |> allow_upload(:files,
        accept: Map.keys(MealFile.types()),
@@ -102,6 +104,21 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
         <fieldset id="ingredient-rows" phx-hook=".IngredientEntry" class="fieldset gap-2">
           <legend class={legend_class()}>{gettext("Ingredients")}</legend>
+          <%!-- Only for a new list: suggestions on top of a real one would be duplicates --%>
+          <button
+            :if={Claude.enabled?() and suggestable?(@form)}
+            type="button"
+            id="suggest-ingredients"
+            phx-click="suggest_ingredients"
+            disabled={@suggesting}
+            class="btn btn-sm btn-soft btn-primary w-fit"
+          >
+            <span :if={@suggesting} class="loading loading-spinner loading-xs"></span>
+            <.icon :if={!@suggesting} name="hero-sparkles-mini" class="size-4" />
+            {if @suggesting,
+              do: gettext("Suggesting…"),
+              else: gettext("Suggest ingredients for %{title}", title: @form[:title].value)}
+          </button>
           <%!-- A list to read, with one box to add to it. Each row is a daisyUI .input (a label,
                so a tap anywhere edits the amount), stacked with join into one card. --%>
           <div class="join join-vertical w-full">
@@ -546,19 +563,19 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   # A recipe's list pasted whole: a row per line, its amount split off.
   def handle_event("paste_ingredients", %{"text" => text}, socket) do
-    names = socket.assigns.ingredient_names
-
-    form =
-      text
-      |> IngredientLine.parse_all()
-      |> Enum.reduce(socket.assigns.form, fn {amount, name}, form ->
-        AshPhoenix.Form.add_form(form, :meal_ingredients,
-          params: %{"ingredient_name" => known_name(name, names) || name, "amount" => amount},
-          validate?: false
-        )
-      end)
-
+    form = add_rows(socket, IngredientLine.parse_all(text))
     {:reply, %{focus: "new-ingredient"}, socket |> assign(:query, "") |> assign_form(form)}
+  end
+
+  def handle_event("suggest_ingredients", _params, socket) do
+    title = socket.assigns.form[:title].value
+    known = Enum.map(socket.assigns.ingredient_names, &elem(&1, 0))
+    locale = socket.assigns.current_scope.locale
+
+    socket
+    |> assign(:suggesting, true)
+    |> start_async(:suggest, fn -> Claude.suggest_ingredients(title, known, locale) end)
+    |> then(&{:noreply, &1})
   end
 
   def handle_event("add_heading", %{"name" => name}, socket) do
@@ -634,6 +651,33 @@ defmodule DinnerPlansWeb.MealLive.Form do
         {:noreply, assign_form(socket, form)}
     end
   end
+
+  @impl true
+  def handle_async(:suggest, {:ok, {:ok, rows}}, socket) do
+    {:noreply, socket |> assign(:suggesting, false) |> assign_form(add_rows(socket, rows))}
+  end
+
+  def handle_async(:suggest, _failed, socket) do
+    socket
+    |> assign(:suggesting, false)
+    |> put_flash(:error, gettext("Couldn't suggest ingredients, try again"))
+    |> then(&{:noreply, &1})
+  end
+
+  # `{amount, name}` rows after the form's own, names matched like typed ones.
+  defp add_rows(socket, rows) do
+    names = socket.assigns.ingredient_names
+
+    Enum.reduce(rows, socket.assigns.form, fn {amount, name}, form ->
+      AshPhoenix.Form.add_form(form, :meal_ingredients,
+        params: %{"ingredient_name" => known_name(name, names) || name, "amount" => amount},
+        validate?: false
+      )
+    end)
+  end
+
+  defp suggestable?(form),
+    do: String.trim(form[:title].value || "") != "" and ingredient_forms(form) == []
 
   defp assign_form(socket, form), do: socket |> assign(:form, to_form(form)) |> assign_matches()
 

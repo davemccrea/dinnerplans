@@ -1,0 +1,86 @@
+defmodule DinnerPlans.Claude do
+  @moduledoc "Asks the Claude API for a meal's ingredients. Off unless ANTHROPIC_API_KEY is set."
+
+  @schema %{
+    type: "object",
+    properties: %{
+      ingredients: %{
+        type: "array",
+        items: %{
+          type: "object",
+          properties: %{amount: %{type: "string"}, name: %{type: "string"}},
+          required: ["amount", "name"],
+          additionalProperties: false
+        }
+      }
+    },
+    required: ["ingredients"],
+    additionalProperties: false
+  }
+
+  @languages %{"sv-SE" => "Swedish", "en-GB" => "British English"}
+
+  def enabled?, do: api_key() not in [nil, ""]
+
+  @doc "The ingredients for `title` as `{amount, name}`, preferring the `known` names."
+  def suggest_ingredients(title, known, locale) do
+    language = Map.get(@languages, locale, "British English")
+
+    system = """
+    You list the ingredients a family needs to cook a dinner, for a shopping list.
+    Write in #{language}. Give amounts for 4 servings in short metric form, like "500 g", "2 dl" or "1 tsp" (Swedish: "1 tsk"), or a count like "2". Leave the amount empty for things like salt and pepper.
+    When an ingredient is in the household's known list below, use that exact name.
+
+    Known ingredients:
+    #{Enum.join(known, "\n")}
+    """
+
+    body = %{
+      model: "claude-opus-5-5",
+      max_tokens: 16_000,
+      # A refusal on a dinner title is a false positive; let the API retry another model.
+      fallbacks: "default",
+      output_config: %{effort: "low", format: %{type: "json_schema", schema: @schema}},
+      system: system,
+      messages: [%{role: "user", content: "The dinner: #{title}"}]
+    }
+
+    case Req.post(req(), url: "/v1/messages", json: body) do
+      {:ok, %{status: 200, body: %{"stop_reason" => "end_turn", "content" => content}}} ->
+        text = Enum.find_value(content, &(&1["type"] == "text" && &1["text"]))
+
+        with {:ok, %{"ingredients" => rows}} <- JSON.decode(text || "") do
+          {:ok, for(%{"name" => n, "amount" => a} <- rows, do: {blank_nil(a), String.trim(n)})}
+        else
+          _ -> {:error, "Claude's answer wasn't a list"}
+        end
+
+      {:ok, %{status: 200, body: %{"stop_reason" => reason}}} ->
+        {:error, "Claude stopped: #{reason}"}
+
+      {:ok, %{status: status}} ->
+        {:error, "Claude answered #{status}"}
+
+      {:error, exception} ->
+        {:error, Exception.message(exception)}
+    end
+  end
+
+  defp blank_nil(amount), do: if(String.trim(amount) == "", do: nil, else: String.trim(amount))
+
+  defp api_key, do: Application.get_env(:dinner_plans, :anthropic_api_key)
+
+  defp req do
+    Req.new(
+      [
+        base_url: "https://api.anthropic.com",
+        headers: [
+          "x-api-key": api_key(),
+          "anthropic-version": "2026-10-21",
+          "anthropic-beta": "server-side-fallback-2026-07-01"
+        ],
+        receive_timeout: 60_000
+      ] ++ Application.get_env(:dinner_plans, :claude_req_options, [])
+    )
+  end
+end

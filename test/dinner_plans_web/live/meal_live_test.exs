@@ -107,6 +107,53 @@ defmodule DinnerPlansWeb.MealLiveTest do
     refute has_element?(view, "#ingredient-3")
   end
 
+  test "suggests ingredients for a new meal's title with Claude", %{conn: conn} do
+    test = self()
+
+    Req.Test.stub(DinnerPlans.Claude, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test, {:claude, JSON.decode!(body)})
+
+      answer =
+        ~s({"ingredients": [{"amount": "2", "name": "lök"}, {"amount": "", "name": "salt"}]})
+
+      Req.Test.json(conn, %{
+        "stop_reason" => "end_turn",
+        "content" => [
+          %{"type" => "thinking", "thinking" => ""},
+          %{"type" => "text", "text" => answer}
+        ]
+      })
+    end)
+
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+    Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
+    refute has_element?(view, "#suggest-ingredients")
+
+    view |> form("#meal-form", meal: %{title: "Soup"}) |> render_change()
+    view |> element("#suggest-ingredients") |> render_click()
+    render_async(view)
+
+    assert_received {:claude,
+                     %{"messages" => [%{"content" => "The dinner: Soup"}], "system" => system}}
+
+    assert system =~ "Onions"
+    assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
+    assert has_element?(view, ~s(#ingredient-0-amount[value="2"]))
+    assert has_element?(view, ~s(#ingredient-1-name[value="salt"]))
+    refute has_element?(view, "#suggest-ingredients")
+  end
+
+  test "says so when Claude can't suggest ingredients", %{conn: conn} do
+    Req.Test.stub(DinnerPlans.Claude, &Plug.Conn.send_resp(&1, 529, "overloaded"))
+    {:ok, view, _html} = live(conn, ~p"/meals/new?title=Soup")
+    Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
+
+    view |> element("#suggest-ingredients") |> render_click()
+    assert render_async(view) =~ "suggest ingredients, try again"
+    refute has_element?(view, "#ingredient-0")
+  end
+
   test "creates a meal with ingredients, a link and a file, then deletes it", %{
     account: account,
     conn: conn
