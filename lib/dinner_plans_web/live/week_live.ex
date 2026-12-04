@@ -951,23 +951,28 @@ defmodule DinnerPlansWeb.WeekLive do
     |> JS.pop_focus()
   end
 
-  # Unsearched, it suggests the five most-cooked meals not already on another day this
-  # week; a search shows every match.
+  # The day's picked meals come first. Unsearched, they're followed by the five most-cooked
+  # meals not already on a day this week; a search shows every match, picked ones first.
   defp search(socket, q) do
     opts = [load: [:last_cooked_on], scope: socket.assigns.current_scope]
+    # Mount searches before the week has loaded.
+    {days, picking} = {socket.assigns[:days] || [], socket.assigns[:picking]}
+    picked = for day <- days, day.date == picking, d <- day.dinners, d.meal, do: d.meal
+    picked_ids = Enum.map(picked, & &1.id)
 
     meals =
       if String.trim(q) == "" do
-        # Mount searches before the week has loaded.
-        {days, picking} = {socket.assigns[:days] || [], socket.assigns[:picking]}
-        taken = for day <- days, day.date != picking, d <- day.dinners, d.meal_id, do: d.meal_id
+        taken = for day <- days, d <- day.dinners, d.meal_id, do: d.meal_id
         page = [limit: 5 + length(taken)]
 
-        Kitchen.search_meals!(q, %{sort: :most_cooked}, [page: page] ++ opts).results
-        |> Enum.reject(&(&1.id in taken))
-        |> Enum.take(5)
+        suggestions =
+          Kitchen.search_meals!(q, %{sort: :most_cooked}, [page: page] ++ opts).results
+          |> Enum.reject(&(&1.id in taken))
+          |> Enum.take(5)
+
+        Ash.load!(picked, :last_cooked_on, scope: socket.assigns.current_scope) ++ suggestions
       else
-        Kitchen.search_meals!(q, opts)
+        Kitchen.search_meals!(q, opts) |> Enum.sort_by(&(&1.id not in picked_ids))
       end
 
     socket

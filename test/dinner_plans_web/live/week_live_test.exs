@@ -171,6 +171,16 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     view |> element("#pick-2026-12-02") |> render_click()
     assert view |> element("#choices") |> render() =~ ~r/Soup.*Tacos/s
 
+    # The day's picked meals come first, searched or not.
+    Kitchen.plan_day!(~D[2026-12-04], tacos.id, scope: account)
+    view |> element("#pick-2026-12-04") |> render_click()
+    assert view |> element("#choices") |> render() =~ ~r/Tacos.*Soup/s
+    view |> form("#meal-search", q: "o") |> render_change()
+    assert view |> element("#choices") |> render() =~ ~r/Tacos.*Soup/s
+    view |> element("#choices button", "Tacos") |> render_click()
+    view |> element("#picker-done") |> render_click()
+
+    view |> element("#pick-2026-12-02") |> render_click()
     view |> element("#choices button", "Soup") |> render_click()
     view |> element("#pick-2026-12-03") |> render_click()
     refute has_element?(view, "#choices button", "Soup")
