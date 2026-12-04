@@ -26,14 +26,14 @@ defmodule DinnerPlans.Claude do
   def suggest_ingredients(title, known, locale) do
     ingredients(known, locale, """
     Suggest the ingredients for this dinner: #{title}
-    Give amounts for 4 servings in metric, like "500 g" or "2 dl", or a count like "2".
+    Where an ingredient takes an amount, give it for 4 servings in metric, like "500 g" or "2 dl", or a count like "2".
     """)
   end
 
   @doc "A recipe's pasted ingredient list as `{amount, name}`, preferring the `known` names."
   def tidy_ingredients(text, known, locale) do
     ingredients(known, locale, """
-    Turn this ingredient list, pasted from a recipe, into rows: one per ingredient, in the same order, optional ones included. Keep each amount's quantity and unit as the recipe gives them, without words like "heaping".
+    Turn this ingredient list, pasted from a recipe, into rows: one per ingredient, in the same order, optional ones included. Where an ingredient takes an amount, keep the recipe's quantity and unit, without words like "heaping".
 
     <list>
     #{text}
@@ -48,7 +48,8 @@ defmodule DinnerPlans.Claude do
     You write the ingredient rows of a family's dinner, for a shopping list.
     Write names in #{language}, as a shop would: just the ingredient, without preparation, notes, "(optional)" or what it's for.
     When an ingredient is in the household's known list below, use that exact name.
-    Write amounts short: "1 tsp", "2 tbsp", "1 pinch" (Swedish: "1 tsk", "2 msk", "1 krm", "1 nypa"), "2 cups", "400 g". Leave the amount empty when there is none or it's "to taste".
+    The rows are for buying, not cooking (the recipe itself is kept elsewhere), so give an amount only where it helps decide how much to buy: fresh produce, meat, fish and dairy, by weight, volume or count, like "400 g" mince or "2" onions. Leave the amount empty for cupboard ingredients a household usually has, like flour, sugar, oil, vinegar, salt, spices, dried herbs, yeast and stock, and for anything "to taste".
+    Write amounts short: "400 g", "2 dl", "2", "1 tbsp" (Swedish: "1 msk").
 
     Known ingredients:
     #{Enum.join(known, "\n")}
