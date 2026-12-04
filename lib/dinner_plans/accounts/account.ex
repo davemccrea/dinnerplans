@@ -22,10 +22,15 @@ defmodule DinnerPlans.Accounts.Account do
     end
 
     create :upsert do
-      accept [:bring_uuid, :email, :refresh_token]
+      # The locale only seeds a new account; a returning one keeps its choice.
+      accept [:bring_uuid, :email, :refresh_token, :locale]
       upsert? true
       upsert_identity :unique_bring_uuid
       upsert_fields [:email, :refresh_token, :updated_at]
+    end
+
+    update :set_locale do
+      accept [:locale]
     end
 
     update :expire do
@@ -41,6 +46,15 @@ defmodule DinnerPlans.Accounts.Account do
     attribute :bring_uuid, :string, allow_nil?: false
     attribute :email, :string, allow_nil?: false, public?: true
     attribute :refresh_token, DinnerPlans.Accounts.EncryptedString, sensitive?: true
+
+    attribute :locale, :string do
+      description "The app's language and the Bring! catalog's: en-GB or sv-SE."
+      allow_nil? false
+      default "en-GB"
+      public? true
+      constraints match: ~r/\A(en-GB|sv-SE)\z/
+    end
+
     timestamps()
   end
 

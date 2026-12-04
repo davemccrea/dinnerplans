@@ -1,8 +1,8 @@
 defmodule DinnerPlans.Kitchen.MealIngredient do
   @moduledoc """
   One ingredient row of a meal, with its free-text amount (Bring!'s specification).
-  The row names its ingredient; the name becomes the catalog item with that en-GB
-  name, or a new custom ingredient. A row with a heading instead (e.g. "Sauce")
+  The row names its ingredient; the name becomes the catalog item with that name in
+  the account's language, or a new custom ingredient. A row with a heading instead (e.g. "Sauce")
   groups the rows after it and has no ingredient.
   """
   use Ash.Resource,

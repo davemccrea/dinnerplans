@@ -21,6 +21,20 @@ defmodule DinnerPlans.SyncBringTest do
              Kitchen.list_ingredients!(load: :name, scope: account)
   end
 
+  test "the catalog is in English and Swedish, and names follow the account's language", %{
+    account: account
+  } do
+    BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
+    :ok = Kitchen.sync_bring(scope: account)
+
+    assert [%Ingredient{names: %{"en-GB" => "Onions", "sv-SE" => "Lök"}}] =
+             Kitchen.list_ingredients!(scope: account)
+
+    account = DinnerPlans.Accounts.set_account_locale!(account, "sv-SE")
+    assert [%Ingredient{name: "Lök"}] = Kitchen.list_ingredients!(load: :name, scope: account)
+    assert %Ingredient{key: "Zwiebeln"} = Kitchen.find_ingredient_by_name!("lök", scope: account)
+  end
+
   test "a list deleted in Bring! disappears and its ingredients fall back to the default", %{
     account: account
   } do

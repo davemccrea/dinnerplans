@@ -14,6 +14,7 @@ defmodule DinnerPlans.Accounts do
       define :list_signed_in_accounts, action: :signed_in
       define :upsert_account, action: :upsert
       define :expire_account, action: :expire
+      define :set_account_locale, action: :set_locale, args: [:locale]
     end
   end
 
@@ -23,7 +24,8 @@ defmodule DinnerPlans.Accounts do
 
     with :ok <- check_allowed(email),
          {:ok, bring} <- bring_sign_in(email, password) do
-      {:ok, upsert_account!(bring)}
+      locale = Client.locale(%{uuid: bring.bring_uuid, token: bring.token})
+      {:ok, bring |> Map.delete(:token) |> Map.put(:locale, locale) |> upsert_account!()}
     end
   end
 

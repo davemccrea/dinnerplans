@@ -11,14 +11,19 @@ defmodule DinnerPlans.Bring.Client do
   @api_key "cof4Nc6D8saplXjE3h3HXqHH8m7VU2i1Gs0g85Sp"
 
   @doc """
-  Checks an email and password with Bring!: `{:ok, %{bring_uuid: _, email: _, refresh_token: _}}`,
+  Checks an email and password with Bring!: `{:ok, %{bring_uuid: _, email: _, refresh_token: _, token: _}}`,
   `{:error, :rejected}` for wrong credentials, or `{:error, reason}`.
   """
   def sign_in(email, password) do
     case Req.post(req(), url: "#{@api}/v2/bringauth", form: [email: email, password: password]) do
       {:ok, %{status: 200, body: body}} ->
         {:ok,
-         %{bring_uuid: body["uuid"], email: body["email"], refresh_token: body["refresh_token"]}}
+         %{
+           bring_uuid: body["uuid"],
+           email: body["email"],
+           refresh_token: body["refresh_token"],
+           token: body["access_token"]
+         }}
 
       # Bring! answers 400 or 401 to wrong credentials.
       {:ok, %{status: status}} when status in [400, 401] ->
@@ -38,6 +43,14 @@ defmodule DinnerPlans.Bring.Client do
       {:ok, %{status: 200, body: body}} -> {:ok, %{uuid: bring_uuid, token: body["access_token"]}}
       {:ok, %{status: status}} when status in [400, 401] -> {:error, :rejected}
       other -> error(other)
+    end
+  end
+
+  @doc "The account's language in Bring!, as a locale the app offers: sv-SE for Swedish, else en-GB."
+  def locale(session) do
+    case get(session, "/v2/bringusers/#{session.uuid}") do
+      {:ok, %{"userLocale" => %{"language" => "sv"}}} -> "sv-SE"
+      _ -> "en-GB"
     end
   end
 

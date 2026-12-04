@@ -30,6 +30,26 @@ defmodule DinnerPlansWeb.SessionControllerTest do
     assert {:ok, _view, _html} = live(recycle(conn), ~p"/")
   end
 
+  test "a new account starts in its Bring! language, and a returning one keeps its choice", %{
+    conn: conn
+  } do
+    BringStub.stub(
+      [%{uuid: "lidl", name: "Lidl"}],
+      [%{key: "Zwiebeln", name: "Onions"}],
+      %{},
+      "sv"
+    )
+
+    conn = sign_in_with(conn, "family@example.com", "secret")
+    account = DinnerPlans.Accounts.get_signed_in_account!(get_session(conn, :account_id))
+    assert account.locale == "sv-SE"
+    assert html_response(get(recycle(conn), ~p"/settings"), 200) =~ "Inställningar"
+
+    DinnerPlans.Accounts.set_account_locale!(account, "en-GB")
+    sign_in_with(build_conn(), "family@example.com", "secret")
+    assert DinnerPlans.Accounts.get_signed_in_account!(account.id).locale == "en-GB"
+  end
+
   test "an email not on the allow-list is refused without asking Bring!", %{conn: conn} do
     Req.Test.stub(DinnerPlans.Bring.Client, fn _ -> raise "Bring! was asked" end)
     conn = sign_in_with(conn, "stranger@example.com", "secret")

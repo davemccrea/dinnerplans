@@ -60,7 +60,7 @@ defmodule DinnerPlans.Kitchen.BringList do
     end
 
     action :sync do
-      description "Fetch the account's lists and the en-GB catalog from Bring!"
+      description "Fetch the account's lists and the catalog in every offered language from Bring!"
       run DinnerPlans.Kitchen.SyncBring
     end
   end

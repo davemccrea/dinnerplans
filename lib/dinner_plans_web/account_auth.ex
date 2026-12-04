@@ -12,7 +12,9 @@ defmodule DinnerPlansWeb.AccountAuth do
 
   @doc "Assigns the signed-in account, or nil."
   def fetch_current_scope(conn, _opts) do
-    assign(conn, :current_scope, account(get_session(conn, :account_id)))
+    account = account(get_session(conn, :account_id))
+    put_locale(account)
+    assign(conn, :current_scope, account)
   end
 
   @doc "Sends anyone not signed in to the sign-in page."
@@ -31,6 +33,7 @@ defmodule DinnerPlansWeb.AccountAuth do
       end)
 
     if socket.assigns.current_scope do
+      put_locale(socket.assigns.current_scope)
       {:cont, socket}
     else
       {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/sign-in")}
@@ -52,6 +55,12 @@ defmodule DinnerPlansWeb.AccountAuth do
   defp renew_session(conn) do
     conn |> configure_session(renew: true) |> clear_session()
   end
+
+  # Gettext's locale is the language half of the account's: "sv-SE" -> "sv".
+  defp put_locale(nil), do: :ok
+
+  defp put_locale(account),
+    do: Gettext.put_locale(DinnerPlansWeb.Gettext, binary_part(account.locale, 0, 2))
 
   defp account(nil), do: nil
   defp account(id), do: Accounts.get_signed_in_account!(id)

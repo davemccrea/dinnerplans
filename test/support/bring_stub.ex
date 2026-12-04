@@ -2,8 +2,17 @@ defmodule DinnerPlans.BringStub do
   @moduledoc "Stands in for Bring!'s API in tests. Records saved items to the test process."
   import Plug.Conn
 
-  @doc "`listed` maps a list's uuid to the item ids already on it."
-  def stub(lists, catalog \\ [%{key: "Zwiebeln", name: "Onions"}], listed \\ %{}) do
+  @doc """
+  `listed` maps a list's uuid to the item ids already on it. A catalog item's
+  `name` is English; its `sv` name, if any, is Swedish. `language` is the
+  account's language in Bring!.
+  """
+  def stub(
+        lists,
+        catalog \\ [%{key: "Zwiebeln", name: "Onions", sv: "Lök"}],
+        listed \\ %{},
+        language \\ "en"
+      ) do
     test = self()
 
     Req.Test.stub(DinnerPlans.Bring.Client, fn conn ->
@@ -29,6 +38,9 @@ defmodule DinnerPlans.BringStub do
             do: Req.Test.json(conn, %{"access_token" => "token"}),
             else: send_resp(conn, 400, "")
 
+        {"GET", "/rest/v2/bringusers/" <> _uuid} ->
+          Req.Test.json(conn, %{"userLocale" => %{"language" => language, "country" => "SE"}})
+
         {"GET", "/rest/bringusers/" <> _user_lists} ->
           Req.Test.json(conn, %{
             "lists" => Enum.map(lists, &%{"listUuid" => &1.uuid, "name" => &1.name})
@@ -36,6 +48,10 @@ defmodule DinnerPlans.BringStub do
 
         {"GET", "/locale/catalog.en-GB.json"} ->
           items = Enum.map(catalog, &%{"itemId" => &1.key, "name" => &1.name})
+          Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
+
+        {"GET", "/locale/catalog.sv-SE.json"} ->
+          items = Enum.map(catalog, &%{"itemId" => &1.key, "name" => &1[:sv] || &1.name})
           Req.Test.json(conn, %{"catalog" => %{"sections" => [%{"items" => items}]}})
 
         {"GET", "/rest/v2/bringlists/" <> uuid} ->

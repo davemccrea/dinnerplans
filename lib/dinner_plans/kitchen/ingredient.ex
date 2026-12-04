@@ -25,7 +25,6 @@ defmodule DinnerPlans.Kitchen.Ingredient do
       accept [:key, :names]
       upsert? true
       upsert_identity :unique_key
-      # shortcut: replaces every language's name; merge the map once a second catalog is loaded.
       upsert_fields [:names]
     end
 
@@ -92,8 +91,13 @@ defmodule DinnerPlans.Kitchen.Ingredient do
   end
 
   calculations do
-    calculate :name, :string, expr(custom_name || fragment("(?->>'en-GB')", names) || key) do
-      description "The en-GB catalog name, or the typed name of a custom ingredient."
+    calculate :name,
+              :string,
+              expr(
+                custom_name || fragment("(? ->> ?::text)", names, ^actor(:locale)) ||
+                  fragment("(?->>'en-GB')", names) || key
+              ) do
+      description "The catalog name in the actor account's language (en-GB without one), or the typed name of a custom ingredient."
     end
   end
 

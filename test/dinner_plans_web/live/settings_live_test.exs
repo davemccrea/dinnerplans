@@ -20,6 +20,20 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
     refute has_element?(view, "#list-lidl input[checked]")
   end
 
+  test "choosing Svenska shows the app in Swedish", %{conn: conn, account: account} do
+    BringStub.stub([])
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    assert has_element?(view, "#language-en-GB[aria-pressed=true]")
+
+    assert {:error, {:redirect, %{to: "/settings"}}} =
+             view |> element("#language-sv-SE") |> render_click()
+
+    assert DinnerPlans.Accounts.get_signed_in_account!(account.id).locale == "sv-SE"
+    {:ok, view, html} = live(conn, ~p"/settings")
+    assert html =~ "Inställningar"
+    assert has_element?(view, "#language-sv-SE[aria-pressed=true]")
+  end
+
   test "a failed sync shows the reason", %{conn: conn} do
     BringStub.stub([])
     {:ok, view, _html} = live(conn, ~p"/settings")

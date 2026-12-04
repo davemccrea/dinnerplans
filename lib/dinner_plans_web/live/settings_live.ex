@@ -63,6 +63,27 @@ defmodule DinnerPlansWeb.SettingsLive do
       </section>
 
       <section class="space-y-4">
+        <h2 class="text-lg font-semibold tracking-tight">{gettext("Language")}</h2>
+        <p class="text-sm text-base-content/60">
+          {gettext("The app and the Bring! ingredient names use this language.")}
+        </p>
+        <div id="language-picker" role="group" aria-label={gettext("Language")} class="join w-full">
+          <%!-- Each label is in its own language, so it reads right whichever is chosen. --%>
+          <button
+            :for={{locale, label} <- [{"en-GB", "English"}, {"sv-SE", "Svenska"}]}
+            id={"language-#{locale}"}
+            type="button"
+            phx-click="set_locale"
+            phx-value-locale={locale}
+            aria-pressed={to_string(@current_scope.locale == locale)}
+            class={["btn join-item flex-1", @current_scope.locale == locale && "btn-primary"]}
+          >
+            {label}
+          </button>
+        </div>
+      </section>
+
+      <section class="space-y-4">
         <div class="flex items-center justify-between gap-4">
           <h2 class="text-lg font-semibold tracking-tight">{gettext("Bring! lists")}</h2>
           <.button
@@ -172,6 +193,15 @@ defmodule DinnerPlansWeb.SettingsLive do
       end
 
     {:noreply, load_lists(socket)}
+  end
+
+  def handle_event("set_locale", %{"locale" => locale}, socket) do
+    account = DinnerPlans.Accounts.set_account_locale!(socket.assigns.current_scope, locale)
+
+    # Catalogs synced before Swedish was offered lack its names; until a sync they show in English.
+    _ = Kitchen.sync_bring(scope: account)
+    # A full reload re-renders every page, layout and <html lang> in the new language.
+    {:noreply, redirect(socket, to: ~p"/settings")}
   end
 
   def handle_event("forget_sent", _params, socket) do
