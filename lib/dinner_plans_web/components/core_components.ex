@@ -66,33 +66,21 @@ defmodule DinnerPlansWeb.CoreComponents do
       role="alert"
       {@rest}
     >
-      <%!-- The app's raised base-100 surface; only the left edge and icon carry the colour.
-        Info flashes confirm something was done, so they wear the app's success green and check. --%>
-      <div class={[
-        "flex w-full items-start gap-3 rounded-box border border-l-4 border-base-300 bg-base-100 py-3.5 pr-2 pl-4 shadow-lg sm:w-96",
-        @kind == :info && "border-l-success",
-        @kind == :error && "border-l-error"
-      ]}>
-        <.icon
-          :if={@kind == :info}
-          name="hero-check-circle"
-          class="mt-0.5 size-5 shrink-0 text-success"
-        />
-        <.icon
-          :if={@kind == :error}
-          name="hero-exclamation-circle"
-          class="mt-0.5 size-5 shrink-0 text-error"
-        />
-        <div class="min-w-0 flex-1 text-sm leading-relaxed text-pretty">
+      <%!-- A daisyUI alert on the same raised surface as the app's menus; only the icon carries
+        the colour. Info flashes confirm something was done, so they get the app's success check. --%>
+      <div class="alert w-full items-start rounded-box border-base-300 bg-base-100 shadow-lg sm:w-96">
+        <.icon :if={@kind == :info} name="hero-check-circle" class="size-5 text-success" />
+        <.icon :if={@kind == :error} name="hero-exclamation-circle" class="size-5 text-error" />
+        <div class="min-w-0">
           <p :if={@title} class="font-semibold">{@title}</p>
           <p>{msg}</p>
         </div>
         <button
           type="button"
-          class="-my-1 grid size-8 shrink-0 place-items-center text-base-content/50 transition-colors hover:text-base-content"
+          class="btn btn-ghost btn-xs btn-circle -my-0.5 ml-auto shrink-0 text-base-content/40"
           aria-label={gettext("close")}
         >
-          <.icon name="hero-x-mark" class="size-4" />
+          <.icon name="hero-x-mark-mini" class="size-4" />
         </button>
       </div>
     </div>
