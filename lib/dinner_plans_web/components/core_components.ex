@@ -62,28 +62,59 @@ defmodule DinnerPlansWeb.CoreComponents do
       :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)}
       id={@id}
       phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
+      phx-hook={@kind != :error && "DinnerPlansWeb.CoreComponents.AutoDismissFlash"}
       role="alert"
-      class="toast toast-top toast-end z-50"
       {@rest}
     >
-      <%!-- The same raised base-100 surface as the app's menus; only the icon carries the colour. --%>
-      <div class="alert w-80 sm:w-96 max-w-80 sm:max-w-96 text-wrap rounded-box border-base-300 bg-base-100 shadow-lg">
-        <.icon :if={@kind == :info} name="hero-information-circle" class="size-5 shrink-0 text-info" />
+      <%!-- The app's raised base-100 surface; only the left edge and icon carry the colour. --%>
+      <div class={[
+        "flex w-full items-start gap-3 rounded-box border border-l-4 border-base-300 bg-base-100 py-3.5 pr-2 pl-4 shadow-lg sm:w-96",
+        @kind == :info && "border-l-info",
+        @kind == :error && "border-l-error"
+      ]}>
+        <.icon
+          :if={@kind == :info}
+          name="hero-information-circle"
+          class="mt-0.5 size-5 shrink-0 text-info"
+        />
         <.icon
           :if={@kind == :error}
           name="hero-exclamation-circle"
-          class="size-5 shrink-0 text-error"
+          class="mt-0.5 size-5 shrink-0 text-error"
         />
-        <div>
+        <div class="min-w-0 flex-1 text-sm leading-relaxed text-pretty">
           <p :if={@title} class="font-semibold">{@title}</p>
           <p>{msg}</p>
         </div>
-        <div class="flex-1" />
-        <button type="button" class="group self-start cursor-pointer" aria-label={gettext("close")}>
-          <.icon name="hero-x-mark" class="size-5 opacity-40 group-hover:opacity-70" />
+        <button
+          type="button"
+          class="-my-1 grid size-8 shrink-0 place-items-center text-base-content/50 transition-colors hover:text-base-content"
+          aria-label={gettext("close")}
+        >
+          <.icon name="hero-x-mark" class="size-4" />
         </button>
       </div>
     </div>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".AutoDismissFlash">
+      // Dismisses an info flash after a few seconds by running its own phx-click, so a timed
+      // dismissal looks like a click. Hover or focus pauses it; errors stay until closed.
+      export default {
+        mounted() {
+          this.pause = () => clearTimeout(this.timer)
+          this.resume = () => this.start()
+          this.el.addEventListener("mouseenter", this.pause)
+          this.el.addEventListener("focusin", this.pause)
+          this.el.addEventListener("mouseleave", this.resume)
+          this.el.addEventListener("focusout", this.resume)
+          this.start()
+        },
+        updated() { this.start() },
+        start() {
+          clearTimeout(this.timer)
+          this.timer = setTimeout(() => this.liveSocket.execJS(this.el, this.el.getAttribute("phx-click")), 5000)
+        },
+      }
+    </script>
     """
   end
 
@@ -478,24 +509,18 @@ defmodule DinnerPlansWeb.CoreComponents do
 
   ## JS Commands
 
+  # The entrance is the toast-in animation in app.css, so inserted and revealed toasts share it.
   def show(js \\ %JS{}, selector) do
-    JS.show(js,
-      to: selector,
-      time: 300,
-      transition:
-        {"transition-all ease-out duration-300",
-         "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95",
-         "opacity-100 translate-y-0 sm:scale-100"}
-    )
+    JS.show(js, to: selector)
   end
 
   def hide(js \\ %JS{}, selector) do
     JS.hide(js,
       to: selector,
-      time: 200,
+      time: 150,
       transition:
-        {"transition-all ease-in duration-200", "opacity-100 translate-y-0 sm:scale-100",
-         "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"}
+        {"transition ease-in duration-150", "opacity-100 translate-0",
+         "opacity-0 motion-safe:translate-y-2 motion-safe:sm:translate-x-6 motion-safe:sm:translate-y-0"}
     )
   end
 
@@ -555,7 +580,11 @@ defmodule DinnerPlansWeb.CoreComponents do
       title={@account.name || @account.email}
       {@rest}
     >
-      <span class={["rounded-full", @class, !@account.photo_url && "bg-primary text-primary-content"]}>
+      <span class={[
+        "rounded-full overflow-hidden",
+        @class,
+        !@account.photo_url && "bg-primary text-primary-content"
+      ]}>
         <img :if={@account.photo_url} src={@account.photo_url} alt="" />
         <span :if={!@account.photo_url} class="text-sm font-medium uppercase">
           {String.first(@account.name || @account.email)}
