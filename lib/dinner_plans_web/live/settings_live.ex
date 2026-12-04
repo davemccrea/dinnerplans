@@ -260,6 +260,10 @@ defmodule DinnerPlansWeb.SettingsLive do
             </.button>
           </div>
         </section>
+
+        <p id="app-version" class="text-center text-xs text-base-content/40">
+          v{Application.spec(:dinner_plans, :vsn)}
+        </p>
       </div>
     </Layouts.app>
     """
