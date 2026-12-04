@@ -31,7 +31,7 @@ docker compose up -d --build
 
 Open `https://<PHX_HOST>`.
 
-Update: `just deploy` on the server (or `git pull && docker compose up -d --build` without just)
+Update: `just deploy` from your machine bumps the version, tags, pushes, then pulls and rebuilds on the server
 
 There are no backups. Data lives in the `db` Docker volume.
 
