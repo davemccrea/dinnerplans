@@ -76,7 +76,7 @@ defmodule DinnerPlans.Bring.Client do
 
   @doc """
   The item catalog for a locale, as `[%{key: german_key, name: localised_name, section: _,
-  section_position: _}]`; sections come in Bring!'s order, from 0.
+  section_key: german_section_id, section_position: _}]`; sections come in Bring!'s order, from 0.
   """
   def catalog(locale) do
     case Req.get(req(), url: "#{@web}/locale/catalog.#{locale}.json") do
@@ -89,6 +89,7 @@ defmodule DinnerPlans.Bring.Client do
              key: item["itemId"],
              name: item["name"],
              section: section["name"],
+             section_key: section["sectionId"],
              section_position: position
            }
          )}
@@ -119,6 +120,28 @@ defmodule DinnerPlans.Bring.Client do
     case Req.put(req(session),
            url: "#{@api}/v2/bringlists/#{list_uuid}/items",
            json: %{changes: changes, sender: ""}
+         ) do
+      {:ok, %{status: status}} when status in 200..299 -> :ok
+      other -> error(other)
+    end
+  end
+
+  @doc """
+  Gives a custom item on a list the icon of the catalog item `icon_key` and the section
+  `section_key` (Bring!'s German section id); nil leaves Bring!'s default. Bring! keeps
+  one such record per list and item, and saving again replaces it.
+  """
+  def save_item_details(session, list_uuid, name, icon_key, section_key) do
+    case Req.post(req(session),
+           url: "#{@api}/v2/bringlistitemdetails",
+           # Only multipart: Bring! refuses a urlencoded body here.
+           form_multipart: [
+             listUuid: list_uuid,
+             itemId: name,
+             userIconItemId: icon_key || "",
+             userSectionId: section_key || "",
+             assignedTo: ""
+           ]
          ) do
       {:ok, %{status: status}} when status in 200..299 -> :ok
       other -> error(other)

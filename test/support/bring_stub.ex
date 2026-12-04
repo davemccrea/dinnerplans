@@ -78,6 +78,12 @@ defmodule DinnerPlans.BringStub do
     )
   end
 
+  defp route("POST", "/rest/v2/bringlistitemdetails", conn, s) do
+    conn = Plug.Parsers.call(conn, Plug.Parsers.init(parsers: [:multipart]))
+    send(s.test, {:bring_details, conn.body_params})
+    send_resp(conn, 200, "{}")
+  end
+
   defp route(method, "/rest/v2/bringlists/" <> rest, conn, s)
        when method in ["GET", "PUT"] do
     uuid = String.trim_trailing(rest, "/items")
@@ -95,6 +101,7 @@ defmodule DinnerPlans.BringStub do
       |> Enum.chunk_by(& &1[:section])
       |> Enum.map(fn [first | _] = chunk ->
         %{
+          "sectionId" => first[:section] || "Fruits & Vegetables",
           "name" => section.(first),
           "items" => Enum.map(chunk, &%{"itemId" => &1.key, "name" => name.(&1)})
         }

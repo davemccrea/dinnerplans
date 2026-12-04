@@ -29,6 +29,7 @@ defmodule DinnerPlans.Kitchen do
       define :list_leave_off, action: :leave_off
       define :set_leave_off, action: :set_leave_off, args: [:leave_off]
       define :mark_leave_off, action: :mark_leave_off, args: [:name]
+      define :customize_ingredient, action: :customize, args: [:icon_key, :section_key]
     end
 
     resource DinnerPlans.Kitchen.Meal do

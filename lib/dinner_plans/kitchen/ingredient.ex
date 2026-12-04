@@ -10,6 +10,7 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     data_layer: AshPostgres.DataLayer,
     fragments: [DinnerPlans.Kitchen.HouseholdOwned]
 
+  require Ash.Query
   require Ash.Sort
 
   postgres do
@@ -25,10 +26,10 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     defaults [:read, :destroy]
 
     create :import_catalog_item do
-      accept [:key, :names, :section_names, :section_position]
+      accept [:key, :names, :section_names, :section_key, :section_position]
       upsert? true
       upsert_identity :unique_key
-      upsert_fields [:names, :section_names, :section_position]
+      upsert_fields [:names, :section_names, :section_key, :section_position]
     end
 
     read :by_name do
@@ -60,6 +61,19 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     create :create_custom do
       accept [:custom_name]
       validate present(:custom_name)
+    end
+
+    update :customize do
+      description "Gives a custom ingredient a catalog item's icon and a catalog section in Bring!, and that section here."
+      accept [:icon_key, :section_key]
+      require_atomic? false
+      validate attribute_equals(:key, nil), message: "only a custom ingredient can be customized"
+
+      change fn changeset, context ->
+        if Ash.Changeset.changing_attribute?(changeset, :section_key),
+          do: copy_section(changeset, Ash.Context.to_opts(context)),
+          else: changeset
+      end
     end
 
     update :set_store do
@@ -129,6 +143,12 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     # Bring!'s catalog section ("Fruits & Vegetables"), in Bring!'s order; nil for a custom one.
     attribute :section_names, :map, default: %{}, allow_nil?: false, public?: true
     attribute :section_position, :integer, public?: true
+
+    # Bring!'s German section id ("Zutaten & Gewürze"); chosen for a custom ingredient.
+    attribute :section_key, :string, public?: true
+
+    # A custom ingredient's look in Bring!: the key of the catalog item whose icon it borrows.
+    attribute :icon_key, :string, public?: true
     attribute :always_add, :boolean, default: false, allow_nil?: false, public?: true
     attribute :leave_off, :boolean, default: false, allow_nil?: false, public?: true
   end
@@ -159,6 +179,41 @@ defmodule DinnerPlans.Kitchen.Ingredient do
 
   identities do
     identity :unique_key, [:key]
+  end
+
+  # The section's names and place in Bring!'s order, from the catalog items in it. Some items
+  # are only in one language's catalog, so the names are merged from all of them.
+  defp copy_section(changeset, opts) do
+    key = Ash.Changeset.get_attribute(changeset, :section_key)
+
+    items =
+      if key,
+        do:
+          __MODULE__
+          |> Ash.Query.filter(section_key == ^key and not is_nil(key))
+          |> Ash.read!(opts),
+        else: []
+
+    Ash.Changeset.force_change_attributes(changeset, %{
+      section_names: items |> Enum.map(& &1.section_names) |> Enum.reduce(%{}, &Map.merge/2),
+      section_position: Enum.find_value(items, & &1.section_position)
+    })
+  end
+
+  @doc "The catalog's sections, in Bring!'s order, as `%{key: _, name: _}`. Needs `:section_name` loaded."
+  def sections(ingredients) do
+    # An item only in another language's catalog has no name for this one: take any that has.
+    for(%{key: k, section_key: s} = i <- ingredients, k && s, do: i)
+    |> Enum.group_by(& &1.section_key)
+    |> Enum.map(fn {key, [first | _] = items} ->
+      %{
+        key: key,
+        position: first.section_position,
+        name: Enum.find_value(items, & &1.section_name)
+      }
+    end)
+    |> Enum.sort_by(& &1.position)
+    |> Enum.map(&Map.take(&1, [:key, :name]))
   end
 
   @doc "The ingredient with this name in either language, or a new custom one."

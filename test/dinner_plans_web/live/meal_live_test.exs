@@ -59,6 +59,63 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert Kitchen.list_leave_off!(scope: account) == []
   end
 
+  test "gives a custom ingredient a catalog item's icon and a Bring! category", %{
+    account: account,
+    conn: conn
+  } do
+    Ash.create!(
+      Ingredient,
+      %{
+        key: "Ingwer",
+        names: %{"en-GB" => "Ginger", "sv-SE" => "Ingefära"},
+        section_key: "Zutaten & Gewürze",
+        section_names: %{"en-GB" => "Ingredients & Spices", "sv-SE" => "Ingredienser & kryddor"},
+        section_position: 4
+      },
+      action: :import_catalog_item,
+      tenant: account.household_id
+    )
+
+    # Only in the Swedish catalog: its section has no English name, but the section still has one.
+    Ash.create!(
+      Ingredient,
+      %{
+        key: "Kardemumma",
+        names: %{"sv-SE" => "Kardemumma"},
+        section_key: "Zutaten & Gewürze",
+        section_names: %{"sv-SE" => "Ingredienser & kryddor"},
+        section_position: 4
+      },
+      action: :import_catalog_item,
+      tenant: account.household_id
+    )
+
+    [meal] = Kitchen.list_meals!(scope: account)
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
+
+    view |> element("#ingredient-0-look") |> render_click()
+
+    assert has_element?(
+             view,
+             ~s(#look-section option[value="Zutaten & Gewürze"]),
+             "Ingredients & Spices"
+           )
+
+    assert has_element?(view, "#ingredient-look-title", "Gochujang in Bring!")
+
+    view |> form("#look-form", %{section: "Zutaten & Gewürze", q: "ingef"}) |> render_change()
+    view |> element("#look-icon-Ingwer") |> render_click()
+    assert has_element?(view, "#look-icon", "Icon of Ginger")
+
+    view |> element("#look-done") |> render_click()
+    refute has_element?(view, "#ingredient-look")
+    assert has_element?(view, "#ingredient-0-look", "Ingredients & Spices")
+
+    gochujang = Kitchen.find_ingredient_by_name!("Gochujang", scope: account)
+    assert {gochujang.icon_key, gochujang.section_key} == {"Ingwer", "Zutaten & Gewürze"}
+    assert gochujang.section_position == 4
+  end
+
   test "adds ingredients from the add box and fixes a close new name", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/meals/new")
     add = &(view |> element("#ingredient-rows") |> render_hook("add_ingredient", %{name: &1}))
@@ -184,6 +241,58 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert has_element?(view, ~s(#ingredient-1-name[value="Anise seeds"]))
     assert has_element?(view, ~s(#ingredient-1-details[value="½ tsp"]))
     refute has_element?(view, "#paste-hint")
+  end
+
+  test "Claude's category and icon for a new name go on its custom ingredient", %{
+    account: account,
+    conn: conn
+  } do
+    Ash.create!(
+      Ingredient,
+      %{
+        key: "Ingwer",
+        names: %{"en-GB" => "Ginger"},
+        section_key: "Zutaten & Gewürze",
+        section_names: %{"en-GB" => "Ingredients & Spices"},
+        section_position: 4
+      },
+      action: :import_catalog_item,
+      tenant: account.household_id
+    )
+
+    test = self()
+
+    Req.Test.stub(DinnerPlans.Claude, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test, {:claude, JSON.decode!(body)})
+
+      rows = [
+        %{details: "", name: "Galangal", category: "Ingredients & Spices", icon: "ginger"},
+        # Made up: not Bring!'s, so nothing is saved.
+        %{details: "", name: "Sumac", category: "Exotic", icon: "Sumac"},
+        # Known already: keeps the look it has.
+        %{details: "", name: "Gochujang", category: "Ingredients & Spices", icon: "Ginger"}
+      ]
+
+      Req.Test.json(conn, claude_answer(JSON.encode!(%{ingredients: rows})))
+    end)
+
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+    Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
+    pasted = "1 tbsp galangal\n1 tsp sumac\n2 tbsp gochujang"
+    view |> element("#ingredient-rows") |> render_hook("paste_ingredients", %{text: pasted})
+    render_async(view)
+
+    assert_received {:claude, %{"system" => system}}
+    assert system =~ ~r/Bring! categories:\nIngredients & Spices/
+    assert system =~ ~r/Bring! catalog items:\n.*Ginger/s
+
+    galangal = Kitchen.find_ingredient_by_name!("Galangal", scope: account)
+    assert {galangal.icon_key, galangal.section_key} == {"Ingwer", "Zutaten & Gewürze"}
+    assert has_element?(view, "#ingredient-0-look", "Ingredients & Spices")
+
+    refute Kitchen.find_ingredient_by_name!("Sumac", scope: account)
+    assert %{icon_key: nil} = Kitchen.find_ingredient_by_name!("Gochujang", scope: account)
   end
 
   test "suggests ingredients for a new meal's title with Claude", %{account: account, conn: conn} do

@@ -8,8 +8,13 @@ defmodule DinnerPlans.Claude do
         type: "array",
         items: %{
           type: "object",
-          properties: %{details: %{type: "string"}, name: %{type: "string"}},
-          required: ["details", "name"],
+          properties: %{
+            details: %{type: "string"},
+            name: %{type: "string"},
+            category: %{type: "string"},
+            icon: %{type: "string"}
+          },
+          required: ["details", "name", "category", "icon"],
           additionalProperties: false
         }
       }
@@ -48,19 +53,21 @@ defmodule DinnerPlans.Claude do
 
   def enabled?, do: api_key() not in [nil, ""]
 
-  @doc "The ingredients for `title` as `{amount, name}`, preferring the `known` names; `leave_off` ones get no amount."
-  def suggest_ingredients(title, known, leave_off, locale, servings) do
-    ingredients(known, leave_off, locale, """
+  @doc """
+  The ingredients for `title` as `{amount, name, look}`, preferring the `known` names;
+  `leave_off` ones get no amount. See `ingredients/5` for `bring` and the look.
+  """
+  def suggest_ingredients(title, known, leave_off, locale, servings, bring \\ %{}) do
+    ingredients(known, leave_off, locale, bring, """
     Suggest the ingredients for this dinner: #{title}
     Where an ingredient takes an amount, give it for #{servings} servings in metric, like "500 g" or "2 dl", or a count like "2".
     """)
   end
 
-  @doc "A recipe's pasted ingredient list as `{amount, name}`, preferring the `known` names; `leave_off` ones get no amount."
-  def tidy_ingredients(text, known, leave_off, locale) do
-    ingredients(known, leave_off, locale, """
+  @doc "A recipe's pasted ingredient list as `{amount, name, look}`, like `suggest_ingredients/6`."
+  def tidy_ingredients(text, known, leave_off, locale, bring \\ %{}) do
+    ingredients(known, leave_off, locale, bring, """
     Turn this ingredient list, pasted from a recipe, into rows: one per ingredient, in the same order, optional ones included. Where an ingredient takes an amount, keep the recipe's quantity and unit, without words like "heaping".
-    Write each spice, like cumin or paprika, as its own row named "Spices" (in Swedish "Kryddor") with the spice's name, like "cumin", as its details.
 
     <list>
     #{text}
@@ -71,14 +78,23 @@ defmodule DinnerPlans.Claude do
   defp decode_ingredients(text) do
     case JSON.decode(text || "") do
       {:ok, %{"ingredients" => rows}} ->
-        {:ok, for(%{"name" => n, "details" => a} <- rows, do: {blank_nil(a), String.trim(n)})}
+        {:ok,
+         for(
+           %{"name" => n, "details" => a} = row <- rows,
+           do:
+             {blank_nil(a), String.trim(n),
+              %{category: blank_nil(row["category"] || ""), icon: blank_nil(row["icon"] || "")}}
+         )}
 
       _ ->
         {:error, "Claude's answer wasn't a list"}
     end
   end
 
-  defp ingredients(known, leave_off, locale, task) do
+  # `bring` has Bring!'s `catalog` item names and its `categories`, in the account's language.
+  # For a name in neither the catalog nor the known list, Claude picks the category it goes in
+  # and the catalog item whose icon looks most like it: the row's look.
+  defp ingredients(known, leave_off, locale, bring, task) do
     language = Map.get(@languages, locale, "British English")
 
     system = """
@@ -95,6 +111,16 @@ defmodule DinnerPlans.Claude do
 
     Left off the shopping list (usually at home):
     #{Enum.join(leave_off, "\n")}
+
+    Each row also has a category and an icon, for the Bring! shopping app. Leave both blank when the name is a known ingredient or a Bring! catalog item below: Bring! already knows those.
+    Otherwise give the category, exactly as written below, a shop would shelve it under: "cardamom pods" with the spices, "gochujang" with the ingredients and spices, "halloumi" with the cheese.
+    And give the icon: the catalog item, exactly as written below, that looks most like it in a picture, so the shopper recognises it, like "chilli" for gochujang or "cheese" for halloumi; blank if nothing comes close.
+
+    Bring! categories:
+    #{Enum.join(Map.get(bring, :categories, []), "\n")}
+
+    Bring! catalog items:
+    #{Enum.join(Map.get(bring, :catalog, []), "\n")}
     """
 
     with {:ok, text} <- ask(system, task, @schema), do: decode_ingredients(text)

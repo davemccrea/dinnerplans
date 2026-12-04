@@ -14,6 +14,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
      |> assign_ingredient_names(socket.assigns.current_scope)
      |> assign(:query, "")
      |> assign(:suggesting, false)
+     |> assign(:customizing, nil)
+     |> assign(:icon_query, "")
+     |> assign(:icons, [])
      |> assign(:pasted, %{})
      |> load(params)
      |> allow_upload(:files,
@@ -211,17 +214,27 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   class="flex w-1/2 min-w-0 shrink-0 items-center gap-2 font-medium"
                 >
                   <span class="truncate">{row[:ingredient_name].value}</span>
-                  <span
+                  <button
                     :if={custom?(row[:ingredient_name].value, @catalog_names)}
-                    class="badge badge-ghost badge-sm shrink-0"
+                    type="button"
+                    id={"ingredient-#{row.index}-look"}
+                    phx-click="customize"
+                    phx-value-name={row[:ingredient_name].value}
+                    class="badge badge-ghost badge-sm shrink-0 cursor-pointer transition-colors hover:badge-primary hover:badge-soft"
                     title={
                       gettext(
-                        "Not in Bring!'s catalog: no icon there, and the name stays as typed in every language"
+                        "Not in Bring!'s catalog: the name stays as typed in every language. Click to choose its icon and category in Bring!"
                       )
                     }
                   >
-                    {gettext("custom")}
-                  </span>
+                    <.icon
+                      :if={Map.has_key?(@looks, String.downcase(row[:ingredient_name].value))}
+                      name="hero-swatch-micro"
+                      class="size-3"
+                    />
+                    {@looks[String.downcase(row[:ingredient_name].value)][:section_name] ||
+                      gettext("custom")}
+                  </button>
                 </span>
                 <%!-- Plain inputs: <.input> brings its own <label>, and labels can't nest --%>
                 <input
@@ -434,6 +447,88 @@ defmodule DinnerPlansWeb.MealLive.Form do
         </div>
       </.form>
 
+      <%!-- Outside the meal form: its fields aren't the meal's, and forms can't nest. --%>
+      <div
+        :if={@customizing}
+        id="ingredient-look"
+        class="modal modal-open modal-bottom sm:modal-middle"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ingredient-look-title"
+        phx-window-keydown="close_look"
+        phx-key="Escape"
+      >
+        <.focus_wrap id="ingredient-look-box" class="modal-box flex max-h-[80vh] flex-col gap-3">
+          <div>
+            <h2 id="ingredient-look-title" class="font-semibold">
+              {gettext("%{name} in Bring!", name: @customizing.custom_name)}
+            </h2>
+            <p class="text-sm text-base-content/60">
+              {gettext("Set on each Bring! list it's sent to.")}
+            </p>
+          </div>
+          <form id="look-form" phx-change="look_change" phx-submit="look_change">
+            <.input
+              type="select"
+              id="look-section"
+              name="section"
+              label={gettext("Category")}
+              value={@customizing.section_key}
+              options={for section <- @sections, do: {section.name, section.key}}
+              prompt={gettext("Other (Bring!'s default)")}
+              class="select w-full"
+            />
+            <.input
+              type="search"
+              id="look-icon-search"
+              name="q"
+              label={gettext("Icon")}
+              value={@icon_query}
+              placeholder={gettext("Borrow an item's icon, e.g. ginger")}
+              autocomplete="off"
+              phx-debounce="150"
+              class="input w-full"
+            />
+          </form>
+          <p :if={@customizing.icon_key} id="look-icon" class="flex items-center gap-2 text-sm">
+            <.icon name="hero-swatch-mini" class="size-4 text-primary" />
+            {gettext("Icon of %{name}", name: catalog_name(@catalog, @customizing.icon_key))}
+            <button type="button" phx-click="pick_icon" phx-value-key="" class="btn btn-ghost btn-xs">
+              {gettext("Clear")}
+            </button>
+          </p>
+          <ul
+            :if={@icons != []}
+            id="look-icons"
+            class="menu w-full overflow-y-auto rounded-box border border-base-300 p-1"
+          >
+            <li :for={item <- @icons}>
+              <button
+                type="button"
+                id={"look-icon-#{item.key}"}
+                phx-click="pick_icon"
+                phx-value-key={item.key}
+                aria-pressed={to_string(item.key == @customizing.icon_key)}
+                class="flex justify-between"
+              >
+                {item.name}
+                <.icon
+                  :if={item.key == @customizing.icon_key}
+                  name="hero-check-mini"
+                  class="size-4 text-primary"
+                />
+              </button>
+            </li>
+          </ul>
+          <div class="modal-action mt-0">
+            <.button id="look-done" variant="primary" phx-click="close_look">
+              {gettext("Done")}
+            </.button>
+          </div>
+        </.focus_wrap>
+        <div class="modal-backdrop" phx-click="close_look"></div>
+      </div>
+
       <script :type={Phoenix.LiveView.ColocatedHook} name=".IngredientEntry">
         // Enter adds the highlighted suggestion, or else what's typed, and moves to its
         // details; arrows move the highlight; Enter in details goes back to the add box.
@@ -618,6 +713,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
       known = Enum.map(socket.assigns.ingredient_names, &elem(&1, 0))
       leave_off = socket.assigns.leave_off_names
       locale = socket.assigns.current_scope.locale
+      bring = bring_choices(socket)
 
       # A name per paste, so a second paste doesn't cancel the first; the text is kept
       # until Claude answers, for the plain parser if it can't.
@@ -626,7 +722,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
       socket
       |> update(:pasted, &Map.put(&1, ref, text))
       |> start_async({:tidy, ref}, fn ->
-        Claude.tidy_ingredients(text, known, leave_off, locale)
+        Claude.tidy_ingredients(text, known, leave_off, locale, bring)
       end)
       |> then(&{:reply, %{focus: "new-ingredient"}, assign_form(&1, &1.assigns.form)})
     else
@@ -641,11 +737,12 @@ defmodule DinnerPlansWeb.MealLive.Form do
     leave_off = socket.assigns.leave_off_names
     %{locale: locale} = socket.assigns.current_scope
     servings = household_servings(socket.assigns.current_scope)
+    bring = bring_choices(socket)
 
     socket
     |> assign(:suggesting, true)
     |> start_async(:suggest, fn ->
-      Claude.suggest_ingredients(title, known, leave_off, locale, servings)
+      Claude.suggest_ingredients(title, known, leave_off, locale, servings, bring)
     end)
     |> then(&{:noreply, &1})
   end
@@ -711,6 +808,35 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
     {:noreply, socket |> assign_ingredient_names(scope) |> assign_form(socket.assigns.form)}
   end
+
+  # Opening creates a custom ingredient for a new name, as marking it had at home does.
+  def handle_event("customize", %{"name" => name}, socket) do
+    ingredient = Ingredient.named!(name, scope: socket.assigns.current_scope)
+
+    {:noreply,
+     socket |> assign(:customizing, ingredient) |> assign(:icon_query, "") |> assign(:icons, [])}
+  end
+
+  def handle_event("look_change", %{"section" => section} = params, socket) do
+    socket =
+      if blank_nil(section) == socket.assigns.customizing.section_key,
+        do: socket,
+        else:
+          customize(socket, icon_key: socket.assigns.customizing.icon_key, section_key: section)
+
+    q = params["q"] || ""
+
+    {:noreply,
+     socket |> assign(:icon_query, q) |> assign(:icons, icon_matches(q, socket.assigns.catalog))}
+  end
+
+  def handle_event("pick_icon", %{"key" => key}, socket) do
+    {:noreply,
+     customize(socket, icon_key: key, section_key: socket.assigns.customizing.section_key)}
+  end
+
+  def handle_event("close_look", _params, socket),
+    do: {:noreply, assign(socket, :customizing, nil)}
 
   def handle_event("remove_link", %{"index" => i}, socket) do
     links = List.delete_at(links(socket.assigns.form), String.to_integer(i))
@@ -779,6 +905,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   @impl true
   def handle_async(:suggest, {:ok, {:ok, rows}}, socket) do
+    socket = apply_looks(socket, rows)
     {:noreply, socket |> assign(:suggesting, false) |> assign_form(add_rows(socket, rows))}
   end
 
@@ -798,14 +925,57 @@ defmodule DinnerPlansWeb.MealLive.Form do
         _failed -> IngredientLine.parse_all(text)
       end
 
+    socket = apply_looks(socket, rows)
     {:noreply, socket |> assign(:pasted, pasted) |> assign_form(add_rows(socket, rows))}
+  end
+
+  defp bring_choices(socket) do
+    %{
+      catalog: Enum.map(socket.assigns.catalog, & &1.name),
+      categories: Enum.map(socket.assigns.sections, & &1.name)
+    }
+  end
+
+  # Claude's category and icon for each new name, saved on a custom ingredient made for it, as
+  # choosing them by hand would. Names already known keep their look, and so does a choice
+  # Claude made up: only Bring!'s own categories and catalog items count.
+  defp apply_looks(socket, rows) do
+    %{current_scope: scope, ingredient_names: names, catalog: catalog, sections: sections} =
+      socket.assigns
+
+    looks =
+      for {_details, name, look} <- rows,
+          !known_name(name, names),
+          icon = look.icon && catalog_key(catalog, look.icon),
+          section = look.category && section_key(sections, look.category),
+          icon || section,
+          do: {name, icon, section}
+
+    for {name, icon, section} <- looks, do: save_look(name, icon, section, scope)
+    if looks == [], do: socket, else: assign_ingredient_names(socket, scope)
+  end
+
+  defp save_look(name, icon, section, scope) do
+    ingredient = Ingredient.named!(name, scope: scope)
+
+    if ingredient.key == nil and !ingredient.icon_key and !ingredient.section_key,
+      do: Kitchen.customize_ingredient!(ingredient, icon, section, scope: scope)
+  end
+
+  defp section_key(sections, name), do: Enum.find_value(sections, &(&1.name == name && &1.key))
+
+  defp catalog_key(catalog, name) do
+    name = String.downcase(String.trim(name))
+    Enum.find_value(catalog, &(name in &1.aliases && &1.key))
   end
 
   # `{details, name}` rows after the form's own, names matched like typed ones.
   defp add_rows(socket, rows) do
     names = socket.assigns.ingredient_names
 
-    Enum.reduce(rows, socket.assigns.form, fn {details, name}, form ->
+    Enum.reduce(rows, socket.assigns.form, fn row, form ->
+      {details, name} = {elem(row, 0), elem(row, 1)}
+
       AshPhoenix.Form.add_form(form, :meal_ingredients,
         params: %{"ingredient_name" => known_name(name, names) || name, "details" => details},
         validate?: false
@@ -844,13 +1014,59 @@ defmodule DinnerPlansWeb.MealLive.Form do
         do: message
   end
 
+  defp customize(socket, icon_key: icon, section_key: section) do
+    scope = socket.assigns.current_scope
+
+    ingredient =
+      Kitchen.customize_ingredient!(
+        socket.assigns.customizing,
+        blank_nil(icon),
+        blank_nil(section),
+        load: :section_name,
+        scope: scope
+      )
+
+    socket |> assign(:customizing, ingredient) |> assign_ingredient_names(scope)
+  end
+
+  defp blank_nil(""), do: nil
+  defp blank_nil(value), do: value
+
+  defp catalog_name(catalog, key),
+    do: Enum.find_value(catalog, key, &(&1.key == key && &1.name))
+
+  # Catalog items whose name in any language contains the query, the ones starting with it first.
+  defp icon_matches(query, catalog) do
+    names = Ingredient.matches(query, Enum.map(catalog, &{&1.name, &1.aliases}))
+    Enum.flat_map(names, fn name -> Enum.filter(catalog, &(&1.name == name)) end)
+  end
+
   # Every Bring! catalog name too, lowercased, to tell custom ingredients apart.
   defp assign_ingredient_names(socket, scope) do
-    ingredients = Kitchen.list_ingredients!(load: :name, scope: scope)
+    ingredients = Kitchen.list_ingredients!(load: [:name, :section_name], scope: scope)
+    catalog_items = Enum.filter(ingredients, & &1.key)
 
     socket
     |> assign(:ingredient_names, Ingredient.aliases(ingredients))
     |> assign(:leave_off_names, for(%{leave_off: true} = i <- ingredients, do: i.name))
+    |> assign(:sections, Ingredient.sections(ingredients))
+    |> assign(
+      :catalog,
+      for(
+        {item, {name, aliases}} <- Enum.zip(catalog_items, Ingredient.aliases(catalog_items)),
+        do: %{key: item.key, name: name, aliases: aliases}
+      )
+    )
+    # A customized custom ingredient's chosen section, by lowercased name, for its badge.
+    |> assign(
+      :looks,
+      for(
+        %{key: nil} = i <- ingredients,
+        i.icon_key || i.section_key,
+        into: %{},
+        do: {String.downcase(i.name), %{section_name: i.section_name}}
+      )
+    )
     |> assign(
       :section_positions,
       for(

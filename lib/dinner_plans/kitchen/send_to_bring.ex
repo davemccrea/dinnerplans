@@ -109,16 +109,32 @@ defmodule DinnerPlans.Kitchen.SendToBring do
       %{store: nil}, _ ->
         {:halt, {:error, "no Bring! lists yet; sync them in Settings"}}
 
-      %{store: store, items: items}, _ ->
+      %{store: store, items: group_items}, _ ->
         items =
-          Enum.map(items, fn item ->
+          Enum.map(group_items, fn item ->
             %{name: bring_name(item.ingredient), specification: item.details}
           end)
 
-        case Client.save_items(session, store.uuid, items) do
-          :ok -> {:cont, :ok}
+        with :ok <- Client.save_items(session, store.uuid, items),
+             :ok <- save_looks(session, store.uuid, group_items) do
+          {:cont, :ok}
+        else
           {:error, reason} -> {:halt, {:error, "#{store.name}: #{reason}"}}
         end
+    end)
+  end
+
+  # Bring! keeps a custom item's icon and section per list, so each send sets them on the list
+  # it goes to; one request per customized item.
+  defp save_looks(session, list_uuid, items) do
+    items
+    |> Enum.map(& &1.ingredient)
+    |> Enum.filter(&(&1.key == nil and (&1.icon_key || &1.section_key)))
+    |> Enum.reduce_while(:ok, fn i, :ok ->
+      case Client.save_item_details(session, list_uuid, i.custom_name, i.icon_key, i.section_key) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
     end)
   end
 end

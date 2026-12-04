@@ -44,6 +44,7 @@ defmodule DinnerPlans.Kitchen.SyncBring do
           key: key,
           names: Map.new(items, fn {locale, item} -> {locale, item.name} end),
           section_names: Map.new(items, fn {locale, item} -> {locale, item.section} end),
+          section_key: first.section_key,
           section_position: first.section_position
         }
       end)

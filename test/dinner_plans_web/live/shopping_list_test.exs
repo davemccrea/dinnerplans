@@ -100,6 +100,36 @@ defmodule DinnerPlansWeb.ShoppingListTest do
 
   defp view_shop(conn), do: conn |> open_shop() |> element("#store-lidl") |> render()
 
+  test "a custom item's chosen section sorts it here and, with its icon, goes to Bring!", %{
+    account: account,
+    conn: conn,
+    gochujang: gochujang
+  } do
+    BringStub.stub([%{uuid: "lidl", name: "Lidl"}], [
+      %{key: "Zwiebeln", name: "Onions", sv: "Lök"},
+      %{key: "Milch", name: "Milk", section: "Milk & Cheese"}
+    ])
+
+    :ok = Kitchen.sync_bring(scope: account)
+    Kitchen.customize_ingredient!(gochujang, "Milch", "Milk & Cheese", scope: account)
+
+    view = open_shop(conn)
+    assert view |> element("#store-lidl") |> render() =~ ~r/Milk &amp; Cheese.*Gochujang/s
+
+    view |> element("#send-to-bring") |> render_click()
+
+    assert_received {:bring_details,
+                     %{
+                       "listUuid" => "lidl",
+                       "itemId" => "Gochujang",
+                       "userIconItemId" => "Milch",
+                       "userSectionId" => "Milk & Cheese"
+                     }}
+
+    # Catalog items keep Bring!'s own look.
+    refute_received {:bring_details, %{"itemId" => "Zwiebeln"}}
+  end
+
   test "a ticked left-off item is sent like any other", %{conn: conn, gochujang: gochujang} do
     view = open_shop(conn)
     view |> element("#leave_off-#{gochujang.id}") |> render_click()
