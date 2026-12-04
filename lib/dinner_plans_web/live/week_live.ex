@@ -25,19 +25,24 @@ defmodule DinnerPlansWeb.WeekLive do
   @impl true
   def handle_params(params, _uri, socket) do
     monday = Date.beginning_of_week(parse_date(params["week"]) || Date.utc_today())
+    socket = assign(socket, :step, if(params["step"] == "groceries", do: :shop, else: :plan))
 
-    {:noreply,
-     socket
-     |> assign(
-       monday: monday,
-       step: :plan,
-       picking: nil,
-       send_failed: nil,
-       skip_planned: [],
-       skip_ingredients: [],
-       include_staples: false
-     )
-     |> load_week()}
+    # Switching step keeps what's ticked; only another week starts afresh.
+    if socket.assigns[:monday] == monday do
+      {:noreply, socket}
+    else
+      {:noreply,
+       socket
+       |> assign(
+         monday: monday,
+         picking: nil,
+         send_failed: nil,
+         skip_planned: [],
+         skip_ingredients: [],
+         include_staples: false
+       )
+       |> load_week()}
+    end
   end
 
   defp parse_date(nil), do: nil
@@ -108,7 +113,7 @@ defmodule DinnerPlansWeb.WeekLive do
           id="previous-week"
           variant="ghost"
           class="btn-circle"
-          patch={week_path(Date.add(@monday, -7))}
+          patch={week_path(Date.add(@monday, -7), @step)}
           data-transition="previous"
           aria-label={gettext("Previous week")}
         >
@@ -123,7 +128,7 @@ defmodule DinnerPlansWeb.WeekLive do
             <.link
               :if={@monday != Date.beginning_of_week(Date.utc_today())}
               id="this-week"
-              patch={week_path(Date.utc_today())}
+              patch={week_path(Date.utc_today(), @step)}
               data-transition={
                 if Date.after?(@monday, Date.utc_today()), do: "previous", else: "next"
               }
@@ -137,7 +142,7 @@ defmodule DinnerPlansWeb.WeekLive do
           id="next-week"
           variant="ghost"
           class="btn-circle"
-          patch={week_path(Date.add(@monday, 7))}
+          patch={week_path(Date.add(@monday, 7), @step)}
           data-transition="next"
           aria-label={gettext("Next week")}
         >
@@ -636,7 +641,8 @@ defmodule DinnerPlansWeb.WeekLive do
 
   @impl true
   def handle_event("step", %{"step" => step}, socket) when step in ~w(plan shop) do
-    {:noreply, assign(socket, :step, String.to_existing_atom(step))}
+    {:noreply,
+     push_patch(socket, to: week_path(socket.assigns.monday, String.to_existing_atom(step)))}
   end
 
   def handle_event("pick", %{"date" => date}, socket) do
@@ -773,7 +779,10 @@ defmodule DinnerPlansWeb.WeekLive do
     end)
   end
 
-  defp week_path(date), do: ~p"/?week=#{Date.to_iso8601(Date.beginning_of_week(date))}"
+  defp week_path(date, step) do
+    week = Date.to_iso8601(Date.beginning_of_week(date))
+    if step == :shop, do: ~p"/?week=#{week}&step=groceries", else: ~p"/?week=#{week}"
+  end
 
   defp relative_week(monday) do
     case Date.diff(monday, Date.beginning_of_week(Date.utc_today())) do

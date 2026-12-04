@@ -16,6 +16,23 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     }
   end
 
+  test "each step has its own URL, kept across weeks", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
+    view |> element("#shop-tab") |> render_click()
+    assert_patch(view, ~p"/?week=2026-11-30&step=groceries")
+    assert has_element?(view, "#shop-step")
+
+    view |> element("a[href='/?week=2026-12-07&step=groceries']") |> render_click()
+    assert has_element?(view, "#shop-step")
+
+    view |> element("#plan-tab") |> render_click()
+    assert_patch(view, ~p"/?week=2026-12-07")
+    assert has_element?(view, "#plan-step")
+
+    {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02&step=groceries")
+    assert has_element?(view, "#shop-step")
+  end
+
   test "plans a day from a searchable list and keeps it across weeks", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
 
