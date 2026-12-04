@@ -32,7 +32,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
     # Saved, but still not in Bring!'s catalog.
     assert has_element?(view, "#ingredient-0 .badge", "custom")
 
-    view |> element("#ingredient-0 button") |> render_click()
+    view |> element(~s(#ingredient-0 button[aria-label="Remove"])) |> render_click()
     view |> element("#link-0 button") |> render_click()
 
     refute has_element?(view, ~s(#ingredient-0-name[value="Gochujang"]))
@@ -44,6 +44,19 @@ defmodule DinnerPlansWeb.MealLiveTest do
     meal = Kitchen.get_meal!(meal.id, load: :meal_ingredients, scope: account)
     assert meal.meal_ingredients == []
     assert meal.links == ["https://b.example"]
+  end
+
+  test "marks a row's ingredient as had at home, and back", %{account: account, conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+    view |> element("#ingredient-rows") |> render_hook("add_ingredient", %{name: "Onions"})
+
+    view |> element("#ingredient-0-leave-off") |> render_click()
+    assert has_element?(view, ~s(#ingredient-0-leave-off[aria-pressed="true"]))
+    assert [%{name: "Onions"}] = Kitchen.list_leave_off!(load: :name, scope: account)
+
+    view |> element("#ingredient-0-leave-off") |> render_click()
+    assert has_element?(view, ~s(#ingredient-0-leave-off[aria-pressed="false"]))
+    assert Kitchen.list_leave_off!(scope: account) == []
   end
 
   test "adds ingredients from the add box and fixes a close new name", %{conn: conn} do

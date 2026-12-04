@@ -364,7 +364,7 @@ defmodule DinnerPlansWeb.WeekLive do
           <.icon name="hero-light-bulb" class="size-5 text-primary" />
           <span>
             {gettext(
-              "Untick what you already have. The ⋯ menu moves an item to another shop, or leaves it off so it starts unticked every week."
+              "Untick what you already have. The ⋯ menu moves an item to another shop, or marks it as had at home so it starts unticked every week."
             )}
           </span>
           <button
@@ -434,7 +434,7 @@ defmodule DinnerPlansWeb.WeekLive do
                     {gettext("always add")}
                   </span>
                   <span :if={item.leave_off?} class="badge badge-ghost badge-sm shrink-0">
-                    {gettext("leave off")}
+                    {gettext("at home")}
                   </span>
                   <span
                     :if={item.ingredient.id in @sent}
@@ -490,8 +490,8 @@ defmodule DinnerPlansWeb.WeekLive do
                         aria-pressed={to_string(item.leave_off?)}
                         class="flex gap-2 whitespace-nowrap"
                       >
-                        <.icon name="hero-archive-box-mini" class="size-4 opacity-60" />
-                        {gettext("Leave off")}
+                        <.icon name="hero-home-mini" class="size-4 opacity-60" />
+                        {gettext("Have at home")}
                         <.icon
                           :if={item.leave_off?}
                           name="hero-check-mini"

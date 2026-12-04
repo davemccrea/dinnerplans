@@ -217,6 +217,28 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   data-details
                   class="h-10 min-w-0 flex-1 px-2 text-base-content/70 placeholder:opacity-0 group-hover:placeholder:opacity-100 focus:placeholder:opacity-100"
                 />
+                <%!-- The ingredient's own rule, saved at once, as in the week's list; after the
+                     details, so a tap on the row still focuses them. Stays shown while on. --%>
+                <button
+                  :if={!heading?(row)}
+                  type="button"
+                  id={"ingredient-#{row.index}-leave-off"}
+                  phx-click="toggle_leave_off"
+                  phx-value-name={row[:ingredient_name].value}
+                  aria-pressed={to_string(leave_off?(row[:ingredient_name].value, @leave_off_names))}
+                  aria-label={gettext("Have at home")}
+                  title={gettext("Have at home")}
+                  class={[
+                    "btn btn-ghost btn-sm btn-square shrink-0",
+                    if(leave_off?(row[:ingredient_name].value, @leave_off_names),
+                      do: "text-primary",
+                      else:
+                        "text-base-content/40 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 focus-visible:opacity-100"
+                    )
+                  ]}
+                >
+                  <.icon name="hero-home-mini" class="size-4" />
+                </button>
                 <%!-- Shows on hover or focus with a mouse; always there on touch screens --%>
                 <.remove_button
                   event="remove_row"
@@ -656,6 +678,20 @@ defmodule DinnerPlansWeb.MealLive.Form do
     {:noreply, assign_form(socket, form)}
   end
 
+  # Marking creates a custom ingredient for a new name, as saving the meal would.
+  def handle_event("toggle_leave_off", %{"name" => name}, socket) do
+    scope = socket.assigns.current_scope
+
+    if leave_off?(name, socket.assigns.leave_off_names),
+      do:
+        Kitchen.set_leave_off!(Kitchen.find_ingredient_by_name!(name, scope: scope), false,
+          scope: scope
+        ),
+      else: Kitchen.mark_leave_off!(name, scope: scope)
+
+    {:noreply, socket |> assign_ingredient_names(scope) |> assign_form(socket.assigns.form)}
+  end
+
   def handle_event("remove_link", %{"index" => i}, socket) do
     links = List.delete_at(links(socket.assigns.form), String.to_integer(i))
     form = AshPhoenix.Form.update_params(socket.assigns.form, &Map.put(&1, "links", links))
@@ -800,6 +836,11 @@ defmodule DinnerPlansWeb.MealLive.Form do
   defp known_name(typed, names) do
     typed = String.downcase(String.trim(typed || ""))
     Enum.find_value(names, fn {name, aliases} -> if typed in aliases, do: name end)
+  end
+
+  defp leave_off?(name, leave_off_names) do
+    name = String.downcase(String.trim(name || ""))
+    Enum.any?(leave_off_names, &(String.downcase(&1) == name))
   end
 
   # A heading row ("Sauce") names no ingredient.

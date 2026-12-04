@@ -63,7 +63,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     view = open_shop(conn)
     view |> element("#leave_off-#{gochujang.id}") |> render_click()
 
-    assert has_element?(view, "#item-#{gochujang.id} .badge", "leave off")
+    assert has_element?(view, "#item-#{gochujang.id} .badge", "at home")
     assert has_element?(view, "#shop-item-#{gochujang.id}:not([checked])")
     assert view |> element("#store-lidl") |> render() =~ ~r/Onions.*Gochujang/s
 

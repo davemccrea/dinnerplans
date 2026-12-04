@@ -48,7 +48,7 @@ defmodule DinnerPlansWeb.ListRulesLive do
       </section>
 
       <section class="mt-10 space-y-4">
-        <h2 class="text-xl font-semibold tracking-tight">{gettext("Leave off")}</h2>
+        <h2 class="text-xl font-semibold tracking-tight">{gettext("Have at home")}</h2>
         <p class="text-sm text-base-content/60">
           {gettext(
             "What you usually have at home. It waits unticked on the week's shopping list: tick it when you run low."
@@ -61,8 +61,8 @@ defmodule DinnerPlansWeb.ListRulesLive do
           matches={@matches["leave_off"] || []}
           lists={@lists}
           placeholder={gettext("e.g. Flour")}
-          label={gettext("Item to leave off")}
-          empty={gettext("Nothing left off yet. Add flour, oil, spices…")}
+          label={gettext("Item you have at home")}
+          empty={gettext("Nothing at home yet. Add flour, oil, spices…")}
         />
       </section>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".Suggest">
