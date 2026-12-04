@@ -511,9 +511,6 @@ defmodule DinnerPlansWeb.WeekLive do
             <h2 id="meal-picker-title" class="min-h-6 font-semibold">
               <span :if={@picking}>{weekday(@picking)} {@picking.day}</span>
             </h2>
-            <p class="min-h-5 truncate text-sm text-base-content/50">
-              {@on_day not in [nil, []] && gettext("Now: %{meal}", meal: dinner_title(@on_day))}
-            </p>
           </div>
           <ul class="menu -mx-2 mb-2 w-auto p-0 text-base">
             <li>
@@ -886,9 +883,6 @@ defmodule DinnerPlansWeb.WeekLive do
     do: if(value in list, do: List.delete(list, value), else: [value | list])
 
   defp dinners_on(days, date), do: Enum.find(days, &(&1.date == date)).dinners
-
-  defp dinner_title([%{eating_out: true} | _]), do: gettext("No cooking")
-  defp dinner_title(dinners), do: Enum.map_join(dinners, " & ", & &1.meal.title)
 
   defp to_send(groups, skip, changed) do
     Enum.sum_by(groups, fn group ->

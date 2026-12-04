@@ -62,7 +62,7 @@ defmodule DinnerPlansWeb.WeekLiveTest do
 
     # Reopening a planned day shows its meal, and ticking another swaps it.
     view |> element("#pick-2026-12-02") |> render_click()
-    assert has_element?(view, "#meal-picker", "Now: Tacos")
+    assert has_element?(view, "#choices button[phx-value-meal] .text-success")
     view |> element("#choices button", "Soup") |> render_click()
     view |> element("#choices button", "Tacos") |> render_click()
     view |> element("#picker-done") |> render_click()
@@ -193,7 +193,7 @@ defmodule DinnerPlansWeb.WeekLiveTest do
 
     view |> element("#plan-tab") |> render_click()
     view |> element("#pick-2026-12-02") |> render_click()
-    assert has_element?(view, "#meal-picker", "Now: No cooking")
+    assert has_element?(view, "#eat-out .text-success")
     view |> element("#choices button", "Soup") |> render_click()
     assert has_element?(view, "#day-2026-12-02", "Soup")
 

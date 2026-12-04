@@ -549,7 +549,10 @@ defmodule DinnerPlansWeb.CoreComponents do
 
   def cooked(assigns) do
     ~H"""
-    <span :if={@meal.last_cooked_on} class="text-sm font-normal text-base-content/50">
+    <span
+      :if={@meal.last_cooked_on not in [nil, Date.utc_today()]}
+      class="text-sm font-normal text-base-content/50"
+    >
       {ago(@meal.last_cooked_on)}
     </span>
     """
@@ -583,7 +586,6 @@ defmodule DinnerPlansWeb.CoreComponents do
 
   defp ago(date) do
     case Date.diff(Date.utc_today(), date) do
-      0 -> gettext("Today")
       1 -> gettext("Yesterday")
       d when d < 14 -> gettext("%{n} days ago", n: d)
       d when d < 60 -> gettext("%{n} weeks ago", n: div(d, 7))
