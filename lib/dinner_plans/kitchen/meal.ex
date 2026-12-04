@@ -18,6 +18,13 @@ defmodule DinnerPlans.Kitchen.Meal do
 
     read :search do
       argument :query, :string, default: ""
+
+      argument :sort, :atom,
+        default: :title,
+        constraints: [
+          one_of: [:title, :least_cooked, :most_cooked, :longest_ago, :fewest_ingredients]
+        ]
+
       pagination offset?: true, countable: true, required?: false, default_limit: 20
 
       # Every typed word must be in the title or one of the ingredients.
@@ -34,7 +41,18 @@ defmodule DinnerPlans.Kitchen.Meal do
         end)
       end
 
-      prepare build(sort: [title: :asc])
+      prepare fn query, _context ->
+        sort =
+          case query.arguments.sort do
+            :least_cooked -> [times_cooked: :asc]
+            :most_cooked -> [times_cooked: :desc]
+            :longest_ago -> [last_cooked_on: :asc_nils_first]
+            :fewest_ingredients -> [ingredient_count: :asc]
+            _ -> []
+          end
+
+        Ash.Query.sort(query, sort ++ [title: :asc])
+      end
     end
 
     create :create do
@@ -101,5 +119,6 @@ defmodule DinnerPlans.Kitchen.Meal do
   aggregates do
     count :times_cooked, :planned_days, filter: expr(date <= today())
     max :last_cooked_on, :planned_days, :date, filter: expr(date <= today())
+    count :ingredient_count, :meal_ingredients, filter: expr(is_nil(heading))
   end
 end

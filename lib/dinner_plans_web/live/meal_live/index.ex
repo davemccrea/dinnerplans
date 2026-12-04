@@ -14,6 +14,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
   @impl true
   def handle_params(params, _uri, socket) do
     q = params["q"] || ""
+    sort = if params["sort"] in Enum.map(sorts(), &elem(&1, 1)), do: params["sort"], else: "title"
 
     page =
       case Integer.parse(params["page"] || "") do
@@ -21,7 +22,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
         _ -> 1
       end
 
-    {:noreply, load(socket, q, page)}
+    {:noreply, socket |> assign(:sort, sort) |> load(q, page)}
   end
 
   @impl true
@@ -30,7 +31,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
 
   defp load(socket, q, page) do
     meals =
-      Kitchen.search_meals!(q,
+      Kitchen.search_meals!(q, %{sort: socket.assigns.sort},
         page: [limit: @per_page, offset: (page - 1) * @per_page, count: true],
         load: [:times_cooked, :last_cooked_on],
         scope: socket.assigns.current_scope
@@ -42,12 +43,24 @@ defmodule DinnerPlansWeb.MealLive.Index do
   end
 
   @impl true
-  def handle_event("search", %{"q" => q}, socket) do
-    {:noreply, push_patch(socket, to: meals_path(q, 1), replace: true)}
+  def handle_event("search", %{"q" => q} = params, socket) do
+    sort = params["sort"] || socket.assigns.sort
+    {:noreply, push_patch(socket, to: meals_path(q, sort, 1), replace: true)}
   end
 
-  defp meals_path(q, page) do
-    ~p"/meals?#{Enum.reject([q: q, page: page], fn {_, v} -> v in ["", 1] end)}"
+  defp meals_path(q, sort, page) do
+    params = Enum.reject([q: q, sort: sort, page: page], fn {_, v} -> v in ["", "title", 1] end)
+    ~p"/meals?#{params}"
+  end
+
+  defp sorts do
+    [
+      {gettext("A–Z"), "title"},
+      {gettext("Least cooked"), "least_cooked"},
+      {gettext("Most cooked"), "most_cooked"},
+      {gettext("Longest since cooked"), "longest_ago"},
+      {gettext("Fewest ingredients"), "fewest_ingredients"}
+    ]
   end
 
   @impl true
@@ -61,7 +74,22 @@ defmodule DinnerPlansWeb.MealLive.Index do
         </.button>
       </div>
 
-      <.form for={%{}} id="meal-search" phx-change="search" phx-submit="search">
+      <.form
+        for={%{}}
+        id="meal-search"
+        phx-change="search"
+        phx-submit="search"
+        class="flex gap-2"
+      >
+        <.input
+          type="select"
+          name="sort"
+          value={@sort}
+          options={sorts()}
+          aria-label={gettext("Sort meals")}
+          class="select w-auto"
+          wrapper_class="fieldset mb-2 order-last"
+        />
         <.input
           type="search"
           name="q"
@@ -70,6 +98,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
           autocomplete="off"
           phx-debounce="200"
           class="input w-full"
+          wrapper_class="fieldset mb-2 grow"
         />
       </.form>
 
@@ -100,7 +129,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
 
       <nav :if={@pages > 1} id="meal-pages" class="join mx-auto flex w-fit">
         <.link
-          patch={meals_path(@query, @page - 1)}
+          patch={meals_path(@query, @sort, @page - 1)}
           class={["join-item btn", @page == 1 && "btn-disabled"]}
           aria-label={gettext("Previous page")}
         >
@@ -110,7 +139,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
           {gettext("Page %{page} of %{pages}", page: @page, pages: @pages)}
         </span>
         <.link
-          patch={meals_path(@query, @page + 1)}
+          patch={meals_path(@query, @sort, @page + 1)}
           class={["join-item btn", @page == @pages && "btn-disabled"]}
           aria-label={gettext("Next page")}
         >

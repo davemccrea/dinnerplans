@@ -235,5 +235,9 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert has_element?(view, "#meals", "Old")
     refute has_element?(view, "#meals", "Stew")
     refute has_element?(view, "#meal-pages")
+
+    view |> form("#meal-search", q: "", sort: "fewest_ingredients") |> render_change()
+    assert_patch(view, ~p"/meals?sort=fewest_ingredients")
+    assert has_element?(view, "#meal-pages", "Page 1 of 2")
   end
 end

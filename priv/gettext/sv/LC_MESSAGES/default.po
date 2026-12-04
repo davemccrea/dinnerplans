@@ -127,19 +127,19 @@ msgstr "Länkar"
 
 #: lib/dinner_plans_web/components/layouts.ex:186
 #: lib/dinner_plans_web/live/meal_live/index.ex:11
-#: lib/dinner_plans_web/live/meal_live/index.ex:58
+#: lib/dinner_plans_web/live/meal_live/index.ex:71
 #: lib/dinner_plans_web/live/week_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Meals"
 msgstr "Rätter"
 
 #: lib/dinner_plans_web/live/meal_live/form.ex:40
-#: lib/dinner_plans_web/live/meal_live/index.ex:60
+#: lib/dinner_plans_web/live/meal_live/index.ex:73
 #, elixir-autogen, elixir-format
 msgid "New meal"
 msgstr "Ny rätt"
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:85
+#: lib/dinner_plans_web/live/meal_live/index.ex:114
 #, elixir-autogen, elixir-format
 msgid "No meals yet."
 msgstr "Inga rätter än."
@@ -184,11 +184,6 @@ msgstr "Uppladdningen misslyckades"
 msgid "%{from} – %{to}"
 msgstr "%{from} – %{to}"
 
-#: lib/dinner_plans_web/live/week_live.ex:627
-#, elixir-autogen, elixir-format
-msgid "Add meal(s)"
-msgstr "Lägg till rätt(er)"
-
 #: lib/dinner_plans_web/live/week_live.ex:871
 #, elixir-autogen, elixir-format
 msgid "Fri"
@@ -205,7 +200,7 @@ msgstr "mån"
 msgid "Next week"
 msgstr "Nästa vecka"
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:85
+#: lib/dinner_plans_web/live/meal_live/index.ex:114
 #: lib/dinner_plans_web/live/week_live.ex:490
 #, elixir-autogen, elixir-format
 msgid "No meals found."
@@ -286,11 +281,6 @@ msgstr "Namn"
 msgid "e.g. Spaghetti bolognese"
 msgstr "t.ex. Köttfärssås och spaghetti"
 
-#: lib/dinner_plans_web/live/week_live.ex:215
-#, elixir-autogen, elixir-format
-msgid "%{count} of 7 days planned"
-msgstr "%{count} av 7 dagar planerade"
-
 #: lib/dinner_plans_web/components/core_components.ex:590
 #, elixir-autogen, elixir-format
 msgid "%{n} days ago"
@@ -358,11 +348,6 @@ msgstr "Bring!-listor"
 #, elixir-autogen, elixir-format
 msgid "Buy at"
 msgstr "Köp på"
-
-#: lib/dinner_plans_web/live/week_live.ex:636
-#, elixir-autogen, elixir-format
-msgid "Clear %{day}'s dinner"
-msgstr "Rensa middagen på %{day}"
 
 #: lib/dinner_plans_web/live/week_live.ex:535
 #, elixir-autogen, elixir-format
@@ -442,7 +427,7 @@ msgstr "Flytta %{name} till en annan butik"
 msgid "Move %{name}; use the arrow keys"
 msgstr "Flytta %{name} med piltangenterna"
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:115
+#: lib/dinner_plans_web/live/meal_live/index.ex:144
 #, elixir-autogen, elixir-format
 msgid "Next page"
 msgstr "Nästa sida"
@@ -484,7 +469,7 @@ msgstr "När en vecka har skickats går bara nya eller ändrade varor ut igen. G
 msgid "Only new or changed items go out again."
 msgstr "Bara nya eller ändrade varor går ut igen."
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:110
+#: lib/dinner_plans_web/live/meal_live/index.ex:139
 #, elixir-autogen, elixir-format
 msgid "Page %{page} of %{pages}"
 msgstr "Sida %{page} av %{pages}"
@@ -500,7 +485,7 @@ msgstr "Lösenord"
 msgid "Plan"
 msgstr "Plan"
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:105
+#: lib/dinner_plans_web/live/meal_live/index.ex:134
 #, elixir-autogen, elixir-format
 msgid "Previous page"
 msgstr "Föregående sida"
@@ -510,7 +495,7 @@ msgstr "Föregående sida"
 msgid "Remove %{name}"
 msgstr "Ta bort %{name}"
 
-#: lib/dinner_plans_web/live/meal_live/index.ex:69
+#: lib/dinner_plans_web/live/meal_live/index.ex:97
 #, elixir-autogen, elixir-format
 msgid "Search meals or ingredients"
 msgstr "Sök rätter eller ingredienser"
@@ -733,10 +718,55 @@ msgstr "Dela planeringen"
 msgid "Sign in with your Bring! account to plan together."
 msgstr "Logga in med ditt Bring!-konto för att planera tillsammans."
 
+#: lib/dinner_plans_web/live/meal_live/index.ex:58
+#, elixir-autogen, elixir-format
+msgid "A–Z"
+msgstr "A–Ö"
+
+#: lib/dinner_plans_web/live/meal_live/index.ex:62
+#, elixir-autogen, elixir-format
+msgid "Fewest ingredients"
+msgstr "Minst ingredienser"
+
+#: lib/dinner_plans_web/live/meal_live/index.ex:59
+#, elixir-autogen, elixir-format
+msgid "Least cooked"
+msgstr "Minst lagad"
+
+#: lib/dinner_plans_web/live/meal_live/index.ex:61
+#, elixir-autogen, elixir-format
+msgid "Longest since cooked"
+msgstr "Längst sedan lagad"
+
+#: lib/dinner_plans_web/live/meal_live/index.ex:60
+#, elixir-autogen, elixir-format
+msgid "Most cooked"
+msgstr "Mest lagad"
+
+#: lib/dinner_plans_web/live/meal_live/index.ex:89
+#, elixir-autogen, elixir-format
+msgid "Sort meals"
+msgstr "Sortera rätter"
+
+#: lib/dinner_plans_web/live/week_live.ex:636
+#, elixir-autogen, elixir-format
+msgid "Clear %{day}'s dinner"
+msgstr "Rensa middagen på %{day}"
+
 #: lib/dinner_plans_web/live/week_live.ex:527
 #, elixir-autogen, elixir-format
 msgid "Done"
 msgstr "Klar"
+
+#: lib/dinner_plans_web/live/week_live.ex:215
+#, elixir-autogen, elixir-format
+msgid "%{count} of 7 days planned"
+msgstr "%{count} av 7 dagar planerade"
+
+#: lib/dinner_plans_web/live/week_live.ex:627
+#, elixir-autogen, elixir-format
+msgid "Add meal(s)"
+msgstr "Lägg till rätt(er)"
 
 #: lib/dinner_plans_web/components/layouts.ex:129
 #, elixir-autogen, elixir-format
