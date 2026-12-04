@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.0 (2026-12-04)
+
+**Meals**
+- You can sort meals by any filter in either direction. Pick what to sort by, then use the button to flip the order.
+- Each meal in the list now shows the value it's sorted by.
+- The meal form no longer shows the serves hint or the nutrition estimate.
+- **Sort by category** now sits beside the Ingredients heading on the meal form.
+
 ## v0.7.1 (2026-12-04)
 
 **Meals**
