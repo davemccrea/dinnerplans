@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.0 (2026-12-04)
+
+**Meals**
+- Sorting is more consistent. When you sort by a field, meals with nothing filled in for it are now placed the same way whatever the field. Sorting by last cooked still works as before.
+- Removing a file from a meal works again. It used to fail because the meal's nutrition is updated at the same time.
+
 ## v0.8.0 (2026-12-04)
 
 **Meals**
