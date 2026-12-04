@@ -17,7 +17,8 @@ defmodule DinnerPlansWeb do
   those modules here.
   """
 
-  def static_paths, do: ~w(assets fonts images favicon.ico robots.txt manifest.webmanifest)
+  def static_paths,
+    do: ~w(assets fonts images favicon.ico apple-touch-icon.png robots.txt manifest.webmanifest)
 
   def router do
     quote do
