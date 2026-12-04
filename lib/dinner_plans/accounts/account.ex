@@ -54,6 +54,11 @@ defmodule DinnerPlans.Accounts.Account do
       accept [:locale]
     end
 
+    update :set_profile do
+      description "Keeps the name and photo in step with Bring!; the locale stays the account's own choice."
+      accept [:name, :photo_url]
+    end
+
     update :expire do
       description "Forgets the refresh token after Bring! rejects it, which signs the account out."
       accept []
@@ -69,12 +74,12 @@ defmodule DinnerPlans.Accounts.Account do
 
     attribute :name, :string,
       public?: true,
-      description: "The name on the Bring! account, as of the last sign-in."
+      description: "The name on the Bring! account, as of the last sign-in or sync."
 
     attribute :photo_url, :string,
       public?: true,
       description:
-        "The Bring! profile photo's public URL, as of the last sign-in; nil without one."
+        "The Bring! profile photo's public URL, as of the last sign-in or sync; nil without one."
 
     attribute :refresh_token, DinnerPlans.Accounts.EncryptedString, sensitive?: true
 

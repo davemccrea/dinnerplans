@@ -99,6 +99,25 @@ defmodule DinnerPlans.SyncBringTest do
     assert [%{uuid: "lidl"}] = Kitchen.list_bring_lists!(scope: account)
   end
 
+  test "sync picks up each member's current name and photo from Bring!", %{account: account} do
+    partner =
+      account_fixture(%{
+        bring_uuid: "user-2",
+        email: "partner@example.com",
+        household_id: account.household_id,
+        name: "Old name",
+        photo_url: "https://example.com/old.jpg"
+      })
+
+    BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
+    :ok = Kitchen.sync_bring(scope: account)
+
+    photo = "https://api.getbring.com/rest/v2/bringusers/profilepictures/public-user-1"
+    assert %{name: "Sam", photo_url: ^photo} = Ash.reload!(account)
+    # user-2 has since removed their name and photo in Bring!.
+    assert %{name: nil, photo_url: nil} = Ash.reload!(partner)
+  end
+
   test "a refresh token Bring! rejects signs the account out", %{account: account} do
     BringStub.stub([])
 

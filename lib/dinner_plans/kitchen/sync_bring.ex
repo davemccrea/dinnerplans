@@ -1,7 +1,7 @@
 defmodule DinnerPlans.Kitchen.SyncBring do
   @moduledoc """
-  Mirrors the household's Bring! lists, and the catalog in every language the
-  app offers, into the database. Only lists every signed-in member has are
+  Mirrors the household's Bring! lists, the catalog in every language the
+  app offers, and each member's name and photo, into the database. Only lists every signed-in member has are
   kept, so Send works whoever presses it.
   """
   use Ash.Resource.Actions.Implementation
@@ -50,6 +50,7 @@ defmodule DinnerPlans.Kitchen.SyncBring do
     |> Enum.reduce_while(:none, fn account, acc ->
       with {:ok, session} <- Accounts.bring_session(account.id),
            {:ok, lists} <- Client.lists(session) do
+        refresh_profile(account, session)
         {:cont, if(acc == :none, do: lists, else: shared(acc, lists))}
       else
         error -> {:halt, error}
@@ -59,6 +60,13 @@ defmodule DinnerPlans.Kitchen.SyncBring do
       :none -> {:error, "Nobody in the household is signed in to Bring!"}
       {:error, _} = error -> error
       lists -> {:ok, lists}
+    end
+  end
+
+  # A profile Bring! doesn't serve this time keeps the last one rather than failing the sync.
+  defp refresh_profile(account, session) do
+    with {:ok, profile} <- Client.profile(session) do
+      Accounts.set_account_profile!(account, Map.take(profile, [:name, :photo_url]))
     end
   end
 

@@ -47,23 +47,20 @@ defmodule DinnerPlans.Bring.Client do
   end
 
   @doc """
-  The account's profile in Bring!: `%{locale: _, name: _, photo_url: _}`. The
-  locale is one the app offers, sv-SE for Swedish, else en-GB. The photo URL is
-  public, and nil without a photo. If Bring! doesn't answer: en-GB and no name or photo.
+  The account's profile in Bring!: `{:ok, %{locale: _, name: _, photo_url: _}}`.
+  The locale is one the app offers, sv-SE for Swedish, else en-GB. The photo URL
+  is public, and nil without a photo.
   """
   def profile(session) do
-    case get(session, "/v2/bringusers/#{session.uuid}") do
-      {:ok, body} ->
-        %{
-          locale: if(body["userLocale"]["language"] == "sv", do: "sv-SE", else: "en-GB"),
-          name: blank_to_nil(body["name"]),
-          photo_url:
-            blank_to_nil(body["photoPath"]) &&
-              "#{@api}/v2/bringusers/profilepictures/#{body["publicUserUuid"]}"
-        }
-
-      _ ->
-        %{locale: "en-GB", name: nil, photo_url: nil}
+    with {:ok, body} <- get(session, "/v2/bringusers/#{session.uuid}") do
+      {:ok,
+       %{
+         locale: if(body["userLocale"]["language"] == "sv", do: "sv-SE", else: "en-GB"),
+         name: blank_to_nil(body["name"]),
+         photo_url:
+           blank_to_nil(body["photoPath"]) &&
+             "#{@api}/v2/bringusers/profilepictures/#{body["publicUserUuid"]}"
+       }}
     end
   end
 
