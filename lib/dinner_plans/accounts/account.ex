@@ -23,10 +23,10 @@ defmodule DinnerPlans.Accounts.Account do
 
     create :upsert do
       # The locale only seeds a new account; a returning one keeps its choice.
-      accept [:bring_uuid, :email, :refresh_token, :locale, :household_id]
+      accept [:bring_uuid, :email, :name, :photo_url, :refresh_token, :locale, :household_id]
       upsert? true
       upsert_identity :unique_bring_uuid
-      upsert_fields [:email, :refresh_token, :household_id, :updated_at]
+      upsert_fields [:email, :name, :photo_url, :refresh_token, :household_id, :updated_at]
     end
 
     read :by_bring_uuid do
@@ -66,6 +66,16 @@ defmodule DinnerPlans.Accounts.Account do
     uuid_primary_key :id
     attribute :bring_uuid, :string, allow_nil?: false
     attribute :email, :string, allow_nil?: false, public?: true
+
+    attribute :name, :string,
+      public?: true,
+      description: "The name on the Bring! account, as of the last sign-in."
+
+    attribute :photo_url, :string,
+      public?: true,
+      description:
+        "The Bring! profile photo's public URL, as of the last sign-in; nil without one."
+
     attribute :refresh_token, DinnerPlans.Accounts.EncryptedString, sensitive?: true
 
     attribute :locale, :string do

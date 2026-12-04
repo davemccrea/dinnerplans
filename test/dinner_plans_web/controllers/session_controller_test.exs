@@ -27,7 +27,22 @@ defmodule DinnerPlansWeb.SessionControllerTest do
 
     account = DinnerPlans.Accounts.get_signed_in_account!(get_session(conn, :account_id))
     assert [%{uuid: "lidl"}] = Kitchen.list_bring_lists!(scope: account)
-    assert {:ok, _view, _html} = live(recycle(conn), ~p"/")
+    assert {:ok, view, _html} = live(recycle(conn), ~p"/")
+
+    # The Bring! profile photo shows top right.
+    photo = "https://api.getbring.com/rest/v2/bringusers/profilepictures/public-user-1"
+    assert %{name: "Sam", photo_url: ^photo} = account
+    assert has_element?(view, ~s(#header-avatar img[src="#{photo}"]))
+  end
+
+  test "an account without a Bring! photo shows its initial", %{conn: conn} do
+    conn = sign_in_with(conn, "partner@example.com", "secret")
+    account = DinnerPlans.Accounts.get_signed_in_account!(get_session(conn, :account_id))
+    assert %{name: nil, photo_url: nil} = account
+
+    {:ok, view, _html} = live(recycle(conn), ~p"/")
+    refute has_element?(view, "#header-avatar img")
+    assert has_element?(view, "#header-avatar", "p")
   end
 
   test "an invite link signs someone into the inviter's household, once", %{conn: conn} do

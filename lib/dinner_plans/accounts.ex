@@ -57,12 +57,13 @@ defmodule DinnerPlans.Accounts do
     with :ok <- check_allowed(email),
          {:ok, bring} <- bring_sign_in(email, password),
          {:ok, household_id} <- household_id(bring.bring_uuid, invite) do
-      locale = Client.locale(%{uuid: bring.bring_uuid, token: bring.token})
+      profile = Client.profile(%{uuid: bring.bring_uuid, token: bring.token})
 
       {:ok,
        bring
        |> Map.delete(:token)
-       |> Map.merge(%{locale: locale, household_id: household_id})
+       |> Map.merge(profile)
+       |> Map.put(:household_id, household_id)
        |> upsert_account!()}
     end
   end

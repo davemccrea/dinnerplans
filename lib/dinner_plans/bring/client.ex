@@ -46,13 +46,29 @@ defmodule DinnerPlans.Bring.Client do
     end
   end
 
-  @doc "The account's language in Bring!, as a locale the app offers: sv-SE for Swedish, else en-GB."
-  def locale(session) do
+  @doc """
+  The account's profile in Bring!: `%{locale: _, name: _, photo_url: _}`. The
+  locale is one the app offers, sv-SE for Swedish, else en-GB. The photo URL is
+  public, and nil without a photo. If Bring! doesn't answer: en-GB and no name or photo.
+  """
+  def profile(session) do
     case get(session, "/v2/bringusers/#{session.uuid}") do
-      {:ok, %{"userLocale" => %{"language" => "sv"}}} -> "sv-SE"
-      _ -> "en-GB"
+      {:ok, body} ->
+        %{
+          locale: if(body["userLocale"]["language"] == "sv", do: "sv-SE", else: "en-GB"),
+          name: blank_to_nil(body["name"]),
+          photo_url:
+            blank_to_nil(body["photoPath"]) &&
+              "#{@api}/v2/bringusers/profilepictures/#{body["publicUserUuid"]}"
+        }
+
+      _ ->
+        %{locale: "en-GB", name: nil, photo_url: nil}
     end
   end
+
+  defp blank_to_nil(value) when value in [nil, ""], do: nil
+  defp blank_to_nil(value), do: value
 
   @doc "Every list on the account, as `%{uuid: _, name: _}`."
   def lists(session) do

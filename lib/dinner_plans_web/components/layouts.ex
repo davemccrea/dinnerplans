@@ -53,6 +53,15 @@ defmodule DinnerPlansWeb.Layouts do
         >
           {label}
         </.link>
+        <.link
+          :if={@current_scope}
+          id="header-avatar"
+          navigate={~p"/settings"}
+          aria-label={gettext("Settings")}
+          class="ml-1 rounded-full transition-opacity hover:opacity-80"
+        >
+          <.avatar account={@current_scope} />
+        </.link>
       </nav>
     </header>
 

@@ -43,8 +43,14 @@ defmodule DinnerPlans.BringStub do
             do: Req.Test.json(conn, %{"access_token" => "token"}),
             else: send_resp(conn, 400, "")
 
-        {"GET", "/rest/v2/bringusers/" <> _uuid} ->
-          Req.Test.json(conn, %{"userLocale" => %{"language" => language, "country" => "SE"}})
+        # user-1 has a name and photo in Bring!; user-2 has neither.
+        {"GET", "/rest/v2/bringusers/" <> uuid} ->
+          Req.Test.json(conn, %{
+            "userLocale" => %{"language" => language, "country" => "SE"},
+            "name" => if(uuid == "user-1", do: "Sam", else: ""),
+            "photoPath" => if(uuid == "user-1", do: "bring/user/portrait/photo-1", else: ""),
+            "publicUserUuid" => "public-#{uuid}"
+          })
 
         {"GET", "/rest/bringusers/" <> user_lists} ->
           user = String.trim_trailing(user_lists, "/lists")

@@ -542,6 +542,28 @@ defmodule DinnerPlansWeb.CoreComponents do
 
   def cooked_text(%{last_cooked_on: date, times_cooked: n}), do: "#{ago(date)} · #{n}×"
 
+  @doc "An account's Bring! profile photo, or the first letter of its name or email."
+  attr :account, :map, required: true
+  attr :class, :any, default: "size-8"
+  attr :rest, :global
+
+  def avatar(assigns) do
+    ~H"""
+    <span
+      class={["avatar", !@account.photo_url && "avatar-placeholder"]}
+      title={@account.name || @account.email}
+      {@rest}
+    >
+      <span class={["rounded-full", @class, !@account.photo_url && "bg-primary text-primary-content"]}>
+        <img :if={@account.photo_url} src={@account.photo_url} alt="" />
+        <span :if={!@account.photo_url} class="text-sm font-medium uppercase">
+          {String.first(@account.name || @account.email)}
+        </span>
+      </span>
+    </span>
+    """
+  end
+
   defp ago(date) do
     case Date.diff(Date.utc_today(), date) do
       0 -> gettext("Today")
