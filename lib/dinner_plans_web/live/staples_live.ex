@@ -100,7 +100,8 @@ defmodule DinnerPlansWeb.StaplesLive do
     {:noreply,
      socket
      |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
-     |> load_staples()}
+     |> load_staples()
+     |> push_event("reset-form", %{id: "add-staple"})}
   end
 
   def handle_event("remove", %{"ingredient" => id}, socket) do

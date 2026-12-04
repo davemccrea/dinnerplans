@@ -17,6 +17,7 @@ defmodule DinnerPlansWeb.StaplesLiveTest do
     assert has_element?(view, "#no-staples")
 
     view |> form("#add-staple", %{name: "onions"}) |> render_submit()
+    assert_push_event view, "reset-form", %{id: "add-staple"}
     view |> form("#add-staple", %{name: "Tofu"}) |> render_submit()
     view |> form("#add-staple", %{name: "Milk"}) |> render_submit()
 

@@ -43,6 +43,9 @@ window.addEventListener("phx:page-loading-start", _info => {
 })
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
+// LiveView never overwrites a focused input, so the server asks for a form to be cleared.
+window.addEventListener("phx:reset-form", ({detail}) => document.getElementById(detail.id)?.reset())
+
 // connect if there are any LiveViews on the page
 liveSocket.connect()
 
