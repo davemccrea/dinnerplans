@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.10.0 (2026-12-05)
+
+**Meals**
+- Custom ingredients can now have a Bring! category and icon. Click the custom badge on an ingredient row in the meal form and pick one of Bring!'s categories and an item whose icon it should use.
+- When Claude tidies pasted ingredients or suggests some, it picks a category and icon for new names too.
+- Pasted spices are kept as separate ingredients again instead of being grouped under one "Spices" ingredient. Marking one spice as "Have at home" no longer marks all of them.
+
+**Shopping list**
+- Custom items show up on your Bring! list with the category and icon you picked, in the right section.
+
 ## v0.9.0 (2026-12-04)
 
 **Meals**
