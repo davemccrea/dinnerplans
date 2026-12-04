@@ -19,245 +19,248 @@ defmodule DinnerPlansWeb.SettingsLive do
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:settings}>
       <h1 class="text-2xl font-semibold tracking-tight">{gettext("Settings")}</h1>
 
-      <section class="space-y-4">
-        <h2 class="text-lg font-semibold tracking-tight">{gettext("Appearance")}</h2>
-        <%!-- The theme lives in the browser (localStorage), so the hook marks the current one. --%>
-        <div
-          id="theme-picker"
-          phx-hook=".ThemePicker"
-          phx-update="ignore"
-          role="group"
-          aria-label={gettext("Theme")}
-          class="join w-full"
-        >
-          <button
-            :for={
-              {theme, label, icon} <- [
-                {"system", gettext("System"), "hero-computer-desktop-micro"},
-                {"caramellatte", gettext("Light"), "hero-sun-micro"},
-                {"coffee", gettext("Dark"), "hero-moon-micro"}
-              ]
-            }
-            id={"theme-#{theme}"}
-            type="button"
-            data-phx-theme={theme}
-            phx-click={JS.dispatch("phx:set-theme")}
-            class="btn join-item flex-1"
+      <%!-- Dividers and room between sections so each setting reads as its own group. --%>
+      <div class="divide-y divide-base-300 *:py-8 *:first:pt-2 *:last:pb-0">
+        <section class="space-y-4">
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Appearance")}</h2>
+          <%!-- The theme lives in the browser (localStorage), so the hook marks the current one. --%>
+          <div
+            id="theme-picker"
+            phx-hook=".ThemePicker"
+            phx-update="ignore"
+            role="group"
+            aria-label={gettext("Theme")}
+            class="join w-full"
           >
-            <.icon name={icon} class="size-4" /> {label}
-          </button>
-        </div>
-        <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemePicker">
-          export default {
-            mounted() {
-              this.mark()
-              // The root layout's script switches the theme on the same click; mark after it.
-              this.el.addEventListener("click", () => setTimeout(() => this.mark()))
-            },
-            mark() {
-              const current = localStorage.getItem("phx:theme") || "system"
-              for (const button of this.el.querySelectorAll("[data-phx-theme]")) {
-                const on = button.dataset.phxTheme === current
-                button.classList.toggle("btn-primary", on)
-                button.setAttribute("aria-pressed", on)
+            <button
+              :for={
+                {theme, label, icon} <- [
+                  {"system", gettext("System"), "hero-computer-desktop-micro"},
+                  {"caramellatte", gettext("Light"), "hero-sun-micro"},
+                  {"coffee", gettext("Dark"), "hero-moon-micro"}
+                ]
               }
-            }
-          }
-        </script>
-      </section>
-
-      <section class="space-y-4">
-        <h2 class="text-lg font-semibold tracking-tight">{gettext("Language")}</h2>
-        <p class="text-sm text-base-content/60">
-          {gettext("The app and the Bring! ingredient names use this language.")}
-        </p>
-        <div id="language-picker" role="group" aria-label={gettext("Language")} class="join w-full">
-          <%!-- Each label is in its own language, so it reads right whichever is chosen. --%>
-          <button
-            :for={{locale, label} <- [{"en-GB", "English"}, {"sv-SE", "Svenska"}]}
-            id={"language-#{locale}"}
-            type="button"
-            phx-click="set_locale"
-            phx-value-locale={locale}
-            aria-pressed={to_string(@current_scope.locale == locale)}
-            class={["btn join-item flex-1", @current_scope.locale == locale && "btn-primary"]}
-          >
-            {label}
-          </button>
-        </div>
-      </section>
-
-      <section class="space-y-4">
-        <div class="flex items-center justify-between gap-4">
-          <h2 class="text-lg font-semibold tracking-tight">{gettext("Bring! lists")}</h2>
-          <.button
-            id="sync-now"
-            variant="primary"
-            class="shrink-0"
-            phx-click="sync"
-            phx-disable-with={gettext("Syncing…")}
-          >
-            {gettext("Sync now")}
-          </.button>
-        </div>
-        <p class="text-sm text-base-content/60">
-          {gettext("Each Bring! list is a shop. New ingredients go to the default list.")}
-        </p>
-
-        <.form
-          for={%{}}
-          id="default-list-form"
-          phx-change="make_default"
-          class="list rounded-box border border-base-300"
-        >
-          <label
-            :for={list <- @lists}
-            id={"list-#{list.uuid}"}
-            class="list-row cursor-pointer items-center hover:bg-base-200"
-          >
-            <span class="list-col-grow font-medium">{list.name}</span>
-            <span class="flex items-center gap-2 text-sm text-base-content/60">
-              <span :if={list.default} class="badge badge-ghost">{gettext("Default")}</span>
-              <.input
-                type="radio"
-                id={"list-#{list.uuid}-radio"}
-                name="uuid"
-                value={list.uuid}
-                checked={list.default}
-                wrapper_class="flex"
-                class="radio radio-primary"
-              />
-            </span>
-          </label>
-          <p
-            :if={@lists == []}
-            id="no-lists"
-            class="px-4 py-6 text-center text-sm text-base-content/60"
-          >
-            {gettext("No Bring! lists yet. Press Sync now.")}
-          </p>
-        </.form>
-      </section>
-
-      <section class="space-y-4">
-        <div class="flex items-center justify-between gap-4">
-          <h2 class="text-lg font-semibold tracking-tight">{gettext("Sent lists")}</h2>
-          <.button
-            id="forget-sent"
-            class="shrink-0"
-            phx-click="forget_sent"
-            data-confirm={gettext("Send every week's whole list again next time?")}
-          >
-            {gettext("Forget what was sent")}
-          </.button>
-        </div>
-        <p class="text-sm text-base-content/60">
-          {gettext(
-            "Once a week is sent, only new or changed items go out again. Forget it to send the whole list again."
-          )}
-        </p>
-      </section>
-
-      <section class="space-y-4">
-        <h2 class="text-lg font-semibold tracking-tight">{gettext("Calendar")}</h2>
-        <p class="text-sm text-base-content/60">
-          {gettext(
-            "Subscribe to see the dinners from a week ago to a week ahead in your calendar app. Anyone with the link can see them."
-          )}
-        </p>
-        <div class="flex flex-wrap gap-2">
-          <.button
-            id="calendar-subscribe"
-            variant="primary"
-            href={{:webcal, String.replace(@calendar_url, ~r/\Ahttps?:/, "")}}
-          >
-            <.icon name="hero-calendar-days-mini" class="size-4" /> {gettext("Subscribe")}
-          </.button>
-          <.button
-            id="calendar-copy"
-            phx-hook=".CopyLink"
-            data-url={@calendar_url}
-            data-copied={gettext("Copied")}
-          >
-            <.icon name="hero-clipboard-document-mini" class="size-4" />
-            <span>{gettext("Copy link")}</span>
-          </.button>
-          <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyLink">
+              id={"theme-#{theme}"}
+              type="button"
+              data-phx-theme={theme}
+              phx-click={JS.dispatch("phx:set-theme")}
+              class="btn join-item flex-1"
+            >
+              <.icon name={icon} class="size-4" /> {label}
+            </button>
+          </div>
+          <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemePicker">
             export default {
               mounted() {
-                this.el.addEventListener("click", async () => {
-                  await navigator.clipboard.writeText(this.el.dataset.url)
-                  const label = this.el.querySelector("span")
-                  const text = label.textContent
-                  label.textContent = this.el.dataset.copied
-                  setTimeout(() => (label.textContent = text), 1500)
-                })
+                this.mark()
+                // The root layout's script switches the theme on the same click; mark after it.
+                this.el.addEventListener("click", () => setTimeout(() => this.mark()))
+              },
+              mark() {
+                const current = localStorage.getItem("phx:theme") || "system"
+                for (const button of this.el.querySelectorAll("[data-phx-theme]")) {
+                  const on = button.dataset.phxTheme === current
+                  button.classList.toggle("btn-primary", on)
+                  button.setAttribute("aria-pressed", on)
+                }
               }
             }
           </script>
-          <.button
-            id="calendar-reset"
-            variant="ghost"
-            phx-click="reset_calendar"
-            data-confirm={gettext("Make a new link? Calendars using the old one stop updating.")}
-          >
-            {gettext("Reset link")}
-          </.button>
-        </div>
-      </section>
+        </section>
 
-      <section class="space-y-4">
-        <h2 class="text-lg font-semibold tracking-tight">{gettext("Share planning")}</h2>
-        <p class="text-sm text-base-content/60">
-          {gettext(
-            "Send this link to someone you shop with. They sign in with their own Bring! account and plan with you: same meals, week and staples. The link works once."
-          )}
-        </p>
-        <div class="flex flex-wrap gap-2">
-          <%= if @invite_url do %>
+        <section class="space-y-4">
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Language")}</h2>
+          <p class="text-sm text-base-content/60">
+            {gettext("The app and the Bring! ingredient names use this language.")}
+          </p>
+          <div id="language-picker" role="group" aria-label={gettext("Language")} class="join w-full">
+            <%!-- Each label is in its own language, so it reads right whichever is chosen. --%>
+            <button
+              :for={{locale, label} <- [{"en-GB", "English"}, {"sv-SE", "Svenska"}]}
+              id={"language-#{locale}"}
+              type="button"
+              phx-click="set_locale"
+              phx-value-locale={locale}
+              aria-pressed={to_string(@current_scope.locale == locale)}
+              class={["btn join-item flex-1", @current_scope.locale == locale && "btn-primary"]}
+            >
+              {label}
+            </button>
+          </div>
+        </section>
+
+        <section class="space-y-4">
+          <div class="flex items-center justify-between gap-4">
+            <h2 class="text-lg font-semibold tracking-tight">{gettext("Bring! lists")}</h2>
             <.button
-              id="invite-copy"
+              id="sync-now"
               variant="primary"
+              class="shrink-0"
+              phx-click="sync"
+              phx-disable-with={gettext("Syncing…")}
+            >
+              {gettext("Sync now")}
+            </.button>
+          </div>
+          <p class="text-sm text-base-content/60">
+            {gettext("Each Bring! list is a shop. New ingredients go to the default list.")}
+          </p>
+
+          <.form
+            for={%{}}
+            id="default-list-form"
+            phx-change="make_default"
+            class="list rounded-box border border-base-300"
+          >
+            <label
+              :for={list <- @lists}
+              id={"list-#{list.uuid}"}
+              class="list-row cursor-pointer items-center hover:bg-base-200"
+            >
+              <span class="list-col-grow font-medium">{list.name}</span>
+              <span class="flex items-center gap-2 text-sm text-base-content/60">
+                <span :if={list.default} class="badge badge-ghost">{gettext("Default")}</span>
+                <.input
+                  type="radio"
+                  id={"list-#{list.uuid}-radio"}
+                  name="uuid"
+                  value={list.uuid}
+                  checked={list.default}
+                  wrapper_class="flex"
+                  class="radio radio-primary"
+                />
+              </span>
+            </label>
+            <p
+              :if={@lists == []}
+              id="no-lists"
+              class="px-4 py-6 text-center text-sm text-base-content/60"
+            >
+              {gettext("No Bring! lists yet. Press Sync now.")}
+            </p>
+          </.form>
+        </section>
+
+        <section class="space-y-4">
+          <div class="flex items-center justify-between gap-4">
+            <h2 class="text-lg font-semibold tracking-tight">{gettext("Sent lists")}</h2>
+            <.button
+              id="forget-sent"
+              class="shrink-0"
+              phx-click="forget_sent"
+              data-confirm={gettext("Send every week's whole list again next time?")}
+            >
+              {gettext("Forget what was sent")}
+            </.button>
+          </div>
+          <p class="text-sm text-base-content/60">
+            {gettext(
+              "Once a week is sent, only new or changed items go out again. Forget it to send the whole list again."
+            )}
+          </p>
+        </section>
+
+        <section class="space-y-4">
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Calendar")}</h2>
+          <p class="text-sm text-base-content/60">
+            {gettext(
+              "Subscribe to see the dinners from a week ago to a week ahead in your calendar app. Anyone with the link can see them."
+            )}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <.button
+              id="calendar-subscribe"
+              variant="primary"
+              href={{:webcal, String.replace(@calendar_url, ~r/\Ahttps?:/, "")}}
+            >
+              <.icon name="hero-calendar-days-mini" class="size-4" /> {gettext("Subscribe")}
+            </.button>
+            <.button
+              id="calendar-copy"
               phx-hook=".CopyLink"
-              data-url={@invite_url}
+              data-url={@calendar_url}
               data-copied={gettext("Copied")}
             >
               <.icon name="hero-clipboard-document-mini" class="size-4" />
-              <span>{gettext("Copy invite link")}</span>
+              <span>{gettext("Copy link")}</span>
             </.button>
-            <.button id="invite-new" variant="ghost" phx-click="new_invite">
-              {gettext("Make a new link")}
+            <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyLink">
+              export default {
+                mounted() {
+                  this.el.addEventListener("click", async () => {
+                    await navigator.clipboard.writeText(this.el.dataset.url)
+                    const label = this.el.querySelector("span")
+                    const text = label.textContent
+                    label.textContent = this.el.dataset.copied
+                    setTimeout(() => (label.textContent = text), 1500)
+                  })
+                }
+              }
+            </script>
+            <.button
+              id="calendar-reset"
+              variant="ghost"
+              phx-click="reset_calendar"
+              data-confirm={gettext("Make a new link? Calendars using the old one stop updating.")}
+            >
+              {gettext("Reset link")}
             </.button>
-          <% else %>
-            <.button id="invite-new" variant="primary" phx-click="new_invite">
-              <.icon name="hero-user-plus-mini" class="size-4" /> {gettext("Make invite link")}
-            </.button>
-          <% end %>
-        </div>
-      </section>
-
-      <section class="space-y-4">
-        <h2 class="text-lg font-semibold tracking-tight">{gettext("Account")}</h2>
-        <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 px-4 py-3">
-          <div class="flex min-w-0 items-center gap-3">
-            <.avatar account={@current_scope} class="size-10" />
-            <p class="min-w-0 truncate text-sm">
-              <span class="text-base-content/60">{gettext("Signed in as")}</span>
-              <span id="signed-in-email" class="font-medium">{@current_scope.email}</span>
-            </p>
           </div>
-          <.button
-            id="sign-out"
-            href={~p"/sign-out"}
-            method="delete"
-            variant="ghost"
-            class="btn-sm shrink-0"
-          >
-            <.icon name="hero-arrow-right-start-on-rectangle-mini" class="size-4" />
-            {gettext("Sign out")}
-          </.button>
-        </div>
-      </section>
+        </section>
+
+        <section class="space-y-4">
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Share planning")}</h2>
+          <p class="text-sm text-base-content/60">
+            {gettext(
+              "Send this link to someone you shop with. They sign in with their own Bring! account and plan with you: same meals, week and staples. The link works once."
+            )}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <%= if @invite_url do %>
+              <.button
+                id="invite-copy"
+                variant="primary"
+                phx-hook=".CopyLink"
+                data-url={@invite_url}
+                data-copied={gettext("Copied")}
+              >
+                <.icon name="hero-clipboard-document-mini" class="size-4" />
+                <span>{gettext("Copy invite link")}</span>
+              </.button>
+              <.button id="invite-new" variant="ghost" phx-click="new_invite">
+                {gettext("Make a new link")}
+              </.button>
+            <% else %>
+              <.button id="invite-new" variant="primary" phx-click="new_invite">
+                <.icon name="hero-user-plus-mini" class="size-4" /> {gettext("Make invite link")}
+              </.button>
+            <% end %>
+          </div>
+        </section>
+
+        <section class="space-y-4">
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Account")}</h2>
+          <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 px-4 py-3">
+            <div class="flex min-w-0 items-center gap-3">
+              <.avatar account={@current_scope} class="size-10" />
+              <p class="min-w-0 truncate text-sm">
+                <span class="text-base-content/60">{gettext("Signed in as")}</span>
+                <span id="signed-in-email" class="font-medium">{@current_scope.email}</span>
+              </p>
+            </div>
+            <.button
+              id="sign-out"
+              href={~p"/sign-out"}
+              method="delete"
+              variant="ghost"
+              class="btn-sm shrink-0"
+            >
+              <.icon name="hero-arrow-right-start-on-rectangle-mini" class="size-4" />
+              {gettext("Sign out")}
+            </.button>
+          </div>
+        </section>
+      </div>
     </Layouts.app>
     """
   end
