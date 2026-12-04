@@ -485,7 +485,6 @@ defmodule DinnerPlansWeb.WeekLive do
             variant="primary"
             class="w-full"
             phx-click="send"
-            phx-disable-with={gettext("Sending…")}
           >
             {if @sent_week,
               do: ngettext("Send 1 new item", "Send %{count} new items", @to_send),

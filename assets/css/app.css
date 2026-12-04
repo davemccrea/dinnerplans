@@ -33,6 +33,73 @@
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
 @custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
 
+/* LiveView marks the pressed button with phx-submit-loading or phx-click-loading until the
+   server answers; a plain post (sign-in) sets aria-busy (app.js). After 300ms, so fast answers
+   never flash it, the label hides and a spinner takes its place, keeping the button's size.
+   text-fill-color hides the text rather than color, so the spinner can still use currentColor. */
+button:is(.btn, [type="submit"]):is(.phx-submit-loading, .phx-click-loading, [aria-busy="true"]) {
+  cursor: progress;
+  /* LiveView doesn't disable a clicked button, so a second press would send the event again. */
+  pointer-events: none;
+  animation: button-label-hide 0s 300ms forwards;
+
+  & > *,
+  &::before {
+    animation: button-content-hide 0s 300ms forwards;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    /* daisyUI's loading-spinner mask, inlined because a pseudo-element can't take its class */
+    mask-image: url("data:image/svg+xml,%3Csvg width='24' height='24' stroke='black' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform-origin='center'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='none' stroke-width='3' stroke-linecap='round'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='2s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-dasharray' values='0,150;42,150;42,150' keyTimes='0;0.475;1' dur='1.5s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-dashoffset' values='0;-16;-59' keyTimes='0;0.475;1' dur='1.5s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/g%3E%3C/svg%3E");
+    mask-position: center;
+    mask-size: 1.25em;
+    mask-repeat: no-repeat;
+    opacity: 0;
+    animation: button-spinner-show 0s 300ms forwards;
+  }
+}
+
+/* In the components layer, so Tailwind's absolute/fixed utilities on a button still win. */
+@layer components {
+  button:is(.btn, [type="submit"]):is(.phx-submit-loading, .phx-click-loading, [aria-busy="true"]) {
+    position: relative;
+  }
+}
+
+@keyframes button-label-hide {
+  to {
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+  }
+}
+
+@keyframes button-content-hide {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes button-spinner-show {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion shows a still ellipsis instead of the spinner. */
+@media (prefers-reduced-motion: reduce) {
+  button:is(.btn, [type="submit"]):is(.phx-submit-loading, .phx-click-loading, [aria-busy="true"])::after {
+    content: "…";
+    display: grid;
+    place-items: center;
+    mask: none;
+    background-color: transparent;
+  }
+}
+
 /* Make LiveView wrapper divs transparent for layout */
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 

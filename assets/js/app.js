@@ -49,13 +49,14 @@ window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 // LiveView never overwrites a focused input, so the server asks for a form to be cleared.
 window.addEventListener("phx:reset-form", ({detail}) => document.getElementById(detail.id)?.reset())
 
-// LiveView honours phx-disable-with only in phx-submit forms; do the same for plain posts (sign-in).
-window.addEventListener("submit", ({target: form}) => {
-  if (form.hasAttribute("phx-submit")) return
-  form.querySelectorAll("[phx-disable-with]").forEach(el => {
-    el.disabled = true
-    el.textContent = el.getAttribute("phx-disable-with")
-  })
+// LiveView marks a pressed button loading only in its own forms; mark it busy in plain posts
+// (sign-in) too, so it shows the same spinner (app.css) and ignores a second press.
+window.addEventListener("submit", ({target: form, submitter}) => {
+  if (!form.hasAttribute("phx-submit")) submitter?.setAttribute("aria-busy", "true")
+})
+// Back restores the page as it was left, busy button and all.
+window.addEventListener("pageshow", ({persisted}) => {
+  if (persisted) document.querySelectorAll("[aria-busy]").forEach(el => el.removeAttribute("aria-busy"))
 })
 
 // Chrome offers to install the app at a moment of its choosing, often before any page hook

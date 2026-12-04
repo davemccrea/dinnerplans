@@ -117,7 +117,6 @@ defmodule DinnerPlansWeb.SettingsLive do
               variant="primary"
               class="shrink-0"
               phx-click="sync"
-              phx-disable-with={gettext("Syncing…")}
             >
               {gettext("Sync now")}
             </.button>

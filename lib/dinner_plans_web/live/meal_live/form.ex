@@ -72,7 +72,6 @@ defmodule DinnerPlansWeb.MealLive.Form do
             type="submit"
             form="meal-form"
             variant="primary"
-            phx-disable-with={gettext("Saving…")}
           >
             {gettext("Save")}
           </.button>

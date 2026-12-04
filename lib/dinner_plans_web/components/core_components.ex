@@ -110,6 +110,9 @@ defmodule DinnerPlansWeb.CoreComponents do
   @doc """
   Renders a button with navigation support.
 
+  A pressed button shows a spinner while LiveView waits for the server; see
+  `app.css`. Leave out `phx-disable-with`, which would replace the label.
+
   ## Examples
 
       <.button>Send!</.button>
