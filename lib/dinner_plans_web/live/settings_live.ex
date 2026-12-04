@@ -130,12 +130,12 @@ defmodule DinnerPlansWeb.SettingsLive do
             for={%{}}
             id="default-list-form"
             phx-change="make_default"
-            class="list rounded-box border border-base-300"
+            class="list rounded-box border border-base-300 bg-base-100"
           >
             <label
               :for={list <- @lists}
               id={"list-#{list.uuid}"}
-              class="list-row cursor-pointer items-center hover:bg-base-200"
+              class="list-row cursor-pointer items-center hover:bg-base-300"
             >
               <span class="list-col-grow font-medium">{list.name}</span>
               <span class="flex items-center gap-2 text-sm text-base-content/60">
@@ -260,7 +260,7 @@ defmodule DinnerPlansWeb.SettingsLive do
 
         <section class="space-y-4">
           <h2 class="text-lg font-semibold tracking-tight">{gettext("Account")}</h2>
-          <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 px-4 py-3">
+          <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 bg-base-100 px-4 py-3">
             <div class="flex min-w-0 items-center gap-3">
               <.avatar account={@current_scope} class="size-10" />
               <p class="min-w-0 truncate text-sm">

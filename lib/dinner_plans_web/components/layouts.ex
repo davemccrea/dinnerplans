@@ -40,7 +40,7 @@ defmodule DinnerPlansWeb.Layouts do
   def app(assigns) do
     ~H"""
     <%!-- Its own view-transition name keeps it in place while the page under it moves (app.css). --%>
-    <header class="sticky top-0 z-10 [view-transition-name:site-header] border-b border-base-300 bg-base-100/90 px-4 backdrop-blur">
+    <header class="sticky top-0 z-10 [view-transition-name:site-header] border-b border-base-300 bg-base-100 px-4">
       <%!-- Padded like <main>, and the logo pulled back by its own padding, so the word lines up with the page. --%>
       <nav class="navbar mx-auto max-w-2xl gap-1 px-0">
         <.link navigate={~p"/"} class="btn btn-ghost -ml-2 mr-auto px-2 text-lg tracking-tight">
@@ -77,7 +77,7 @@ defmodule DinnerPlansWeb.Layouts do
       Its view-transition name keeps it in place while pages move (app.css). --%>
     <nav
       :if={@current_scope}
-      class="dock z-10 [view-transition-name:tab-bar] border-t border-base-300 bg-base-100/90 backdrop-blur sm:hidden"
+      class="dock z-10 [view-transition-name:tab-bar] border-t border-base-300 bg-base-100 sm:hidden"
     >
       <.link
         :for={{key, label, icon, path} <- nav_items(@current_scope)}

@@ -140,6 +140,18 @@ button:is(.btn, [type="submit"]):is(.phx-submit-loading, .phx-click-loading, [ar
   --menu-active-fg: var(--color-base-content);
 }
 
+/* The page is base-200, so daisyUI's plain buttons and tab track (base-200 too) would vanish into it;
+   step them up to base-300. In the base layer, below daisyUI's, so colour variants still set their own.
+   Not on ghost or link buttons: daisyUI draws their text in --btn-color. */
+@layer base {
+  .btn:not(.btn-ghost, .btn-link) {
+    --btn-color: var(--color-base-300);
+  }
+}
+.tabs-box {
+  background-color: var(--color-base-300);
+}
+
 /* With --depth 0 daisyUI's select popup has no shadow and a base-200 edge, so it melts into the page;
    give it the same lift as the dropdown menus. */
 .select::picker(select) {

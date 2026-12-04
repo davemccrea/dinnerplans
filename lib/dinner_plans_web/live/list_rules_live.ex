@@ -166,7 +166,7 @@ defmodule DinnerPlansWeb.ListRulesLive do
       </.button>
     </.form>
 
-    <ul id={@id} class="list rounded-box border border-base-300">
+    <ul id={@id} class="list rounded-box border border-base-300 bg-base-100">
       <li :for={item <- @items} id={"#{@kind}-#{item.id}"} class="list-row items-center py-2">
         <span class="list-col-grow truncate">{item.name}</span>
         <.form for={%{}} phx-change="set_store" id={"store-form-#{item.id}"}>

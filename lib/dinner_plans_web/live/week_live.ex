@@ -233,7 +233,7 @@ defmodule DinnerPlansWeb.WeekLive do
           </p>
         </div>
 
-        <ul id="days" class="list rounded-box border border-base-300">
+        <ul id="days" class="list rounded-box border border-base-300 bg-base-100">
           <li
             :for={day <- @days}
             id={"day-#{day.date}"}
@@ -376,7 +376,7 @@ defmodule DinnerPlansWeb.WeekLive do
           <h3 class="mb-2 text-sm font-medium text-base-content/60">
             {(group.store && group.store.name) || gettext("No Bring! list yet")}
           </h3>
-          <ul class="list rounded-box border border-base-300">
+          <ul class="list rounded-box border border-base-300 bg-base-100">
             <li
               :for={item <- group.items}
               id={"item-#{item.ingredient.id}"}

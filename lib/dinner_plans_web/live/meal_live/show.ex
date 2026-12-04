@@ -62,7 +62,7 @@ defmodule DinnerPlansWeb.MealLive.Show do
 
       <section :if={@meal.meal_ingredients != []} id="meal-ingredients">
         <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Ingredients")}</h2>
-        <ul class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300">
+        <ul class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100">
           <li
             :for={row <- @meal.meal_ingredients}
             class={[
@@ -84,7 +84,9 @@ defmodule DinnerPlansWeb.MealLive.Show do
 
       <section :if={@meal.notes} id="meal-notes">
         <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Notes")}</h2>
-        <p class="rounded-box border border-base-300 p-4 whitespace-pre-line">{@meal.notes}</p>
+        <p class="rounded-box border border-base-300 bg-base-100 p-4 whitespace-pre-line">
+          {@meal.notes}
+        </p>
       </section>
 
       <section :if={@meal.links != []} id="meal-links">

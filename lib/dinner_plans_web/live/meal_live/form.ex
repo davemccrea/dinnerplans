@@ -338,7 +338,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
           <legend class={legend_class()}>{gettext("Files")}</legend>
           <ul
             :if={@files != [] or @uploads.files.entries != []}
-            class="list rounded-box border border-base-300"
+            class="list rounded-box border border-base-300 bg-base-100"
           >
             <li :for={file <- @files} id={"file-#{file.id}"} class="list-row items-center py-1">
               <a
