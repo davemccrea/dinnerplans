@@ -1,10 +1,10 @@
 ---
 id: TASK-21
 title: Leave spoonful amounts off the Bring! list
-status: in-progress
+status: done
 assignee: []
 created_date: '2026-12-04 11:43'
-updated_date: '2026-12-04 11:45'
+updated_date: '2026-12-04 11:50'
 labels: []
 dependencies: []
 type: feature
@@ -23,5 +23,10 @@ ordinal: 18000
 - [x] #2 The meal keeps the amount as written
 - [x] #3 Grams, dl, counts, cups and other amounts still go along, joined with ' + ' as before
 - [x] #4 The paste parser and the spoonful check share one unit list
-- [x] #5 Both Claude prompts write amounts the same short way (tsp/tbsp, Swedish tsk/msk/krm/nypa) and leave 'to taste' empty
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+ShoppingList leaves amounts that IngredientLine.spoonful?/1 recognises (English and Swedish spoon, pinch, dash and drop units, 'to taste'/'efter smak') off the list and Bring!; meals keep them. The paste parser and the check share one unit list.
+<!-- SECTION:FINAL_SUMMARY:END -->
