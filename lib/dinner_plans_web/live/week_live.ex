@@ -98,11 +98,9 @@ defmodule DinnerPlansWeb.WeekLive do
     |> assign(:tonight, tonights_dinner(days, scope))
   end
 
-  # What's new or changed on the whole list since the week was sent; everything if it wasn't.
+  # What's new or changed on the chosen list since the week was sent; everything if it wasn't.
   defp assign_sent_week(socket, sent_week) do
-    %{monday: monday, current_scope: scope} = socket.assigns
-    whole = Kitchen.shopping_list!(monday, [], true, scope: scope)
-    changed = SentWeek.changed(sent_week, whole)
+    changed = SentWeek.changed(sent_week, socket.assigns.shopping)
     # On Bring! already, as it is now: nothing to tick or send.
     sent = MapSet.new((sent_week && sent_week.sent_ids) || []) |> MapSet.difference(changed)
     assign(socket, sent_week: sent_week, changed: changed, sent: sent)

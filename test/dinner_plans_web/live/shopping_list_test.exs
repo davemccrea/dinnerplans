@@ -193,6 +193,21 @@ defmodule DinnerPlansWeb.ShoppingListTest do
                      %{"changes" => [%{"itemId" => "Zwiebeln", "spec" => "2"}]}}
 
     assert Kitchen.get_sent_week!(~D[2026-11-30], scope: account).item_count == 1
+
+    # Ticking them back on makes them sendable again.
+    view |> element("[phx-click*=toggle_planned]", "Soup") |> render_click()
+    view |> element("#shop-item-#{gochujang.id}") |> render_click()
+    view |> element("#send-to-bring") |> render_click()
+
+    assert_received {:bring_saved, "lidl",
+                     %{
+                       "changes" => [
+                         %{"itemId" => "Gochujang", "spec" => "1 burk"},
+                         %{"itemId" => "Zwiebeln", "spec" => "1 + 2"}
+                       ]
+                     }}
+
+    assert Kitchen.get_sent_week!(~D[2026-11-30], scope: account).item_count == 3
   end
 
   test "always-add items are left out until chosen, then go out with the week once each", %{

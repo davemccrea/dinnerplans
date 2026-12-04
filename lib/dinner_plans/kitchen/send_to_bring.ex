@@ -29,13 +29,11 @@ defmodule DinnerPlans.Kitchen.SendToBring do
     opts = Ash.Context.to_opts(context)
 
     sent_week = Kitchen.get_sent_week!(monday, opts)
-    # The whole list, whatever was chosen this time, is what later sends compare with.
-    whole = Kitchen.shopping_list!(monday, [], true, opts)
-    changed = SentWeek.changed(sent_week, whole)
+    chosen = Kitchen.shopping_list!(monday, skip_planned, include_always_add, opts)
+    changed = SentWeek.changed(sent_week, chosen)
 
     groups =
-      monday
-      |> Kitchen.shopping_list!(skip_planned, include_always_add, opts)
+      chosen
       |> Enum.map(fn group ->
         %{
           group
@@ -47,6 +45,10 @@ defmodule DinnerPlans.Kitchen.SendToBring do
         }
       end)
 
+    # Only what went out (or was already listed) is remembered, so days and items left
+    # out this time still count as new later.
+    seen = Map.merge((sent_week && sent_week.items) || %{}, SentWeek.snapshot(groups))
+
     with {:ok, session} <- Accounts.bring_session(context.actor.id),
          {:ok, groups} <- drop_listed_always_add(session, groups),
          :ok <- save_groups(session, groups) do
@@ -57,7 +59,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
       Kitchen.record_sent_week!(
         monday,
         sent_before + length(ids),
-        SentWeek.snapshot(whole),
+        seen,
         %{sent_ids: sent_ids},
         opts
       )
