@@ -446,6 +446,14 @@ defmodule DinnerPlansWeb.MealLiveTest do
 
     assert view |> element("#meals") |> render() =~
              ~r/Stew 04.*≈ 10.0 g protein per 100 kcal.*Stew 03.*≈ 5.0 g.*Stew 02.*≈ 1.1 g/s
+
+    # When a meal was last cooked shows only when sorting by it.
+    [stew] = Kitchen.search_meals!("Stew 05", scope: account)
+    Kitchen.plan_day!(Date.add(Date.utc_today(), -1), stew.id, scope: account)
+    view |> form("#meal-search", q: "", sort: "most_cooked") |> render_change()
+    refute has_element?(view, "#meals", "Yesterday")
+    view |> form("#meal-search", q: "", sort: "longest_ago") |> render_change()
+    assert has_element?(view, "#meals", "Yesterday")
   end
 
   defp claude_answer(text) do

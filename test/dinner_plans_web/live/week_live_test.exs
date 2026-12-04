@@ -178,6 +178,17 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     assert has_element?(view, "#choices button", "Tacos")
   end
 
+  test "the picker can list every meal", %{account: account, conn: conn, soup: soup} do
+    Kitchen.plan_day!(~D[2026-12-03], soup.id, scope: account)
+    {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
+
+    view |> element("#pick-2026-12-02") |> render_click()
+    refute has_element?(view, "#choices button", "Soup")
+    view |> element("#view-all") |> render_click()
+    assert has_element?(view, "#choices button", "Soup")
+    refute has_element?(view, "#view-all")
+  end
+
   test "a search that finds nothing offers a new meal with that title", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
 

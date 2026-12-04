@@ -134,7 +134,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
           >
             <span class="flex flex-col">
               {meal.title}
-              <.cooked meal={meal} />
+              <.cooked :if={@sort == "longest_ago"} meal={meal} />
             </span>
             <span class="flex items-center gap-2">
               <%!-- What the list is sorted by, marked as Claude's estimate --%>

@@ -19,6 +19,7 @@ defmodule DinnerPlansWeb.WeekLive do
      |> attach_hook(:settle_sent, :handle_event, fn _event, _params, socket ->
        {:cont, assign(socket, :just_sent, false)}
      end)
+     |> assign(:all, false)
      |> load_household()
      |> search("")}
   end
@@ -588,10 +589,7 @@ defmodule DinnerPlansWeb.WeekLive do
                 data-fly-to={!@toggling && @picking}
                 class="justify-between py-2.5"
               >
-                <span class="flex flex-col items-start">
-                  <span data-fly-title>{meal.title}</span>
-                  <.cooked meal={meal} />
-                </span>
+                <span data-fly-title>{meal.title}</span>
                 <.icon
                   :if={Enum.any?(@on_day || [], &(&1.meal_id == meal.id))}
                   name="hero-check-mini"
@@ -600,6 +598,16 @@ defmodule DinnerPlansWeb.WeekLive do
               </button>
             </li>
           </ul>
+          <button
+            :if={!@all && String.trim(@query) == ""}
+            id="view-all"
+            type="button"
+            phx-click="view_all"
+            class="btn btn-ghost mt-1 justify-start"
+          >
+            <.icon name="hero-chevron-down-mini" class="size-4" />
+            {gettext("View all meals")}
+          </button>
           <.link
             :if={String.trim(@query) != ""}
             id="add-meal"
@@ -804,11 +812,14 @@ defmodule DinnerPlansWeb.WeekLive do
 
     {:noreply,
      socket
-     |> assign(picking: date, toggling: dinners_on(socket.assigns.days, date) != [])
+     |> assign(picking: date, toggling: dinners_on(socket.assigns.days, date) != [], all: false)
      |> search("")}
   end
 
   def handle_event("search", %{"q" => q}, socket), do: {:noreply, search(socket, q)}
+
+  def handle_event("view_all", _params, socket),
+    do: {:noreply, socket |> assign(:all, true) |> search(socket.assigns.query)}
 
   def handle_event("close_picker", _params, socket), do: {:noreply, reset_search(socket)}
 
@@ -928,8 +939,8 @@ defmodule DinnerPlansWeb.WeekLive do
 
   # The next opening starts from every meal. Closing has moved focus back to the day by
   # the time this lands, so LiveView updates the search field, which it won't while focused.
-  defp reset_search(%{assigns: %{query: ""}} = socket), do: socket
-  defp reset_search(socket), do: search(socket, "")
+  defp reset_search(%{assigns: %{query: "", all: false}} = socket), do: socket
+  defp reset_search(socket), do: socket |> assign(:all, false) |> search("")
 
   defp show_picker(js) do
     js
@@ -945,16 +956,17 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   # The day's picked meals come first. Unsearched, they're followed by the five most-cooked
-  # meals not already on a day this week; a search shows every match, picked ones first.
+  # meals not already on a day this week; a search or "view all" shows every match, picked
+  # ones first.
   defp search(socket, q) do
-    opts = [load: [:last_cooked_on], scope: socket.assigns.current_scope]
+    opts = [scope: socket.assigns.current_scope]
     # Mount searches before the week has loaded.
     {days, picking} = {socket.assigns[:days] || [], socket.assigns[:picking]}
     picked = for day <- days, day.date == picking, d <- day.dinners, d.meal, do: d.meal
     picked_ids = Enum.map(picked, & &1.id)
 
     meals =
-      if String.trim(q) == "" do
+      if String.trim(q) == "" and !socket.assigns[:all] do
         taken = for day <- days, d <- day.dinners, d.meal_id, do: d.meal_id
         page = [limit: 5 + length(taken)]
 
@@ -963,7 +975,7 @@ defmodule DinnerPlansWeb.WeekLive do
           |> Enum.reject(&(&1.id in taken))
           |> Enum.take(5)
 
-        Ash.load!(picked, :last_cooked_on, scope: socket.assigns.current_scope) ++ suggestions
+        picked ++ suggestions
       else
         Kitchen.search_meals!(q, opts) |> Enum.sort_by(&(&1.id not in picked_ids))
       end
