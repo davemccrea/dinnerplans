@@ -114,6 +114,11 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     refute has_element?(view, "#send-failed")
     assert has_element?(view, "#sent", "Sent 2 items")
 
+    # The checks pop in just once: the next click settles them.
+    assert has_element?(view, "#item-#{gochujang.id} .sent-pop")
+    view |> element("[phx-click*=toggle_planned]", "Soup") |> render_click()
+    refute has_element?(view, ".sent-pop")
+
     # Still sent after a reload, with nothing new to send.
     view = open_shop(conn)
     assert has_element?(view, "#sent", "Sent 2 items")

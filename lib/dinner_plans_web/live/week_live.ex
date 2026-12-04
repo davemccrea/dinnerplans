@@ -15,6 +15,10 @@ defmodule DinnerPlansWeb.WeekLive do
 
     {:ok,
      socket
+     # The checks pop in once: whatever's clicked next after a send drops the class.
+     |> attach_hook(:settle_sent, :handle_event, fn _event, _params, socket ->
+       {:cont, assign(socket, :just_sent, false)}
+     end)
      |> load_household()
      |> search("")}
   end
