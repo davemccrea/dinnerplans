@@ -7,6 +7,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
+    if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
     {:ok, assign(socket, :page_title, gettext("Meals"))}
   end
 
@@ -20,6 +21,14 @@ defmodule DinnerPlansWeb.MealLive.Index do
         _ -> 1
       end
 
+    {:noreply, load(socket, q, page)}
+  end
+
+  @impl true
+  def handle_info(%Phoenix.Socket.Broadcast{topic: "kitchen:" <> _}, socket),
+    do: {:noreply, load(socket, socket.assigns.query, socket.assigns.page)}
+
+  defp load(socket, q, page) do
     meals =
       Kitchen.search_meals!(q,
         page: [limit: @per_page, offset: (page - 1) * @per_page, count: true],
@@ -27,10 +36,9 @@ defmodule DinnerPlansWeb.MealLive.Index do
         scope: socket.assigns.current_scope
       )
 
-    {:noreply,
-     socket
-     |> assign(query: q, page: page, pages: max(ceil(meals.count / @per_page), 1))
-     |> stream(:meals, meals.results, reset: true)}
+    socket
+    |> assign(query: q, page: page, pages: max(ceil(meals.count / @per_page), 1))
+    |> stream(:meals, meals.results, reset: true)
   end
 
   @impl true

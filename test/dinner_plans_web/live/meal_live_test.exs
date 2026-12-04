@@ -188,6 +188,13 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert html =~ "Freezes well"
   end
 
+  test "leaves a meal someone else deletes", %{account: account, conn: conn} do
+    meal = Kitchen.create_meal!(%{title: "Soup"}, scope: account)
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}")
+    Kitchen.destroy_meal!(meal, scope: account)
+    assert_redirect(view, ~p"/meals")
+  end
+
   test "searches meals and pages through them", %{account: account, conn: conn} do
     for n <- 1..25,
         do:

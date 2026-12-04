@@ -5,7 +5,8 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
   use Ash.Resource,
     otp_app: :dinner_plans,
     domain: DinnerPlans.Kitchen,
-    data_layer: AshPostgres.DataLayer
+    data_layer: AshPostgres.DataLayer,
+    notifiers: [Ash.Notifier.PubSub]
 
   postgres do
     table "planned_days"
@@ -61,6 +62,15 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
       argument :include_staples, :boolean, default: false
       run DinnerPlans.Kitchen.SendToBring
     end
+  end
+
+  # Every change reaches the household's open pages; see Kitchen.subscribe/1.
+  pub_sub do
+    module DinnerPlansWeb.Endpoint
+    prefix "kitchen"
+    publish_all :create, [:account_id]
+    publish_all :update, [:account_id]
+    publish_all :destroy, [:account_id]
   end
 
   multitenancy do

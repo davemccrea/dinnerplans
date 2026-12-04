@@ -5,15 +5,21 @@ defmodule DinnerPlansWeb.StaplesLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok,
-     socket
-     |> assign(:page_title, gettext("Staples"))
-     |> assign(
-       :lists,
-       Kitchen.list_bring_lists!(query: [sort: :name], scope: socket.assigns.current_scope)
-     )
-     |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
-     |> load_staples()}
+    if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
+    {:ok, socket |> assign(:page_title, gettext("Staples")) |> load()}
+  end
+
+  @impl true
+  def handle_info(%Phoenix.Socket.Broadcast{topic: "kitchen:" <> _}, socket),
+    do: {:noreply, load(socket)}
+
+  defp load(socket) do
+    scope = socket.assigns.current_scope
+
+    socket
+    |> assign(:lists, Kitchen.list_bring_lists!(query: [sort: :name], scope: scope))
+    |> assign(:ingredient_names, ingredient_names(scope))
+    |> load_staples()
   end
 
   @impl true

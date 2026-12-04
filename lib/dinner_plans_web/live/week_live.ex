@@ -11,15 +11,27 @@ defmodule DinnerPlansWeb.WeekLive do
 
   @impl true
   def mount(_params, _session, socket) do
+    if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
+
     {:ok,
      socket
      |> assign(:page_title, gettext("Plan"))
-     |> assign(
-       :lists,
-       Kitchen.list_bring_lists!(query: [sort: :name], scope: socket.assigns.current_scope)
-     )
-     |> assign(:staples_count, length(Kitchen.list_staples!(scope: socket.assigns.current_scope)))
+     |> load_household()
      |> search("")}
+  end
+
+  # The rest of the household changed something: show it, keeping what's ticked here.
+  @impl true
+  def handle_info(%Phoenix.Socket.Broadcast{topic: "kitchen:" <> _}, socket) do
+    {:noreply, socket |> load_household() |> load_week() |> search(socket.assigns.query)}
+  end
+
+  defp load_household(socket) do
+    scope = socket.assigns.current_scope
+
+    socket
+    |> assign(:lists, Kitchen.list_bring_lists!(query: [sort: :name], scope: scope))
+    |> assign(:staples_count, length(Kitchen.list_staples!(scope: scope)))
   end
 
   @impl true
@@ -526,27 +538,30 @@ defmodule DinnerPlansWeb.WeekLive do
       <div class="card-body gap-3 p-5">
         <p class="text-xs font-medium uppercase tracking-wider opacity-70">{gettext("Tonight")}</p>
         <h2 class="text-2xl font-semibold tracking-tight">{dinner_title(@meal)}</h2>
-        <div :if={@meal != :eating_out} class="flex flex-wrap gap-2">
-          <.link navigate={~p"/meals/#{@meal}"} class="btn btn-sm">
+        <div :if={@meal != :eating_out} class="flex flex-wrap items-center gap-x-1 gap-y-2">
+          <.link navigate={~p"/meals/#{@meal}"} class="btn btn-sm mr-2">
             <.icon name="hero-clipboard-document-list-mini" class="size-4" />
-            {gettext("Ingredients and notes")}
+            {gettext("Ingredients")}
           </.link>
           <a
             :for={link <- @meal.links}
             href={link}
             target="_blank"
             rel="noopener noreferrer"
-            class="btn btn-sm"
+            class="inline-flex max-w-64 items-center gap-1.5 rounded-field px-2 py-1 text-sm opacity-75 transition hover:bg-primary-content/10 hover:opacity-100"
           >
-            <.icon name="hero-book-open-mini" class="size-4" /> {URI.parse(link).host}
+            <.icon name="hero-arrow-top-right-on-square-mini" class="size-4 shrink-0" />
+            <span class="truncate">{String.replace_prefix(URI.parse(link).host, "www.", "")}</span>
           </a>
           <a
             :for={file <- @meal.files}
             href={~p"/files/#{file.id}"}
             target="_blank"
-            class="btn btn-sm"
+            class="inline-flex max-w-64 items-center gap-1.5 rounded-field px-2 py-1 text-sm opacity-75 transition hover:bg-primary-content/10 hover:opacity-100"
+            title={file.filename}
           >
-            <.icon name="hero-document-text-mini" class="size-4" /> {file.filename}
+            <.icon name="hero-document-text-mini" class="size-4 shrink-0" />
+            <span class="truncate">{Path.rootname(file.filename)}</span>
           </a>
         </div>
       </div>

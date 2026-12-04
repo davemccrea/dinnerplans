@@ -3,16 +3,27 @@ defmodule DinnerPlansWeb.MealLive.Show do
 
   alias DinnerPlans.Kitchen
 
+  @load [:times_cooked, :last_cooked_on, meal_ingredients: :ingredient_name, files: []]
+
   @impl true
   def mount(%{"id" => id}, _session, socket) do
-    meal =
-      Kitchen.get_meal!(id,
-        load: [:times_cooked, :last_cooked_on, meal_ingredients: :ingredient_name, files: []],
-        scope: socket.assigns.current_scope
-      )
-
-    {:ok, socket |> assign(:page_title, meal.title) |> assign(:meal, meal)}
+    if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
+    {:ok, load(socket, Kitchen.get_meal!(id, load: @load, scope: socket.assigns.current_scope))}
   end
+
+  # Someone else in the household changed something; this meal may be gone.
+  @impl true
+  def handle_info(%Phoenix.Socket.Broadcast{topic: "kitchen:" <> _}, socket) do
+    case Kitchen.get_meal(socket.assigns.meal.id,
+           load: @load,
+           scope: socket.assigns.current_scope
+         ) do
+      {:ok, meal} -> {:noreply, load(socket, meal)}
+      {:error, _} -> {:noreply, push_navigate(socket, to: ~p"/meals")}
+    end
+  end
+
+  defp load(socket, meal), do: socket |> assign(:page_title, meal.title) |> assign(:meal, meal)
 
   @impl true
   def render(assigns) do

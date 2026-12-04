@@ -7,7 +7,8 @@ defmodule DinnerPlans.Kitchen.SentWeek do
   use Ash.Resource,
     otp_app: :dinner_plans,
     domain: DinnerPlans.Kitchen,
-    data_layer: AshPostgres.DataLayer
+    data_layer: AshPostgres.DataLayer,
+    notifiers: [Ash.Notifier.PubSub]
 
   postgres do
     table "sent_weeks"
@@ -24,6 +25,15 @@ defmodule DinnerPlans.Kitchen.SentWeek do
       upsert_fields [:item_count, :items, :sent_ids, :sent_at]
       change set_attribute(:sent_at, &DateTime.utc_now/0)
     end
+  end
+
+  # Every change reaches the household's open pages; see Kitchen.subscribe/1.
+  pub_sub do
+    module DinnerPlansWeb.Endpoint
+    prefix "kitchen"
+    publish_all :create, [:account_id]
+    publish_all :update, [:account_id]
+    publish_all :destroy, [:account_id]
   end
 
   multitenancy do

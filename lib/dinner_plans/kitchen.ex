@@ -68,4 +68,11 @@ defmodule DinnerPlans.Kitchen do
       define :destroy_meal_file, action: :destroy
     end
   end
+
+  @doc """
+  Subscribes the caller to every change in the account's household's kitchen,
+  arriving as `%Phoenix.Socket.Broadcast{topic: "kitchen:" <> _}`.
+  """
+  def subscribe(account),
+    do: Phoenix.PubSub.subscribe(DinnerPlans.PubSub, "kitchen:#{account.household_id}")
 end

@@ -16,6 +16,16 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     }
   end
 
+  test "shows what the rest of the household plans as they plan it", %{
+    account: account,
+    conn: conn,
+    tacos: tacos
+  } do
+    {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
+    Kitchen.plan_day!(~D[2026-12-02], tacos.id, scope: account)
+    assert has_element?(view, "#day-2026-12-02", "Tacos")
+  end
+
   test "each step has its own URL, kept across weeks", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
     view |> element("#shop-tab") |> render_click()
