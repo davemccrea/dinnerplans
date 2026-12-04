@@ -396,7 +396,7 @@ defmodule DinnerPlansWeb.WeekLive do
                 </div>
                 <ul
                   tabindex="0"
-                  class="dropdown-content menu z-30 w-44 rounded-box bg-base-100 p-1 shadow-lg pointer-coarse:text-base"
+                  class="dropdown-content menu z-30 w-max min-w-48 rounded-box bg-base-100 p-1 shadow-lg pointer-coarse:text-base"
                 >
                   <li class="menu-title">{gettext("Buy at")}</li>
                   <li :for={list <- @lists}>
@@ -405,9 +405,15 @@ defmodule DinnerPlansWeb.WeekLive do
                       phx-click="set_store"
                       phx-value-ingredient={item.ingredient.id}
                       phx-value-store={list.id}
-                      class={group.store && group.store.uuid == list.uuid && "menu-active"}
+                      aria-pressed={to_string(!!group.store && group.store.uuid == list.uuid)}
+                      class="flex justify-between gap-4 whitespace-nowrap"
                     >
                       {list.name}
+                      <.icon
+                        :if={group.store && group.store.uuid == list.uuid}
+                        name="hero-check-mini"
+                        class="size-4 text-primary"
+                      />
                     </button>
                   </li>
                   <li class="menu-title">{gettext("At home")}</li>
@@ -417,10 +423,15 @@ defmodule DinnerPlansWeb.WeekLive do
                       phx-click="toggle_pantry"
                       phx-value-ingredient={item.ingredient.id}
                       aria-pressed={to_string(item.pantry?)}
-                      class={item.pantry? && "menu-active"}
+                      class="flex gap-2 whitespace-nowrap"
                     >
-                      <.icon name="hero-archive-box-mini" class="size-4" />
+                      <.icon name="hero-archive-box-mini" class="size-4 opacity-60" />
                       {gettext("Usually in the pantry")}
+                      <.icon
+                        :if={item.pantry?}
+                        name="hero-check-mini"
+                        class="ms-auto size-4 text-primary"
+                      />
                     </button>
                   </li>
                 </ul>
