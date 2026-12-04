@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.0 (2026-12-04)
+
+No user-facing changes in this release.
+
 ## v0.2.0 (2026-12-04)
 
 **Meals**
