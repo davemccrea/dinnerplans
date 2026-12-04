@@ -41,15 +41,19 @@ defmodule DinnerPlansWeb.Layouts do
     ~H"""
     <%!-- Its own view-transition name keeps it in place while the page under it moves (app.css). --%>
     <header class="sticky top-0 z-10 [view-transition-name:site-header] border-b border-base-300 bg-base-100/90 backdrop-blur">
-      <nav class="navbar mx-auto max-w-2xl gap-1">
-        <.link navigate={~p"/"} class="btn btn-ghost mr-auto px-2 text-lg tracking-tight">
-          DinnerPlans
+      <nav class="navbar mx-auto max-w-2xl gap-0.5 sm:gap-1">
+        <%!-- The name gives way on the narrowest phones so the tabs never push the page sideways. --%>
+        <.link
+          navigate={~p"/"}
+          class="btn btn-ghost mr-auto min-w-0 shrink px-2 text-base tracking-tight sm:text-lg"
+        >
+          <span class="truncate">DinnerPlans</span>
         </.link>
         <.link
           :for={{key, label, path} <- (@current_scope && nav_items()) || []}
           navigate={path}
           aria-current={@active == key && "page"}
-          class={["btn btn-ghost btn-sm px-2.5 sm:px-3", @active == key && "btn-active"]}
+          class={["btn btn-ghost btn-sm px-2 sm:px-3", @active == key && "btn-active"]}
         >
           {label}
         </.link>
