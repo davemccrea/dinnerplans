@@ -44,7 +44,7 @@ defmodule DinnerPlansWeb.Layouts do
       <%!-- Padded like <main>, and the logo pulled back by its own padding, so the word lines up with the page. --%>
       <nav class="navbar mx-auto max-w-2xl gap-1 px-0">
         <.link navigate={~p"/"} class="btn btn-ghost -ml-2 mr-auto px-2 text-lg tracking-tight">
-          DinnerPlans
+          <span aria-hidden="true">🍜</span> DinnerPlans
         </.link>
         <.link
           :for={{key, label, _icon, path} <- nav_items(@current_scope)}
