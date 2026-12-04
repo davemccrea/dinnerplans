@@ -142,8 +142,9 @@ defmodule DinnerPlansWeb.MealLiveTest do
     refute has_element?(view, "#paste-hint")
   end
 
-  test "suggests ingredients for a new meal's title with Claude", %{conn: conn} do
+  test "suggests ingredients for a new meal's title with Claude", %{account: account, conn: conn} do
     test = self()
+    Kitchen.add_pantry!("Sugar", scope: account)
 
     Req.Test.stub(DinnerPlans.Claude, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
@@ -168,6 +169,8 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert content =~ "for 4 servings"
 
     assert system =~ "Onions"
+    # Pantry ingredients are named so Claude leaves their amount off.
+    assert system =~ ~r/Pantry.*\n\s*Sugar/
     assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
     assert has_element?(view, ~s(#ingredient-0-details[value="2"]))
     assert has_element?(view, ~s(#ingredient-1-name[value="salt"]))

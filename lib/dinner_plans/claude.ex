@@ -22,17 +22,17 @@ defmodule DinnerPlans.Claude do
 
   def enabled?, do: api_key() not in [nil, ""]
 
-  @doc "The ingredients for `title` as `{amount, name}`, preferring the `known` names."
-  def suggest_ingredients(title, known, locale, servings) do
-    ingredients(known, locale, """
+  @doc "The ingredients for `title` as `{amount, name}`, preferring the `known` names; `pantry` ones get no amount."
+  def suggest_ingredients(title, known, pantry, locale, servings) do
+    ingredients(known, pantry, locale, """
     Suggest the ingredients for this dinner: #{title}
     Where an ingredient takes an amount, give it for #{servings} servings in metric, like "500 g" or "2 dl", or a count like "2".
     """)
   end
 
-  @doc "A recipe's pasted ingredient list as `{amount, name}`, preferring the `known` names."
-  def tidy_ingredients(text, known, locale) do
-    ingredients(known, locale, """
+  @doc "A recipe's pasted ingredient list as `{amount, name}`, preferring the `known` names; `pantry` ones get no amount."
+  def tidy_ingredients(text, known, pantry, locale) do
+    ingredients(known, pantry, locale, """
     Turn this ingredient list, pasted from a recipe, into rows: one per ingredient, in the same order, optional ones included. Where an ingredient takes an amount, keep the recipe's quantity and unit, without words like "heaping".
 
     <list>
@@ -41,18 +41,22 @@ defmodule DinnerPlans.Claude do
     """)
   end
 
-  defp ingredients(known, locale, task) do
+  defp ingredients(known, pantry, locale, task) do
     language = Map.get(@languages, locale, "British English")
 
     system = """
     You write the ingredient rows of a family's dinner, for a shopping list.
     Write names in #{language}, as a shop would: just the ingredient, without preparation, notes, "(optional)" or what it's for.
     When an ingredient is in the household's known list below, use that exact name.
-    The rows are for buying, not cooking (the recipe itself is kept elsewhere), so give an amount only where it helps decide how much to buy: fresh produce, meat, fish and dairy, by weight, volume or count, like "400 g" mince or "2" onions. Leave the amount empty for cupboard ingredients a household usually has, like flour, sugar, oil, vinegar, salt, spices, dried herbs, yeast and stock, and for anything "to taste".
-    Write amounts short: "400 g", "2 dl", "2". Never in spoons or pinches; the amount goes to the shopping list as written.
+    The amount goes to the shopping list as written, so give one only for what the household most likely has to buy this week: fresh produce, meat, fish and dairy, by weight, volume or count, like "500 g" mince or "2" onions.
+    Assume the household already has its pantry (listed below) and everyday cupboard ingredients like flour, sugar, oil, vinegar, salt, spices, dried herbs, yeast and stock: list those without an amount, so "sugar", never "2 tbsp" sugar. Leave out anything "to taste" from the amount too.
+    Write amounts short: "500 g", "2 dl", "2". Never in spoons or pinches.
 
     Known ingredients:
     #{Enum.join(known, "\n")}
+
+    Pantry (usually at home):
+    #{Enum.join(pantry, "\n")}
     """
 
     body = %{
