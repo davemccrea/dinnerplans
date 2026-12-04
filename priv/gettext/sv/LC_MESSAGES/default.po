@@ -890,17 +890,6 @@ msgid "Untick what you already have. The ⋯ menu moves an item to another shop,
 msgstr "Bocka ur det du redan har hemma. Med ⋯-menyn flyttar du en vara till en annan butik, eller markerar den som något ni har hemma, så att den är urbockad varje vecka."
 
 #: lib/dinner_plans_web/components/core_components.ex:578
-#, elixir-autogen, elixir-format
-msgid "%{n} g fiber"
-msgstr "%{n} g fiber"
-
-#: lib/dinner_plans_web/components/core_components.ex:578
-#: lib/dinner_plans_web/live/meal_live/index.ex:60
-#, elixir-autogen, elixir-format
-msgid "%{n} g protein"
-msgstr "%{n} g protein"
-
-#: lib/dinner_plans_web/components/core_components.ex:578
 #: lib/dinner_plans_web/live/meal_live/index.ex:57
 #, elixir-autogen, elixir-format
 msgid "%{n} kcal"
@@ -911,16 +900,6 @@ msgstr "%{n} kcal"
 #, elixir-autogen, elixir-format
 msgid "Estimated by Claude from the ingredients, per serving. Approximate."
 msgstr "Uppskattat av Claude utifrån ingredienserna, per portion. Ungefärligt."
-
-#: lib/dinner_plans_web/components/core_components.ex:577
-#, elixir-autogen, elixir-format
-msgid "Estimated by Claude:"
-msgstr "Uppskattat av Claude:"
-
-#: lib/dinner_plans_web/live/meal_live/form.ex:119
-#, elixir-autogen, elixir-format
-msgid "Portions the ingredients make, leftovers included"
-msgstr "Portioner som ingredienserna räcker till, rester inräknade"
 
 #: lib/dinner_plans_web/live/meal_live/form.ex:108
 #, elixir-autogen, elixir-format

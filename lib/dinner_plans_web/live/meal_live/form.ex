@@ -116,8 +116,6 @@ defmodule DinnerPlansWeb.MealLive.Form do
             wrapper_class="min-w-0"
             class="input w-24"
           />
-          <p class="label">{gettext("Portions the ingredients make, leftovers included")}</p>
-          <.nutrition :if={@meal} meal={@meal} class="text-sm text-base-content/60" />
         </fieldset>
 
         <fieldset
@@ -125,7 +123,19 @@ defmodule DinnerPlansWeb.MealLive.Form do
           phx-hook=".IngredientEntry"
           class="fieldset min-w-0 grid-cols-1 gap-2"
         >
-          <legend class={legend_class()}>{gettext("Ingredients")}</legend>
+          <legend class={[legend_class(), "w-full justify-between"]}>
+            {gettext("Ingredients")}
+            <button
+              :if={length(ingredient_forms(@form)) > 1}
+              type="button"
+              id="sort-by-section"
+              phx-click="sort_by_section"
+              class="btn btn-sm btn-ghost -my-1 -mr-3"
+            >
+              <.icon name="hero-bars-arrow-down-mini" class="size-4" />
+              {gettext("Sort by category")}
+            </button>
+          </legend>
           <%!-- Only for a new list: suggestions on top of a real one would be duplicates --%>
           <button
             :if={Claude.enabled?() and suggestable?(@form)}
@@ -140,16 +150,6 @@ defmodule DinnerPlansWeb.MealLive.Form do
             {if @suggesting,
               do: gettext("Suggesting…"),
               else: gettext("Suggest ingredients for %{title}", title: @form[:title].value)}
-          </button>
-          <button
-            :if={length(ingredient_forms(@form)) > 1}
-            type="button"
-            id="sort-by-section"
-            phx-click="sort_by_section"
-            class="btn btn-sm btn-ghost w-fit"
-          >
-            <.icon name="hero-bars-arrow-down-mini" class="size-4" />
-            {gettext("Sort by category")}
           </button>
           <%!-- A list to read, with one box to add to it. Each row is a daisyUI .input (a label,
                so a tap anywhere edits the details), stacked with join into one card. An id, so

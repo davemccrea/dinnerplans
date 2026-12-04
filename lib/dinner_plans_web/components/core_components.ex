@@ -556,32 +556,6 @@ defmodule DinnerPlansWeb.CoreComponents do
     """
   end
 
-  @doc """
-  Claude's per-serving estimate of a meal's nutrition on one line, marked with Claude's
-  sparkles as an estimate; nothing until there is one. The meal page has the full card.
-  """
-  attr :meal, :map, required: true
-  attr :rest, :global
-
-  def nutrition(assigns) do
-    ~H"""
-    <span
-      :if={@meal.kcal}
-      title={gettext("Estimated by Claude from the ingredients, per serving. Approximate.")}
-      {@rest}
-    >
-      <span class="tabular-nums">
-        <.icon name="hero-sparkles-mini" class="size-3.5 align-[-2px]" />
-        <span class="sr-only">{gettext("Estimated by Claude:")}</span>
-        ≈ {gettext("%{n} kcal", n: @meal.kcal)} · {gettext("%{n} g protein", n: @meal.protein_g)} · {gettext(
-          "%{n} g fiber",
-          n: @meal.fiber_g
-        )}
-      </span>
-    </span>
-    """
-  end
-
   @doc "An account's Bring! profile photo, or the first letter of its name or email."
   attr :account, :map, required: true
   attr :class, :any, default: "size-8"

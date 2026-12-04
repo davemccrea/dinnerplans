@@ -890,17 +890,6 @@ msgid "Untick what you already have. The ⋯ menu moves an item to another shop,
 msgstr ""
 
 #: lib/dinner_plans_web/components/core_components.ex:578
-#, elixir-autogen, elixir-format
-msgid "%{n} g fiber"
-msgstr ""
-
-#: lib/dinner_plans_web/components/core_components.ex:578
-#: lib/dinner_plans_web/live/meal_live/index.ex:60
-#, elixir-autogen, elixir-format
-msgid "%{n} g protein"
-msgstr ""
-
-#: lib/dinner_plans_web/components/core_components.ex:578
 #: lib/dinner_plans_web/live/meal_live/index.ex:57
 #, elixir-autogen, elixir-format
 msgid "%{n} kcal"
@@ -910,16 +899,6 @@ msgstr ""
 #: lib/dinner_plans_web/live/meal_live/index.ex:141
 #, elixir-autogen, elixir-format
 msgid "Estimated by Claude from the ingredients, per serving. Approximate."
-msgstr ""
-
-#: lib/dinner_plans_web/components/core_components.ex:577
-#, elixir-autogen, elixir-format
-msgid "Estimated by Claude:"
-msgstr ""
-
-#: lib/dinner_plans_web/live/meal_live/form.ex:119
-#, elixir-autogen, elixir-format
-msgid "Portions the ingredients make, leftovers included"
 msgstr ""
 
 #: lib/dinner_plans_web/live/meal_live/form.ex:108
