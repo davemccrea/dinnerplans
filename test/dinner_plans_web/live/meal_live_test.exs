@@ -57,17 +57,16 @@ defmodule DinnerPlansWeb.MealLiveTest do
     refute has_element?(view, "#ingredient-0-suggestion")
     refute has_element?(view, "#ingredient-0 .badge")
 
-    # The same name again, in any case, isn't a second row; a blank one is nothing.
-    add.("onions")
+    # A blank name is nothing; the same name again is a second row, still suggested.
     add.(" ")
     refute has_element?(view, "#ingredient-1")
+    view |> form("#meal-form", new_ingredient: "oni") |> render_change()
+    assert has_element?(view, ~s(#ingredient-suggestions [data-suggestion="Onions"]))
+    add.("Onions")
+    assert has_element?(view, ~s(#ingredient-1-name[value="Onions"]))
 
     add.("Garlic powder")
-    refute has_element?(view, "#ingredient-1-suggestion")
-
-    # An ingredient already in the list isn't suggested again.
-    view |> form("#meal-form", new_ingredient: "oni") |> render_change()
-    refute has_element?(view, "#ingredient-suggestions")
+    refute has_element?(view, "#ingredient-2-suggestion")
   end
 
   test "creates a meal with ingredients, a link and a file, then deletes it", %{

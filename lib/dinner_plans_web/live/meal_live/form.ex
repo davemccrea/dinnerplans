@@ -422,29 +422,25 @@ defmodule DinnerPlansWeb.MealLive.Form do
     {:noreply, assign_form(socket, AshPhoenix.Form.remove_form(socket.assigns.form, path))}
   end
 
-  # An ingredient already in the list isn't added twice: its amount gets the focus instead.
+  # The same ingredient may appear twice, e.g. Spices for paprika and for cumin.
   def handle_event("add_ingredient", %{"name" => name}, socket) do
     form = socket.assigns.form
-    name = String.trim(name)
-    names = Enum.map(ingredient_forms(form), &AshPhoenix.Form.value(&1, :ingredient_name))
 
-    case Enum.find_index(names, &(String.downcase(&1 || "") == String.downcase(name))) do
-      nil when name != "" ->
+    case String.trim(name) do
+      "" ->
+        {:reply, %{}, socket}
+
+      name ->
+        rows = length(ingredient_forms(form))
+
         form =
           AshPhoenix.Form.add_form(form, :meal_ingredients,
             params: %{"ingredient_name" => name},
             validate?: false
           )
 
-        {:reply, %{focus: "ingredient-#{length(names)}-amount"},
+        {:reply, %{focus: "ingredient-#{rows}-amount"},
          socket |> assign(:query, "") |> assign_form(form)}
-
-      nil ->
-        {:reply, %{}, socket}
-
-      i ->
-        {:reply, %{focus: "ingredient-#{i}-amount"},
-         socket |> assign(:query, "") |> assign_matches()}
     end
   end
 
@@ -510,15 +506,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
   defp assign_form(socket, form), do: socket |> assign(:form, to_form(form)) |> assign_matches()
 
   # Known ingredients containing what's typed in the add box, the ones starting with it
-  # first, leaving out those already in the list.
+  # first.
   defp assign_matches(socket) do
     query = String.downcase(String.trim(socket.assigns[:query] || ""))
-
-    taken =
-      MapSet.new(
-        ingredient_forms(socket.assigns.form),
-        &String.downcase(AshPhoenix.Form.value(&1, :ingredient_name) || "")
-      )
 
     matches =
       if query == "",
@@ -526,7 +516,6 @@ defmodule DinnerPlansWeb.MealLive.Form do
         else:
           socket.assigns.ingredient_names
           |> Enum.filter(&String.contains?(String.downcase(&1), query))
-          |> Enum.reject(&MapSet.member?(taken, String.downcase(&1)))
           |> Enum.sort_by(&{!String.starts_with?(String.downcase(&1), query), &1})
           |> Enum.take(6)
 
