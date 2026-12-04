@@ -8,7 +8,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
   setup :sign_in
 
   setup %{account: account} do
-    Ash.create!(Ingredient, %{key: "Zwiebeln", names: %{"en-GB" => "Onions"}},
+    Ash.create!(Ingredient, %{key: "Zwiebeln", names: %{"en-GB" => "Onions", "sv-SE" => "Lök"}},
       action: :import_catalog_item,
       tenant: account.household_id
     )
@@ -104,8 +104,12 @@ defmodule DinnerPlansWeb.MealLiveTest do
     view |> form("#meal-form", new_ingredient: "chuj") |> render_change()
     assert has_element?(view, ~s(#ingredient-suggestions [data-suggestion="Gochujang"]))
     refute has_element?(view, ~s([data-suggestion="Onions"]))
+    # The other language's name finds it too, shown in the account's.
+    view |> form("#meal-form", new_ingredient: "lö") |> render_change()
+    assert has_element?(view, ~s(#ingredient-suggestions [data-suggestion="Onions"]))
 
-    view |> element("#ingredient-rows") |> render_hook("add_ingredient", %{name: "Onions"})
+    view |> element("#ingredient-rows") |> render_hook("add_ingredient", %{name: "lök"})
+    assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
 
     view
     |> form("#meal-form",

@@ -9,6 +9,8 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     domain: DinnerPlans.Kitchen,
     data_layer: AshPostgres.DataLayer
 
+  require Ash.Sort
+
   postgres do
     table "ingredients"
     repo DinnerPlans.Repo
@@ -29,11 +31,29 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     end
 
     read :by_name do
-      description "The catalog or custom ingredient with this name, any case."
+      description "The catalog or custom ingredient with this name in any offered language, any case; the actor's language wins a tie."
       argument :name, :string, allow_nil?: false
       get? true
-      filter expr(string_downcase(name) == string_downcase(^arg(:name)))
-      prepare build(limit: 1)
+
+      filter expr(
+               string_downcase(name) == string_downcase(^arg(:name)) or
+                 fragment(
+                   "EXISTS (SELECT 1 FROM jsonb_each_text(?) WHERE lower(value) = lower(?))",
+                   names,
+                   ^arg(:name)
+                 )
+             )
+
+      # One word can name different items in each language: prefer the one the user sees.
+      prepare fn query, _context ->
+        typed = String.downcase(Ash.Query.get_argument(query, :name))
+
+        query
+        |> Ash.Query.sort([
+          {Ash.Sort.expr_sort(string_downcase(name) == ^typed, :boolean), :desc}
+        ])
+        |> Ash.Query.limit(1)
+      end
     end
 
     create :create_custom do

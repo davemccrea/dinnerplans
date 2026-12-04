@@ -33,6 +33,9 @@ defmodule DinnerPlans.SyncBringTest do
     account = DinnerPlans.Accounts.set_account_locale!(account, "sv-SE")
     assert [%Ingredient{name: "Lök"}] = Kitchen.list_ingredients!(load: :name, scope: account)
     assert %Ingredient{key: "Zwiebeln"} = Kitchen.find_ingredient_by_name!("lök", scope: account)
+    # Either language finds it.
+    assert %Ingredient{key: "Zwiebeln"} =
+             Kitchen.find_ingredient_by_name!("onions", scope: account)
   end
 
   test "a list deleted in Bring! disappears and its ingredients fall back to the default", %{

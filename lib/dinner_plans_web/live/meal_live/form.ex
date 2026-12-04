@@ -506,6 +506,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
       name ->
         rows = length(ingredient_forms(form))
+        # "Onions" typed in Swedish becomes the row "Lök".
+        name = known_name(name, socket.assigns.ingredient_names) || name
 
         form =
           AshPhoenix.Form.add_form(form, :meal_ingredients,
@@ -603,9 +605,14 @@ defmodule DinnerPlansWeb.MealLive.Form do
       if query == "",
         do: [],
         else:
-          socket.assigns.ingredient_names
-          |> Enum.filter(&String.contains?(String.downcase(&1), query))
-          |> Enum.sort_by(&{!String.starts_with?(String.downcase(&1), query), &1})
+          for(
+            {name, aliases} <- socket.assigns.ingredient_names,
+            Enum.any?(aliases, &String.contains?(&1, query)),
+            do: {!Enum.any?(aliases, &String.starts_with?(&1, query)), name}
+          )
+          |> Enum.sort()
+          |> Enum.map(&elem(&1, 1))
+          |> Enum.uniq()
           |> Enum.take(6)
 
     assign(socket, :matches, matches)
@@ -622,17 +629,25 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   defp errors(form), do: AshPhoenix.Form.errors(form, format: :plaintext)
 
+  # Each name as shown, with every name it can be found by: both languages, lowercased.
   defp ingredient_names(scope) do
-    Kitchen.list_ingredients!(load: :name, query: [sort: :name], scope: scope)
-    |> Enum.map(& &1.name)
-    |> Enum.uniq()
+    for ingredient <- Kitchen.list_ingredients!(load: :name, scope: scope),
+        do:
+          {ingredient.name,
+           Enum.uniq(
+             Enum.map([ingredient.name | Map.values(ingredient.names)], &String.downcase/1)
+           )}
+  end
+
+  defp known_name(typed, names) do
+    typed = String.downcase(String.trim(typed || ""))
+    Enum.find_value(names, fn {name, aliases} -> if typed in aliases, do: name end)
   end
 
   # A heading row ("Sauce") names no ingredient.
   defp heading?(row), do: row[:ingredient_name].value in [nil, ""]
 
-  defp new_name?(name, names),
-    do: String.downcase(name || "") not in Enum.map(names, &String.downcase/1)
+  defp new_name?(name, names), do: !known_name(name, names)
 
   # The closest existing name to a new one, likely a typo or duplicate. 0.9 flags
   # "Cayene pepper" but not "Garlic powder" next to "Garlic".
@@ -640,8 +655,11 @@ defmodule DinnerPlansWeb.MealLive.Form do
     typed = String.downcase(String.trim(typed || ""))
 
     {score, name} =
-      names
-      |> Enum.map(&{String.jaro_distance(typed, String.downcase(&1)), &1})
+      for(
+        {name, aliases} <- names,
+        alias <- aliases,
+        do: {String.jaro_distance(typed, alias), name}
+      )
       |> Enum.max(fn -> {0, nil} end)
 
     # 1.0 is an exact match: an existing ingredient, nothing to suggest.

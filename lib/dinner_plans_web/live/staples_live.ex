@@ -134,9 +134,11 @@ defmodule DinnerPlansWeb.StaplesLive do
     )
   end
 
+  # Both languages' names: add_staple finds the ingredient by either.
   defp ingredient_names(scope) do
-    Kitchen.list_ingredients!(load: :name, query: [sort: :name], scope: scope)
-    |> Enum.map(& &1.name)
+    Kitchen.list_ingredients!(load: :name, scope: scope)
+    |> Enum.flat_map(&[&1.name | Map.values(&1.names)])
     |> Enum.uniq()
+    |> Enum.sort()
   end
 end
