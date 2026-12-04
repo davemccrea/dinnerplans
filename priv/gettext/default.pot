@@ -183,7 +183,7 @@ msgstr ""
 
 #: lib/dinner_plans_web/live/week_live.ex:593
 #, elixir-autogen, elixir-format
-msgid "Choose dinner"
+msgid "Add meal(s)"
 msgstr ""
 
 #: lib/dinner_plans_web/live/week_live.ex:818
@@ -285,7 +285,7 @@ msgstr ""
 
 #: lib/dinner_plans_web/live/week_live.ex:207
 #, elixir-autogen, elixir-format
-msgid "%{count} of 7 dinners planned"
+msgid "%{count} of 7 days planned"
 msgstr ""
 
 #: lib/dinner_plans_web/components/core_components.ex:549

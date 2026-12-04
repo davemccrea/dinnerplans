@@ -183,8 +183,8 @@ msgstr "%{from} – %{to}"
 
 #: lib/dinner_plans_web/live/week_live.ex:593
 #, elixir-autogen, elixir-format
-msgid "Choose dinner"
-msgstr "Välj middag"
+msgid "Add meal(s)"
+msgstr "Lägg till rätt(er)"
 
 #: lib/dinner_plans_web/live/week_live.ex:818
 #, elixir-autogen, elixir-format
@@ -285,8 +285,8 @@ msgstr "t.ex. Köttfärssås och spaghetti"
 
 #: lib/dinner_plans_web/live/week_live.ex:207
 #, elixir-autogen, elixir-format
-msgid "%{count} of 7 dinners planned"
-msgstr "%{count} av 7 middagar planerade"
+msgid "%{count} of 7 days planned"
+msgstr "%{count} av 7 dagar planerade"
 
 #: lib/dinner_plans_web/components/core_components.ex:549
 #, elixir-autogen, elixir-format

@@ -185,7 +185,7 @@ defmodule DinnerPlansWeb.WeekLive do
           data-transition={@step != :plan && "step-previous"}
           class={["tab gap-1", @step == :plan && "tab-active"]}
         >
-          {gettext("Dinners")} <span class="text-xs opacity-60">{@planned}/7</span>
+          {gettext("Meals")} <span class="text-xs opacity-60">{@planned}/7</span>
         </button>
         <button
           id="shop-tab"
@@ -212,7 +212,7 @@ defmodule DinnerPlansWeb.WeekLive do
             class={["progress w-full", (@planned == 7 && "progress-success") || "progress-primary"]}
             value={@planned}
             max="7"
-            aria-label={gettext("%{count} of 7 dinners planned", count: @planned)}
+            aria-label={gettext("%{count} of 7 days planned", count: @planned)}
           />
           <p
             :if={@planned == 7}
@@ -620,7 +620,7 @@ defmodule DinnerPlansWeb.WeekLive do
             {dinner_title(@dinners)}
           </span>
           <span :if={@dinners == []} class="flex items-center gap-1 text-sm text-base-content/40">
-            <.icon name="hero-plus-mini" class="size-4" /> {gettext("Choose dinner")}
+            <.icon name="hero-plus-mini" class="size-4" /> {gettext("Add meal(s)")}
           </span>
         </button>
         <button
