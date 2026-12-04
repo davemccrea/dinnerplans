@@ -1,6 +1,6 @@
 defmodule DinnerPlansWeb.WeekLive do
   @moduledoc """
-  The week in two steps: plan a dinner for each day, then shop:
+  The week in two steps: plan each day's dinner (one or more meals, or eating out), then shop:
   the chosen meals' ingredients and the staples in one list per shop, sent to Bring! in one go.
   Today's dinner sits on top, for the evening "what's for dinner?" look.
   """
@@ -48,6 +48,7 @@ defmodule DinnerPlansWeb.WeekLive do
        |> assign(
          monday: monday,
          picking: nil,
+         toggling: false,
          send_failed: nil,
          skip_planned: [],
          skip_ingredients: [],
@@ -72,16 +73,18 @@ defmodule DinnerPlansWeb.WeekLive do
 
     scope = socket.assigns.current_scope
     planned = Kitchen.list_week!(monday, load: :meal, scope: scope)
-    # A day's dinner is its meal, :eating_out, or nil when nothing is planned.
-    meals = Map.new(planned, &{&1.date, (&1.eating_out && :eating_out) || &1.meal})
-    days = for i <- 0..6, date = Date.add(monday, i), do: %{date: date, dinner: meals[date]}
+    # A day's dinners: its meals in the order added, one eating out, or none.
+    by_date = Enum.group_by(planned, & &1.date)
+
+    days =
+      for i <- 0..6, date = Date.add(monday, i), do: %{date: date, dinners: by_date[date] || []}
 
     socket
     |> assign(:days, days)
     # The planned dinners to choose from in Groceries.
     |> assign(
       :on_menu,
-      planned |> Enum.filter(& &1.meal) |> Enum.sort_by(& &1.date, Date)
+      Enum.filter(planned, & &1.meal)
     )
     |> assign(
       :shopping,
@@ -103,9 +106,14 @@ defmodule DinnerPlansWeb.WeekLive do
 
   defp tonights_dinner(days, scope) do
     case Enum.find(days, &(&1.date == Date.utc_today())) do
-      %{dinner: :eating_out} -> :eating_out
-      %{dinner: %{} = meal} -> Kitchen.get_meal!(meal.id, load: [files: []], scope: scope)
-      _ -> nil
+      %{dinners: [%{eating_out: true} | _]} ->
+        :eating_out
+
+      %{dinners: [_ | _] = dinners} ->
+        Enum.map(dinners, &Kitchen.get_meal!(&1.meal_id, load: [files: []], scope: scope))
+
+      _ ->
+        nil
     end
   end
 
@@ -113,9 +121,9 @@ defmodule DinnerPlansWeb.WeekLive do
   def render(assigns) do
     assigns =
       assign(assigns,
-        planned: Enum.count(assigns.days, & &1.dinner),
+        planned: Enum.count(assigns.days, &(&1.dinners != [])),
         to_send: to_send(assigns.shopping, assigns.skip_ingredients, assigns.changed),
-        picked: assigns.picking && planned_meal(assigns.days, assigns.picking)
+        on_day: assigns.picking && dinners_on(assigns.days, assigns.picking)
       )
 
     ~H"""
@@ -162,7 +170,7 @@ defmodule DinnerPlansWeb.WeekLive do
         </.button>
       </div>
 
-      <.tonight :if={@tonight} meal={@tonight} />
+      <.tonight :if={@tonight} dinner={@tonight} />
 
       <%!-- Only the step a tap would open carries a transition (page_transitions.js): one on
            the open step would wait for a change that never comes. --%>
@@ -232,7 +240,7 @@ defmodule DinnerPlansWeb.WeekLive do
               </span>
             </span>
             <ul class="menu list-col-grow w-full min-w-0 flex-nowrap p-0">
-              <.dinner date={day.date} meal={day.dinner} />
+              <.dinner date={day.date} dinners={day.dinners} />
             </ul>
           </li>
         </ul>
@@ -267,7 +275,7 @@ defmodule DinnerPlansWeb.WeekLive do
           <div class="flex flex-wrap gap-2">
             <.chip
               :for={planned <- @on_menu}
-              id={"shop-#{planned.date}"}
+              id={"shop-#{planned.id}"}
               on={planned.id not in @skip_planned}
               phx-click="toggle_planned"
               phx-value-id={planned.id}
@@ -436,7 +444,7 @@ defmodule DinnerPlansWeb.WeekLive do
               <span :if={@picking}>{weekday(@picking)} {@picking.day}</span>
             </h2>
             <p class="min-h-4 truncate text-xs text-base-content/50">
-              {@picked && gettext("Now: %{meal}", meal: dinner_title(@picked))}
+              {@on_day not in [nil, []] && gettext("Now: %{meal}", meal: dinner_title(@on_day))}
             </p>
           </div>
           <ul class="menu -mx-2 mb-2 w-auto p-0">
@@ -452,7 +460,7 @@ defmodule DinnerPlansWeb.WeekLive do
                   <span data-fly-title>{gettext("Eating out")}</span>
                 </span>
                 <.icon
-                  :if={@picked == :eating_out}
+                  :if={match?([%{eating_out: true} | _], @on_day)}
                   name="hero-check-mini"
                   class="size-4 text-success"
                 />
@@ -479,9 +487,9 @@ defmodule DinnerPlansWeb.WeekLive do
             </li>
             <li :for={{id, meal} <- @streams.choices} id={id}>
               <button
-                phx-click={JS.push("choose") |> hide_picker()}
+                phx-click={(@toggling && JS.push("choose")) || JS.push("choose") |> hide_picker()}
                 phx-value-meal={meal.id}
-                data-fly-to={@picking}
+                data-fly-to={!@toggling && @picking}
                 class="justify-between"
               >
                 <span class="flex flex-col items-start">
@@ -489,7 +497,7 @@ defmodule DinnerPlansWeb.WeekLive do
                   <.cooked meal={meal} />
                 </span>
                 <.icon
-                  :if={match?(%{id: id} when id == meal.id, @picked)}
+                  :if={Enum.any?(@on_day || [], &(&1.meal_id == meal.id))}
                   name="hero-check-mini"
                   class="size-4 text-success"
                 />
@@ -505,6 +513,15 @@ defmodule DinnerPlansWeb.WeekLive do
             <.icon name="hero-plus-mini" class="size-4" />
             {gettext("Add “%{title}” as a new meal", title: String.trim(@query))}
           </.link>
+          <.button
+            :if={@toggling}
+            id="picker-done"
+            variant="primary"
+            class="mt-3"
+            phx-click={hide_picker() |> JS.push("close_picker")}
+          >
+            {gettext("Done")}
+          </.button>
         </.focus_wrap>
         <button
           type="button"
@@ -530,21 +547,25 @@ defmodule DinnerPlansWeb.WeekLive do
     """
   end
 
-  attr :meal, :any, required: true, doc: "a meal, or :eating_out"
+  attr :dinner, :any, required: true, doc: "the meals, or :eating_out"
 
   defp tonight(assigns) do
     ~H"""
     <section id="tonight" class="card bg-primary text-primary-content">
       <div class="card-body gap-3 p-5">
         <p class="text-xs font-medium uppercase tracking-wider opacity-70">{gettext("Tonight")}</p>
-        <h2 class="text-2xl font-semibold tracking-tight">{dinner_title(@meal)}</h2>
-        <div :if={@meal != :eating_out} class="flex flex-wrap items-center gap-x-1 gap-y-2">
-          <.link navigate={~p"/meals/#{@meal}"} class="btn btn-sm mr-2">
+        <h2 class="text-2xl font-semibold tracking-tight">
+          {if @dinner == :eating_out,
+            do: gettext("Eating out"),
+            else: Enum.map_join(@dinner, " & ", & &1.title)}
+        </h2>
+        <div :if={@dinner != :eating_out} class="flex flex-wrap items-center gap-x-1 gap-y-2">
+          <.link :for={meal <- @dinner} navigate={~p"/meals/#{meal}"} class="btn btn-sm mr-2">
             <.icon name="hero-clipboard-document-list-mini" class="size-4" />
-            {gettext("Ingredients")}
+            {if length(@dinner) == 1, do: gettext("Ingredients"), else: meal.title}
           </.link>
           <a
-            :for={link <- @meal.links}
+            :for={link <- Enum.flat_map(@dinner, & &1.links)}
             href={link}
             target="_blank"
             rel="noopener noreferrer"
@@ -554,7 +575,7 @@ defmodule DinnerPlansWeb.WeekLive do
             <span class="truncate">{String.replace_prefix(URI.parse(link).host, "www.", "")}</span>
           </a>
           <a
-            :for={file <- @meal.files}
+            :for={file <- Enum.flat_map(@dinner, & &1.files)}
             href={~p"/files/#{file.id}"}
             target="_blank"
             class="inline-flex max-w-64 items-center gap-1.5 rounded-field px-2 py-1 text-sm opacity-75 transition hover:bg-primary-content/10 hover:opacity-100"
@@ -570,7 +591,7 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   attr :date, Date, required: true
-  attr :meal, :any, default: nil, doc: "a meal, :eating_out, or nil"
+  attr :dinners, :list, required: true, doc: "the day's planned days, with their meals"
 
   # A menu item with the day's dinner or "Choose dinner", and a clear button. The menu
   # highlights the whole item, clear button included.
@@ -584,17 +605,26 @@ defmodule DinnerPlansWeb.WeekLive do
           phx-value-date={@date}
           class="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
         >
-          <span :if={@meal == :eating_out} class="flex items-center gap-1.5 text-base-content/70">
+          <span
+            :if={match?([%{eating_out: true} | _], @dinners)}
+            class="flex items-center gap-1.5 text-base-content/70"
+          >
             <.icon name="hero-building-storefront-mini" class="size-4 shrink-0 opacity-60" />
             <span data-fly-title class="truncate font-medium">{gettext("Eating out")}</span>
           </span>
-          <span :if={is_map(@meal)} data-fly-title class="truncate font-medium">{@meal.title}</span>
-          <span :if={!@meal} class="flex items-center gap-1 text-sm text-base-content/40">
+          <span
+            :if={match?([%{eating_out: false} | _], @dinners)}
+            data-fly-title
+            class="truncate font-medium"
+          >
+            {dinner_title(@dinners)}
+          </span>
+          <span :if={@dinners == []} class="flex items-center gap-1 text-sm text-base-content/40">
             <.icon name="hero-plus-mini" class="size-4" /> {gettext("Choose dinner")}
           </span>
         </button>
         <button
-          :if={@meal}
+          :if={@dinners != []}
           id={"clear-#{@date}"}
           phx-click="clear"
           phx-value-date={@date}
@@ -660,8 +690,15 @@ defmodule DinnerPlansWeb.WeekLive do
      push_patch(socket, to: week_path(socket.assigns.monday, String.to_existing_atom(step)))}
   end
 
+  # A planned day's picker ticks meals on and off and stays open; an empty day's closes on
+  # the first choice.
   def handle_event("pick", %{"date" => date}, socket) do
-    {:noreply, socket |> assign(:picking, Date.from_iso8601!(date)) |> search("")}
+    date = Date.from_iso8601!(date)
+
+    {:noreply,
+     socket
+     |> assign(picking: date, toggling: dinners_on(socket.assigns.days, date) != [])
+     |> search("")}
   end
 
   def handle_event("search", %{"q" => q}, socket), do: {:noreply, search(socket, q)}
@@ -670,8 +707,18 @@ defmodule DinnerPlansWeb.WeekLive do
 
   # The picker keeps showing its day while it slides away.
   def handle_event("choose", %{"meal" => meal_id}, socket) do
-    Kitchen.plan_day!(socket.assigns.picking, meal_id, scope: socket.assigns.current_scope)
-    {:noreply, socket |> load_week() |> reset_search()}
+    %{picking: date, toggling: toggling, days: days, current_scope: scope} = socket.assigns
+
+    case Enum.find(dinners_on(days, date), &(&1.meal_id == meal_id)) do
+      nil -> Kitchen.plan_day!(date, meal_id, scope: scope)
+      planned -> Kitchen.unplan!(planned, scope: scope)
+    end
+
+    socket = load_week(socket)
+    # Open still: redraw the ticks, keeping the search.
+    if toggling,
+      do: {:noreply, search(socket, socket.assigns.query)},
+      else: {:noreply, reset_search(socket)}
   end
 
   def handle_event("eat_out", _params, socket) do
@@ -683,7 +730,9 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   def handle_event("clear", %{"date" => date}, socket) do
-    Kitchen.plan_day!(Date.from_iso8601!(date), nil, scope: socket.assigns.current_scope)
+    for planned <- dinners_on(socket.assigns.days, Date.from_iso8601!(date)),
+        do: Kitchen.unplan!(planned, scope: socket.assigns.current_scope)
+
     {:noreply, load_week(socket)}
   end
 
@@ -735,10 +784,10 @@ defmodule DinnerPlansWeb.WeekLive do
   defp toggle(list, value),
     do: if(value in list, do: List.delete(list, value), else: [value | list])
 
-  defp planned_meal(days, date), do: Enum.find(days, &(&1.date == date)).dinner
+  defp dinners_on(days, date), do: Enum.find(days, &(&1.date == date)).dinners
 
-  defp dinner_title(:eating_out), do: gettext("Eating out")
-  defp dinner_title(meal), do: meal.title
+  defp dinner_title([%{eating_out: true} | _]), do: gettext("Eating out")
+  defp dinner_title(dinners), do: Enum.map_join(dinners, " & ", & &1.meal.title)
 
   defp to_send(groups, skip, changed) do
     Enum.sum_by(groups, fn group ->

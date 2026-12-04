@@ -60,11 +60,14 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     # Choosing clears the search for next time.
     assert has_element?(view, "#choices button", "Soup")
 
-    # Reopening a planned day shows its meal, and choosing another swaps it.
+    # Reopening a planned day shows its meal, and ticking another swaps it.
     view |> element("#pick-2026-12-02") |> render_click()
     assert has_element?(view, "#meal-picker", "Now: Tacos")
     view |> element("#choices button", "Soup") |> render_click()
+    view |> element("#choices button", "Tacos") |> render_click()
+    view |> element("#picker-done") |> render_click()
     assert has_element?(view, "#day-2026-12-02", "Soup")
+    refute has_element?(view, "#day-2026-12-02", "Tacos")
 
     view |> element("#next-week") |> render_click()
     assert has_element?(view, "#day-2026-12-07")
@@ -74,6 +77,58 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     view |> element("#clear-2026-12-02") |> render_click()
     refute has_element?(view, "#day-2026-12-02", "Soup")
     refute has_element?(view, "#clear-2026-12-02")
+  end
+
+  test "a planned day's picker ticks several meals on and off", %{
+    account: account,
+    conn: conn,
+    soup: soup,
+    tacos: tacos
+  } do
+    Kitchen.plan_day!(~D[2026-12-02], soup.id, scope: account)
+    {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
+
+    view |> element("#pick-2026-12-02") |> render_click()
+    view |> element("#choices button", "Tacos") |> render_click()
+    assert has_element?(view, "#day-2026-12-02", "Soup & Tacos")
+    # Still open, with both ticked; still one day planned.
+    assert has_element?(view, "#picker-done")
+    assert has_element?(view, "#choices button .hero-check-mini")
+    assert has_element?(view, "#plan-tab", "1/7")
+
+    # Planning a meal the day has already doesn't plan it twice.
+    Kitchen.plan_day!(~D[2026-12-02], tacos.id, scope: account)
+    assert length(Kitchen.list_week!(~D[2026-11-30], scope: account)) == 2
+
+    # Both go on the shopping list.
+    view |> element("#shop-tab") |> render_click()
+    assert has_element?(view, "[phx-click=toggle_planned]", "Soup")
+    assert has_element?(view, "[phx-click=toggle_planned]", "Tacos")
+    view |> element("#plan-tab") |> render_click()
+
+    view |> element("#pick-2026-12-02") |> render_click()
+    view |> element("#choices button", "Soup") |> render_click()
+    refute has_element?(view, "#day-2026-12-02", "Soup")
+    assert has_element?(view, "#day-2026-12-02", "Tacos")
+
+    Kitchen.plan_day!(~D[2026-12-02], soup.id, scope: account)
+    view |> element("#clear-2026-12-02") |> render_click()
+    assert has_element?(view, "#plan-tab", "0/7")
+  end
+
+  test "tonight shows every meal planned for it", %{
+    account: account,
+    conn: conn,
+    soup: soup,
+    tacos: tacos
+  } do
+    Kitchen.plan_day!(Date.utc_today(), tacos.id, scope: account)
+    Kitchen.plan_day!(Date.utc_today(), soup.id, scope: account)
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "#tonight h2", "Tacos & Soup")
+    assert has_element?(view, ~s(#tonight a[href="/meals/#{soup.id}"]), "Soup")
+    assert has_element?(view, ~s(#tonight a[href="https://example.com/tacos"]))
   end
 
   test "choosing a meal for every day sorts the week", %{conn: conn, soup: soup} do
@@ -115,18 +170,25 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     assert has_element?(view, ~s(#tonight a[href="https://example.com/tacos"]))
   end
 
-  test "a day can be eating out instead of a meal", %{account: account, conn: conn, soup: soup} do
+  test "a day can be eating out instead of its meals", %{
+    account: account,
+    conn: conn,
+    soup: soup,
+    tacos: tacos
+  } do
     Kitchen.plan_day!(~D[2026-12-02], soup.id, scope: account)
+    Kitchen.plan_day!(~D[2026-12-02], tacos.id, scope: account)
     {:ok, view, _html} = live(conn, ~p"/?week=2026-12-02")
 
     view |> element("#pick-2026-12-02") |> render_click()
     view |> element("#eat-out") |> render_click()
     assert has_element?(view, "#day-2026-12-02", "Eating out")
     refute has_element?(view, "#day-2026-12-02", "Soup")
+    refute has_element?(view, "#day-2026-12-02", "Tacos")
     # It counts as planned but buys nothing.
     assert has_element?(view, "#plan-tab", "1/7")
     view |> element("#shop-tab") |> render_click()
-    refute has_element?(view, "#shop-2026-12-02")
+    refute has_element?(view, "[phx-click=toggle_planned]")
 
     view |> element("#plan-tab") |> render_click()
     view |> element("#pick-2026-12-02") |> render_click()

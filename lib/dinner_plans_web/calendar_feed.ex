@@ -1,16 +1,18 @@
 defmodule DinnerPlansWeb.CalendarFeed do
   @moduledoc """
-  Planned dinners as iCalendar (RFC 5545): one all-day event per dinner,
-  linking to its meal.
+  Planned dinners as iCalendar (RFC 5545): one all-day event per day, titled with its
+  meals and linking to the first.
   """
 
-  @doc "`dinners` are planned days with their meal loaded; `meal_url` turns a meal into its page's URL."
+  @doc "`dinners` are planned days with their meal loaded, sorted by date; `meal_url` turns a meal into its page's URL."
   def render(name, dinners, meal_url, now \\ DateTime.utc_now()) do
     stamp = Calendar.strftime(now, "%Y%m%dT%H%M%SZ")
 
     events =
-      Enum.flat_map(dinners, fn day ->
-        url = meal_url.(day.meal)
+      dinners
+      |> Enum.chunk_by(& &1.date)
+      |> Enum.flat_map(fn [day | _] = meals ->
+        urls = Enum.map(meals, &meal_url.(&1.meal))
 
         [
           "BEGIN:VEVENT",
@@ -18,9 +20,9 @@ defmodule DinnerPlansWeb.CalendarFeed do
           "DTSTAMP:#{stamp}",
           "DTSTART;VALUE=DATE:#{ics_date(day.date)}",
           "DTEND;VALUE=DATE:#{ics_date(Date.add(day.date, 1))}",
-          "SUMMARY:#{escape(day.meal.title)}",
-          "URL:#{url}",
-          "DESCRIPTION:#{escape(url)}",
+          "SUMMARY:#{escape(Enum.map_join(meals, " & ", & &1.meal.title))}",
+          "URL:#{hd(urls)}",
+          "DESCRIPTION:#{escape(Enum.join(urls, "\n"))}",
           "TRANSP:TRANSPARENT",
           "END:VEVENT"
         ]

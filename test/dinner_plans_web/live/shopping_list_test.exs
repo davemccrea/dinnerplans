@@ -151,7 +151,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
   } do
     view = open_shop(conn)
 
-    view |> element("#shop-2026-11-30") |> render_click()
+    view |> element("[phx-click=toggle_planned]", "Soup") |> render_click()
     assert has_element?(view, "#store-lidl li", "2")
     refute has_element?(view, "#store-lidl li", "1 + 2")
 

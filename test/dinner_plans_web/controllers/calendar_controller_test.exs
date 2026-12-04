@@ -12,6 +12,8 @@ defmodule DinnerPlansWeb.CalendarControllerTest do
     Kitchen.plan_day!(Date.add(today, -7), soup.id, scope: account)
     Kitchen.plan_day!(Date.add(today, 7), soup.id, scope: account)
     Kitchen.plan_day!(Date.add(today, 8), soup.id, scope: account)
+    bread = Kitchen.create_meal!(%{title: "Bread"}, scope: account)
+    Kitchen.plan_day!(Date.add(today, 7), bread.id, scope: account)
     Kitchen.plan_day!(today, nil, %{eating_out: true}, scope: account)
     tacos = Kitchen.create_meal!(%{title: "Tacos"}, scope: other)
     Kitchen.plan_day!(today, tacos.id, scope: other)
@@ -22,6 +24,8 @@ defmodule DinnerPlansWeb.CalendarControllerTest do
     assert body =~ "X-WR-CALNAME:Dinners\r\n"
     assert length(String.split(body, "BEGIN:VEVENT")) == 3
     assert body =~ "SUMMARY:Soup\\, with bread\r\n"
+    # A day's meals share one event.
+    assert body =~ "SUMMARY:Soup\\, with bread & Bread\r\n"
     assert body =~ "DTSTART;VALUE=DATE:#{Calendar.strftime(Date.add(today, -7), "%Y%m%d")}"
     assert body =~ "URL:#{url(~p"/meals/#{soup}")}\r\n"
     refute body =~ "Tacos"

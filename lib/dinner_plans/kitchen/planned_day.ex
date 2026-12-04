@@ -1,6 +1,7 @@
 defmodule DinnerPlans.Kitchen.PlannedDay do
   @moduledoc """
-  The dinner planned for one date: a meal, or eating out. Deleting the meal empties the day.
+  One dinner planned for a date: a meal, or eating out. A date can hold several meals
+  (curry and naan) but eating out stands alone. Deleting the meal takes it off its days.
   """
   use Ash.Resource,
     otp_app: :dinner_plans,
@@ -13,16 +14,17 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
     repo DinnerPlans.Repo
 
     references do
-      reference :meal, on_delete: :nilify
+      reference :meal, on_delete: :delete
     end
   end
 
   actions do
-    defaults [:read]
+    defaults [:read, :destroy]
 
     read :week do
       argument :monday, :date, allow_nil?: false
       filter expr(date >= ^arg(:monday) and date <= date_add(^arg(:monday), 6, :day))
+      prepare build(sort: [date: :asc, inserted_at: :asc])
     end
 
     read :dinners do
@@ -30,14 +32,13 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
       argument :from, :date, allow_nil?: false
       argument :to, :date, allow_nil?: false
       filter expr(date >= ^arg(:from) and date <= ^arg(:to) and not is_nil(meal_id))
-      prepare build(load: [:meal], sort: [date: :asc])
+      prepare build(load: [:meal], sort: [date: :asc, inserted_at: :asc])
     end
 
     create :plan do
+      description "Adds a meal to the date, or makes it eating out."
       accept [:date, :meal_id, :eating_out]
-      upsert? true
-      upsert_identity :unique_date
-      upsert_fields [:meal_id, :eating_out]
+      change DinnerPlans.Kitchen.Changes.MakeRoom
     end
 
     action :shopping_list, {:array, :map} do
@@ -83,15 +84,14 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
     attribute :account_id, :uuid, allow_nil?: false
     attribute :date, :date, allow_nil?: false, public?: true
 
-    # Not cooking at home. Planning a meal or clearing the day sets it back to false.
+    # Not cooking at home, instead of any meal.
     attribute :eating_out, :boolean, allow_nil?: false, default: false, public?: true
+
+    # Keeps a day's meals in the order they were added.
+    create_timestamp :inserted_at
   end
 
   relationships do
     belongs_to :meal, DinnerPlans.Kitchen.Meal, public?: true
-  end
-
-  identities do
-    identity :unique_date, [:date]
   end
 end
