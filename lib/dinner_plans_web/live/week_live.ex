@@ -78,7 +78,10 @@ defmodule DinnerPlansWeb.WeekLive do
   defp assign_sent_week(socket, sent_week) do
     %{monday: monday, current_scope: scope} = socket.assigns
     whole = Kitchen.shopping_list!(monday, [], true, scope: scope)
-    assign(socket, sent_week: sent_week, changed: SentWeek.changed(sent_week, whole))
+    changed = SentWeek.changed(sent_week, whole)
+    # On Bring! already, as it is now: nothing to tick or send.
+    sent = MapSet.new((sent_week && sent_week.sent_ids) || []) |> MapSet.difference(changed)
+    assign(socket, sent_week: sent_week, changed: changed, sent: sent)
   end
 
   defp tonights_dinner(days, scope) do
@@ -307,7 +310,13 @@ defmodule DinnerPlansWeb.WeekLive do
               id={"item-#{item.ingredient.id}"}
               class="list-row items-center py-1.5"
             >
+              <.icon
+                :if={item.ingredient.id in @sent}
+                name="hero-check-circle-solid"
+                class="size-5 text-success"
+              />
               <.input
+                :if={item.ingredient.id not in @sent}
                 type="checkbox"
                 id={"shop-item-#{item.ingredient.id}"}
                 name="shop_item"
@@ -322,13 +331,20 @@ defmodule DinnerPlansWeb.WeekLive do
               >
                 <span class={[
                   "truncate transition-opacity",
-                  item.ingredient.id in @skip_ingredients && "line-through opacity-40"
+                  item.ingredient.id in @skip_ingredients && "line-through opacity-40",
+                  item.ingredient.id in @sent && "text-base-content/50"
                 ]}>
                   {item.ingredient.name}
                   <span :if={item.amount} class="text-sm text-base-content/50">· {item.amount}</span>
                 </span>
                 <span :if={item.staple?} class="badge badge-ghost badge-xs shrink-0">
                   {gettext("staple")}
+                </span>
+                <span
+                  :if={item.ingredient.id in @sent}
+                  class="badge badge-success badge-soft badge-xs shrink-0"
+                >
+                  {gettext("sent")}
                 </span>
                 <span
                   :if={@sent_week && item.ingredient.id in @changed}

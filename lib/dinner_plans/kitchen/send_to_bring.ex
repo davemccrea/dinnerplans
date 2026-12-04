@@ -50,9 +50,18 @@ defmodule DinnerPlans.Kitchen.SendToBring do
     with {:ok, session} <- Accounts.bring_session(context.tenant),
          {:ok, groups} <- drop_listed_staples(session, groups),
          :ok <- save_groups(session, groups) do
-      count = groups |> Enum.map(&length(&1.items)) |> Enum.sum()
+      ids = for group <- groups, item <- group.items, do: item.ingredient.id
       sent_before = (sent_week && sent_week.item_count) || 0
-      Kitchen.record_sent_week!(monday, sent_before + count, SentWeek.snapshot(whole), opts)
+      sent_ids = Enum.uniq(((sent_week && sent_week.sent_ids) || []) ++ ids)
+
+      Kitchen.record_sent_week!(
+        monday,
+        sent_before + length(ids),
+        SentWeek.snapshot(whole),
+        %{sent_ids: sent_ids},
+        opts
+      )
+
       :ok
     end
   end

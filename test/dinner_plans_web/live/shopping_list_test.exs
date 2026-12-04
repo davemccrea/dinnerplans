@@ -123,13 +123,24 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert has_element?(view, "#sent", "Sent 4 items")
   end
 
-  test "items left off a send don't come back as new", %{conn: conn, gochujang: gochujang} do
+  test "items left off a send don't come back as new", %{
+    account: account,
+    conn: conn,
+    gochujang: gochujang
+  } do
     view = open_shop(conn)
     view |> element("#shop-item-#{gochujang.id}") |> render_click()
     view |> element("#send-to-bring") |> render_click()
 
     view = open_shop(conn)
     assert has_element?(view, "#sent")
+
+    # Onions went to Bring!; Gochujang was left off, so it keeps its checkbox.
+    onions = Kitchen.find_ingredient_by_name!("Onions", scope: account)
+    assert has_element?(view, "#item-#{onions.id}", "sent")
+    refute has_element?(view, "#shop-item-#{onions.id}")
+    refute has_element?(view, "#item-#{gochujang.id}", "sent")
+    assert has_element?(view, "#shop-item-#{gochujang.id}")
   end
 
   test "unticked days and ingredients stay off the Bring! list", %{

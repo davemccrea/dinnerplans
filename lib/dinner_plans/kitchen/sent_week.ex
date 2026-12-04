@@ -1,8 +1,8 @@
 defmodule DinnerPlans.Kitchen.SentWeek do
   @moduledoc """
-  When a week's shopping list was last sent to Bring!, how many items went, and a
-  snapshot of the whole list then (every dinner and staple, ingredient id => amount),
-  so a later send only puts out what is new or changed.
+  When a week's shopping list was last sent to Bring!, how many items went, which
+  ingredients they were, and a snapshot of the whole list then (every dinner and
+  staple, ingredient id => amount), so a later send only puts out what is new or changed.
   """
   use Ash.Resource,
     otp_app: :dinner_plans,
@@ -18,10 +18,10 @@ defmodule DinnerPlans.Kitchen.SentWeek do
     defaults [:read, :destroy]
 
     create :record do
-      accept [:monday, :item_count, :items]
+      accept [:monday, :item_count, :items, :sent_ids]
       upsert? true
       upsert_identity :unique_monday
-      upsert_fields [:item_count, :items, :sent_at]
+      upsert_fields [:item_count, :items, :sent_ids, :sent_at]
       change set_attribute(:sent_at, &DateTime.utc_now/0)
     end
   end
@@ -38,6 +38,8 @@ defmodule DinnerPlans.Kitchen.SentWeek do
     attribute :item_count, :integer, allow_nil?: false, public?: true
     # Empty for weeks sent before snapshots, so all of their list counts as changed.
     attribute :items, :map, allow_nil?: false, default: %{}, public?: true
+    # Every ingredient put on Bring! for the week, over all its sends.
+    attribute :sent_ids, {:array, :uuid}, allow_nil?: false, default: [], public?: true
     attribute :sent_at, :utc_datetime_usec, allow_nil?: false, public?: true
   end
 
