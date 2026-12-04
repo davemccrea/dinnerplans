@@ -44,13 +44,8 @@ reset-db:
 seed-db:
     mix run priv/repo/seeds.exs
 
-# Bump the version (patch, minor or major; asks if not given), tag, push and deploy
-[group('deploy')]
-deploy *bump:
-    scripts/deploy.sh {{ bump }}
-
 # Pull the latest code and rebuild and restart the app (run on the server)
 [group('server')]
-update:
+deploy:
     git pull --ff-only
     docker compose up -d --build
