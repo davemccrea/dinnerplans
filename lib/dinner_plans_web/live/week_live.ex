@@ -36,7 +36,12 @@ defmodule DinnerPlansWeb.WeekLive do
   @impl true
   def handle_params(params, _uri, socket) do
     monday = Date.beginning_of_week(parse_date(params["week"]) || Date.utc_today())
-    socket = assign(socket, :step, if(params["step"] == "groceries", do: :shop, else: :plan))
+
+    socket =
+      assign(socket,
+        step: if(params["step"] == "groceries", do: :shop, else: :plan),
+        just_sent: false
+      )
 
     # Switching step keeps what's ticked; only another week starts afresh.
     if socket.assigns[:monday] == monday do
@@ -213,12 +218,21 @@ defmodule DinnerPlansWeb.WeekLive do
 
       <div :if={@step == :plan} id="plan-step" class="step-panel space-y-4 pb-24">
         <div class="space-y-1">
-          <progress
-            class={["progress w-full", (@planned == 7 && "progress-success") || "progress-primary"]}
-            value={@planned}
-            max="7"
+          <%!-- Not a <progress>: its value can't transition, and this one fills as days are planned. --%>
+          <div
+            id="week-progress"
+            role="progressbar"
+            aria-valuenow={@planned}
+            aria-valuemin="0"
+            aria-valuemax="7"
             aria-label={gettext("%{count} of 7 days planned", count: @planned)}
-          />
+            class="h-2 w-full overflow-hidden rounded-box bg-base-content/20"
+          >
+            <div
+              class={["week-progress-fill h-full", (@planned == 7 && "bg-success") || "bg-primary"]}
+              style={"width: #{@planned / 7 * 100}%"}
+            />
+          </div>
           <p
             :if={@planned == 7}
             id="week-sorted"
@@ -229,7 +243,7 @@ defmodule DinnerPlansWeb.WeekLive do
             }
             class="flex items-center gap-1 text-sm font-medium text-success"
           >
-            <.icon name="hero-sparkles-mini" class="size-4" /> {gettext("Week sorted.")}
+            <.icon name="hero-sparkles-mini" class="sparkle-pop size-4" /> {gettext("Week sorted.")}
           </p>
         </div>
 
@@ -378,14 +392,16 @@ defmodule DinnerPlansWeb.WeekLive do
           </h3>
           <ul class="list rounded-box border border-base-300 bg-base-100">
             <li
-              :for={item <- group.items}
+              :for={{item, i} <- Enum.with_index(group.items)}
               id={"item-#{item.ingredient.id}"}
               class="group list-row items-center py-1.5"
+              style={"--i: #{i}"}
             >
+              <%!-- Pops in, down the list, only just after a send. --%>
               <.icon
                 :if={item.ingredient.id in @sent}
                 name="hero-check-circle-solid"
-                class="size-5 text-success"
+                class={["size-5 text-success", @just_sent && "sent-pop"]}
               />
               <.input
                 :if={item.ingredient.id not in @sent}
@@ -863,7 +879,7 @@ defmodule DinnerPlansWeb.WeekLive do
              scope: socket.assigns.current_scope
            ) do
         :ok ->
-          socket |> assign(:send_failed, nil) |> load_week()
+          socket |> assign(send_failed: nil, just_sent: true) |> load_week()
 
         {:error, error} ->
           assign(socket, :send_failed, %{
