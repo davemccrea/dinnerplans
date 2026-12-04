@@ -161,6 +161,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
             <.inputs_for :let={row} field={@form[:meal_ingredients]} skip_hidden>
               <label
                 id={"ingredient-#{row.index}"}
+                for={!heading?(row) && "ingredient-#{row.index}-details"}
                 data-row
                 class={[
                   "group input join-item h-auto min-h-(--size) w-full flex-wrap gap-0 pr-1 focus-within:z-10",
@@ -202,18 +203,25 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   data-details
                   class="h-10 min-w-0 flex-1 font-semibold"
                 />
-                <input
-                  :if={!heading?(row)}
-                  type="hidden"
-                  id={"ingredient-#{row.index}-name"}
-                  name={row[:ingredient_name].name}
-                  value={row[:ingredient_name].value}
-                />
                 <span
                   :if={!heading?(row)}
                   class="flex w-1/2 min-w-0 shrink-0 items-center gap-2 font-medium"
                 >
-                  <span class="truncate">{row[:ingredient_name].value}</span>
+                  <%!-- Validated on blur, so the custom badge and "Did you mean" don't flicker
+                       while typing a new name --%>
+                  <input
+                    type="text"
+                    id={"ingredient-#{row.index}-name"}
+                    name={row[:ingredient_name].name}
+                    value={row[:ingredient_name].value}
+                    aria-label={gettext("Ingredient")}
+                    required
+                    autocomplete="off"
+                    enterkeyhint="next"
+                    phx-debounce="blur"
+                    data-details
+                    class="h-10 min-w-0 flex-1 truncate"
+                  />
                   <button
                     :if={custom?(row[:ingredient_name].value, @catalog_names)}
                     type="button"

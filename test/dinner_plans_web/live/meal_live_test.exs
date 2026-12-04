@@ -46,6 +46,25 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert meal.links == ["https://b.example"]
   end
 
+  test "renames a row's ingredient", %{account: account, conn: conn} do
+    [meal] = Kitchen.list_meals!(scope: account)
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}/edit")
+
+    view
+    |> form("#meal-form", %{
+      "meal" => %{"meal_ingredients" => %{"0" => %{"ingredient_name" => "Onions"}}}
+    })
+    |> render_change()
+
+    refute has_element?(view, "#ingredient-0 .badge", "custom")
+
+    {:ok, _show, _html} =
+      view |> form("#meal-form") |> render_submit() |> follow_redirect(conn)
+
+    meal = Kitchen.get_meal!(meal.id, load: [meal_ingredients: :ingredient_name], scope: account)
+    assert [%{ingredient_name: "Onions"}] = meal.meal_ingredients
+  end
+
   test "marks a row's ingredient as had at home, and back", %{account: account, conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/meals/new")
     view |> element("#ingredient-rows") |> render_hook("add_ingredient", %{name: "Onions"})
