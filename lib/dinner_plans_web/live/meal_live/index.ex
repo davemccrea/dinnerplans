@@ -14,7 +14,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
   @impl true
   def handle_params(params, _uri, socket) do
     q = params["q"] || ""
-    sort = if Map.has_key?(sorts(), params["sort"]), do: params["sort"], else: "title"
+    sort = if List.keymember?(sorts(), params["sort"], 0), do: params["sort"], else: "title"
     order = if params["order"] in ~w(asc desc), do: params["order"], else: default_order(sort)
 
     page =
@@ -67,53 +67,46 @@ defmodule DinnerPlansWeb.MealLive.Index do
   defp flip("asc"), do: "desc"
   defp flip("desc"), do: "asc"
 
-  defp default_order(sort), do: sorts()[sort] |> elem(3)
+  defp default_order(sort), do: List.keyfind(sorts(), sort, 0) |> elem(4)
 
-  defp order_label(sort, "asc"), do: sorts()[sort] |> elem(1)
-  defp order_label(sort, "desc"), do: sorts()[sort] |> elem(2)
+  defp order_label(sort, "asc"), do: List.keyfind(sorts(), sort, 0) |> elem(2)
+  defp order_label(sort, "desc"), do: List.keyfind(sorts(), sort, 0) |> elem(3)
 
-  defp sorted_value(%{kcal: kcal}, "kcal") when kcal != nil,
+  # What the list is sorted by; the ≈ ones are Claude's estimates.
+  defp sort_value(%{kcal: kcal}, "kcal") when kcal != nil,
     do: "≈ " <> gettext("%{n} kcal", n: kcal)
 
-  defp sorted_value(%{protein_g: g}, "protein_g") when g != nil,
+  defp sort_value(%{protein_g: g}, "protein_g") when g != nil,
     do: "≈ " <> gettext("%{n} g", n: g)
 
-  defp sorted_value(%{protein_g: g, kcal: kcal}, "protein_per_100_kcal") when kcal != nil,
+  defp sort_value(%{protein_g: g, kcal: kcal}, "protein_per_100_kcal") when kcal != nil,
     do: "≈ " <> gettext("%{n} g/100 kcal", n: Float.round(g * 100 / kcal, 1))
 
-  defp sorted_value(_meal, _sort), do: nil
+  defp sort_value(%{times_cooked: 0}, "times_cooked"), do: gettext("Never cooked")
 
-  # What the list is sorted by, when it's a plain count rather than an estimate.
-  defp counted_value(%{times_cooked: 0}, "times_cooked"), do: gettext("Never cooked")
-
-  defp counted_value(%{times_cooked: n}, "times_cooked"),
+  defp sort_value(%{times_cooked: n}, "times_cooked"),
     do: ngettext("Cooked once", "Cooked %{count} times", n)
 
-  defp counted_value(%{last_cooked_on: nil}, "last_cooked_on"), do: gettext("Never cooked")
+  defp sort_value(%{last_cooked_on: nil}, "last_cooked_on"), do: gettext("Never cooked")
 
-  defp counted_value(%{ingredient_count: n}, "ingredient_count") when n > 0,
+  defp sort_value(%{ingredient_count: n}, "ingredient_count") when n > 0,
     do: ngettext("1 ingredient", "%{count} ingredients", n)
 
-  defp counted_value(_meal, _sort), do: nil
+  defp sort_value(_meal, _sort), do: nil
 
-  # Field => {label, ascending label, descending label, natural order}
+  # {field, label, ascending label, descending label, natural order}, in menu order
   defp sorts do
-    %{
-      "title" => {gettext("Name"), gettext("A–Z"), gettext("Z–A"), "asc"},
-      "times_cooked" => {gettext("Times cooked"), gettext("Least"), gettext("Most"), "desc"},
-      "last_cooked_on" =>
-        {gettext("Last cooked"), gettext("Longest ago"), gettext("Most recent"), "asc"},
-      "ingredient_count" => {gettext("Ingredients"), gettext("Fewest"), gettext("Most"), "asc"},
-      "kcal" => {gettext("Calories"), gettext("Fewest"), gettext("Most"), "asc"},
-      "protein_g" => {gettext("Protein"), gettext("Least"), gettext("Most"), "desc"},
-      "protein_per_100_kcal" =>
-        {gettext("Protein per calorie"), gettext("Least"), gettext("Most"), "desc"}
-    }
-  end
-
-  defp sort_options do
-    ~w(title times_cooked last_cooked_on ingredient_count kcal protein_g protein_per_100_kcal)
-    |> Enum.map(&{sorts()[&1] |> elem(0), &1})
+    [
+      {"title", gettext("Name"), gettext("A–Z"), gettext("Z–A"), "asc"},
+      {"times_cooked", gettext("Times cooked"), gettext("Least"), gettext("Most"), "desc"},
+      {"last_cooked_on", gettext("Last cooked"), gettext("Longest ago"), gettext("Most recent"),
+       "asc"},
+      {"ingredient_count", gettext("Ingredients"), gettext("Fewest"), gettext("Most"), "asc"},
+      {"kcal", gettext("Calories"), gettext("Fewest"), gettext("Most"), "asc"},
+      {"protein_g", gettext("Protein"), gettext("Least"), gettext("Most"), "desc"},
+      {"protein_per_100_kcal", gettext("Protein per calorie"), gettext("Least"), gettext("Most"),
+       "desc"}
+    ]
   end
 
   @impl true
@@ -139,7 +132,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
             type="select"
             name="sort"
             value={@sort}
-            options={sort_options()}
+            options={for {field, label, _, _, _} <- sorts(), do: {label, field}}
             aria-label={gettext("Sort meals by")}
             class="select w-auto"
             wrapper_class="fieldset mb-2"
@@ -194,18 +187,14 @@ defmodule DinnerPlansWeb.MealLive.Index do
                 class="whitespace-nowrap text-sm font-normal tabular-nums text-base-content/60"
               />
               <span
-                :if={counted_value(meal, @sort)}
+                :if={sort_value(meal, @sort)}
                 class="whitespace-nowrap text-sm font-normal tabular-nums text-base-content/60"
+                title={
+                  @sort in ~w(kcal protein_g protein_per_100_kcal) &&
+                    gettext("Estimated by Claude from the ingredients, per serving. Approximate.")
+                }
               >
-                {counted_value(meal, @sort)}
-              </span>
-              <%!-- What the list is sorted by, marked as Claude's estimate --%>
-              <span
-                :if={sorted_value(meal, @sort)}
-                class="whitespace-nowrap text-sm font-normal tabular-nums text-base-content/60"
-                title={gettext("Estimated by Claude from the ingredients, per serving. Approximate.")}
-              >
-                {sorted_value(meal, @sort)}
+                {sort_value(meal, @sort)}
               </span>
               <span
                 :if={meal.ingredient_count == 0}

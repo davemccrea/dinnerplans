@@ -85,11 +85,8 @@ defmodule DinnerPlans.Kitchen.Meal do
               [last_cooked_on: if(dir == :asc, do: :asc_nils_first, else: :desc_nils_last)]
 
             # Meals without an estimate last, whichever way.
-            field when field in [:kcal, :protein_g, :protein_per_100_kcal] ->
-              [{field, if(dir == :asc, do: :asc_nils_last, else: :desc_nils_last)}]
-
             field ->
-              [{field, dir}]
+              [{field, if(dir == :asc, do: :asc_nils_last, else: :desc_nils_last)}]
           end
 
         Ash.Query.sort(query, sort ++ [title: :asc])
