@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.11.0 (2026-12-05)
+
+**Meals**
+- You can now rename an ingredient right where it sits in a meal's ingredient list, without removing it and adding it again.
+
 ## v0.10.0 (2026-12-05)
 
 **Meals**
