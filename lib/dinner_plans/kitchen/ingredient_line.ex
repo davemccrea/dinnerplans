@@ -24,6 +24,14 @@ defmodule DinnerPlans.Kitchen.IngredientLine do
         do: parse(line)
   end
 
+  @spoonful Regex.compile!(
+              "^[\\d\\s½⅓⅔¼¾⅛.,/–-]*(?:tsp|tbsp|teaspoons?|tablespoons?|tsk|msk|krm|pinch(?:es)?|nypa|dash)\\.?$",
+              "iu"
+            )
+
+  @doc "Whether `amount` is measured in spoons or pinches: the recipe's business, not the shop's."
+  def spoonful?(amount), do: amount =~ @spoonful
+
   def parse(line) do
     case Regex.run(@line, line, capture: :all_but_first) do
       [amount, name] -> {String.trim(amount), String.trim(name)}

@@ -30,7 +30,8 @@ defmodule DinnerPlansWeb.ShoppingListTest do
             %{ingredient_name: "Onions", amount: "2"},
             # Headings group a meal's rows; they never reach the list.
             %{heading: "Sauce"},
-            %{ingredient_name: "Gochujang"}
+            # A spoonful is the recipe's business; Bring! gets just the name.
+            %{ingredient_name: "Gochujang", amount: "1 msk"}
           ]
         },
         scope: account

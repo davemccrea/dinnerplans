@@ -7,6 +7,7 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
   use Ash.Resource.Actions.Implementation
 
   alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.IngredientLine
 
   @impl true
   def run(input, _opts, context) do
@@ -26,7 +27,11 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
       |> Enum.reject(&is_nil(&1.ingredient))
       |> Enum.group_by(& &1.ingredient.id)
       |> Enum.map(fn {_id, [first | _] = rows} ->
-        amounts = rows |> Enum.map(& &1.amount) |> Enum.reject(&is_nil/1)
+        # "1 tbsp" sugar is no use in a shop, so only buyable amounts go along.
+        amounts =
+          rows
+          |> Enum.map(& &1.amount)
+          |> Enum.reject(&(is_nil(&1) or IngredientLine.spoonful?(&1)))
 
         %{
           ingredient: first.ingredient,

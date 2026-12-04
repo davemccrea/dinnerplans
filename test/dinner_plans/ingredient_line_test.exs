@@ -21,6 +21,14 @@ defmodule DinnerPlans.Kitchen.IngredientLineTest do
     end
   end
 
+  test "knows a spoonful from a shop's amount" do
+    for amount <- ["1 tbsp", "½ tsk", "1-2 msk.", "1 krm", "pinch", "2 Tablespoons", "1 nypa"],
+        do: assert(IngredientLine.spoonful?(amount), amount)
+
+    for amount <- ["400 g", "2 dl", "1", "2 cloves", "1 burk"],
+        do: refute(IngredientLine.spoonful?(amount), amount)
+  end
+
   test "takes every non-blank line, without bullets or list numbers" do
     text = "- 400 g mince\r\n\n• 1 onion\n▢ salt\n2. 1.5 dl milk\n  "
 

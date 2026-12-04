@@ -498,7 +498,7 @@ defmodule DinnerPlansWeb.WeekLive do
               >
                 <span class="flex flex-col items-start">
                   <span data-fly-title>{meal.title}</span>
-                  <.cooked meal={meal} />
+                  <.cooked meal={meal} count={false} />
                 </span>
                 <.icon
                   :if={Enum.any?(@on_day || [], &(&1.meal_id == meal.id))}
@@ -823,7 +823,7 @@ defmodule DinnerPlansWeb.WeekLive do
     |> stream(
       :choices,
       Kitchen.search_meals!(q,
-        load: [:times_cooked, :last_cooked_on],
+        load: [:last_cooked_on],
         scope: socket.assigns.current_scope
       ),
       reset: true
