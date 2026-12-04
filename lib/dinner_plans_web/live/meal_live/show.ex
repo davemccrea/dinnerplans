@@ -23,40 +23,43 @@ defmodule DinnerPlansWeb.MealLive.Show do
     end
   end
 
-  defp load(socket, meal), do: socket |> assign(:page_title, meal.title) |> assign(:meal, meal)
+  defp load(socket, meal), do: assign(socket, :meal, meal)
 
   @impl true
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:meals}>
-      <%!-- Up to the list, as an iOS back button; slides back (page_transitions.js). --%>
-      <.link
-        id="back-to-meals"
-        navigate={~p"/meals"}
-        class="btn btn-ghost btn-sm -mb-4 -ml-3 gap-0.5 px-2 text-base-content/70"
-      >
-        <.icon name="hero-chevron-left-mini" class="size-5" />
-        {gettext("Meals")}
-      </.link>
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <h1 class="text-2xl font-semibold tracking-tight">{@meal.title}</h1>
-          <p id="meal-cooked"><.cooked meal={@meal} /></p>
+      <header>
+        <%!-- Up to the list, as an iOS back button; slides back (page_transitions.js).
+             -ml-2 cancels the chevron's own left inset so its tip lines up with the title. --%>
+        <.link
+          id="back-to-meals"
+          navigate={~p"/meals"}
+          class="-ml-2 mb-1 inline-flex items-center text-sm text-base-content/60 transition-colors hover:text-base-content"
+        >
+          <.icon name="hero-chevron-left-mini" class="size-5" />
+          {gettext("Meals")}
+        </.link>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-semibold tracking-tight">{@meal.title}</h1>
+            <p id="meal-cooked"><.cooked meal={@meal} /></p>
+          </div>
+          <div class="flex shrink-0 gap-2">
+            <.button id="edit-meal" navigate={~p"/meals/#{@meal}/edit"}>
+              {gettext("Edit")}
+            </.button>
+            <.button
+              id="delete-meal"
+              variant="soft-error"
+              phx-click="delete"
+              data-confirm={gettext("Delete this meal?")}
+            >
+              {gettext("Delete")}
+            </.button>
+          </div>
         </div>
-        <div class="flex shrink-0 gap-2">
-          <.button id="edit-meal" navigate={~p"/meals/#{@meal}/edit"}>
-            {gettext("Edit")}
-          </.button>
-          <.button
-            id="delete-meal"
-            variant="soft-error"
-            phx-click="delete"
-            data-confirm={gettext("Delete this meal?")}
-          >
-            {gettext("Delete")}
-          </.button>
-        </div>
-      </div>
+      </header>
 
       <section :if={@meal.meal_ingredients != []} id="meal-ingredients">
         <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Ingredients")}</h2>
