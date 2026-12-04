@@ -1,5 +1,5 @@
 defmodule DinnerPlans.Claude do
-  @moduledoc "Asks the Claude API for a meal's ingredients. Off unless DINNER_PLANS_ANTHROPIC_API_KEY is set."
+  @moduledoc "Asks the Claude API for a meal's ingredients and nutrition. Off unless DINNER_PLANS_ANTHROPIC_API_KEY is set."
 
   @schema %{
     type: "object",
@@ -15,6 +15,13 @@ defmodule DinnerPlans.Claude do
       }
     },
     required: ["ingredients"],
+    additionalProperties: false
+  }
+
+  @nutrition_schema %{
+    type: "object",
+    properties: Map.new(~w(kcal protein_g carbs_g fat_g fiber_g), &{&1, %{type: "number"}}),
+    required: ~w(kcal protein_g carbs_g fat_g fiber_g),
     additionalProperties: false
   }
 
@@ -71,21 +78,45 @@ defmodule DinnerPlans.Claude do
     #{Enum.join(leave_off, "\n")}
     """
 
+    with {:ok, text} <- ask(system, task, @schema), do: decode_ingredients(text)
+  end
+
+  @doc """
+  Estimated calories and grams of protein, carbs, fat and fiber per serving of a meal,
+  from `input`: its servings and ingredient rows, as `Kitchen.Changes.NutritionInput` writes them.
+  """
+  def estimate_nutrition(input) do
+    system = """
+    You estimate the nutrition of a family's home-cooked dinner from its ingredient list, as a dietitian would.
+    Amounts are what the household buys for the whole dish. Where a row has no amount, assume a typical amount for the dish, and leave out anything only listed for the shopping, like salt to taste.
+    Give whole numbers per serving: kcal, and grams of protein, carbohydrate, fat and dietary fibre.
+    """
+
+    with {:ok, text} <- ask(system, input, @nutrition_schema) do
+      case JSON.decode(text || "") do
+        {:ok, %{"kcal" => _} = numbers} ->
+          {:ok, Map.new(numbers, fn {k, v} -> {String.to_existing_atom(k), round(v)} end)}
+
+        _ ->
+          {:error, "Claude's answer wasn't nutrition"}
+      end
+    end
+  end
+
+  defp ask(system, task, schema) do
     body = %{
       model: "claude-opus-5-5",
       max_tokens: 16_000,
       # A refusal on a dinner is a false positive; let the API retry another model.
       fallbacks: "default",
-      output_config: %{effort: "low", format: %{type: "json_schema", schema: @schema}},
+      output_config: %{effort: "low", format: %{type: "json_schema", schema: schema}},
       system: system,
       messages: [%{role: "user", content: task}]
     }
 
     case Req.post(req(), url: "/v1/messages", json: body) do
       {:ok, %{status: 200, body: %{"stop_reason" => "end_turn", "content" => content}}} ->
-        content
-        |> Enum.find_value(&(&1["type"] == "text" && &1["text"]))
-        |> decode_ingredients()
+        {:ok, Enum.find_value(content, &(&1["type"] == "text" && &1["text"]))}
 
       {:ok, %{status: 200, body: %{"stop_reason" => reason}}} ->
         {:error, "Claude stopped: #{reason}"}

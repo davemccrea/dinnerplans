@@ -82,6 +82,17 @@ defmodule DinnerPlansWeb.MealLive.Show do
         </ul>
       </section>
 
+      <section :if={@meal.kcal} id="meal-nutrition">
+        <h2 class="mb-2 text-sm font-medium text-base-content/60">
+          {gettext("Per serving · serves %{n}", n: @meal.serves)}
+        </h2>
+        <.nutrition
+          meal={@meal}
+          full
+          class="block rounded-box border border-base-300 bg-base-100 px-4 py-3"
+        />
+      </section>
+
       <section :if={@meal.notes} id="meal-notes">
         <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Notes")}</h2>
         <%!-- Inline, so pre-line doesn't show the template's newlines --%>

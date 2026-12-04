@@ -87,6 +87,66 @@ defmodule DinnerPlans.MealTest do
              Ash.load!(meal, :meal_ingredients, tenant: account.household_id).meal_ingredients
   end
 
+  test "Claude estimates nutrition after a save, and again only when ingredients or serves change",
+       %{account: account} do
+    test = self()
+
+    Req.Test.stub(DinnerPlans.Claude, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test, {:asked, hd(JSON.decode!(body)["messages"])["content"]})
+      numbers = %{kcal: 612.4, protein_g: 35, carbs_g: 60, fat_g: 22, fiber_g: 9}
+
+      Req.Test.json(conn, %{
+        "stop_reason" => "end_turn",
+        "content" => [%{"type" => "text", "text" => JSON.encode!(numbers)}]
+      })
+    end)
+
+    estimate = fn meal ->
+      Oban.drain_queue(queue: :default)
+      Kitchen.get_meal!(meal.id, scope: account)
+    end
+
+    meal =
+      Kitchen.create_meal!(
+        %{
+          title: "Soup",
+          serves: 2,
+          meal_ingredients: [
+            %{heading: "Base"},
+            %{ingredient_name: "Onions", details: "2"},
+            %{ingredient_name: "Stock"}
+          ]
+        },
+        scope: account
+      )
+
+    assert %{kcal: 612, fiber_g: 9} = estimate.(meal)
+    assert_received {:asked, "Serves 2\nBase:\n- 2 Onions\n- Stock"}
+
+    Kitchen.update_meal!(meal, %{title: "Onion soup"}, scope: account)
+    assert %{kcal: 612} = estimate.(meal)
+    refute_received {:asked, _}
+
+    assert %{kcal: nil} = Kitchen.update_meal!(meal, %{serves: 4}, scope: account)
+    assert %{kcal: 612} = estimate.(meal)
+    assert_received {:asked, "Serves 4" <> _}
+
+    # Meals from before estimates have no input yet; the hourly run makes both.
+    DinnerPlans.Repo.query!(
+      "UPDATE meals SET nutrition_input = NULL, nutrition_estimated_at = NULL, kcal = NULL"
+    )
+
+    AshOban.Test.schedule_and_run_triggers(DinnerPlans.Kitchen.Meal, scheduled_actions?: false)
+    assert %{kcal: 612} = Kitchen.get_meal!(meal.id, scope: account)
+    assert_received {:asked, "Serves 4" <> _}
+
+    # No ingredients, nothing to ask.
+    meal = Kitchen.create_meal!(%{title: "Takeaway"}, scope: account)
+    assert %{kcal: nil, nutrition_estimated_at: %DateTime{}} = estimate.(meal)
+    refute_received {:asked, _}
+  end
+
   test "an ingredient row needs a name", %{account: account} do
     assert {:error, _} =
              Kitchen.create_meal(%{title: "Soup", meal_ingredients: [%{ingredient_name: " "}]},

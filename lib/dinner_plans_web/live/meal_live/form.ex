@@ -48,7 +48,10 @@ defmodule DinnerPlansWeb.MealLive.Form do
     |> assign_form(
       Kitchen.form_to_create_meal(
         as: "meal",
-        params: Map.take(params, ["title"]),
+        params:
+          params
+          |> Map.take(["title"])
+          |> Map.put("serves", household_servings(socket.assigns.current_scope)),
         scope: socket.assigns.current_scope
       )
     )
@@ -99,6 +102,22 @@ defmodule DinnerPlansWeb.MealLive.Form do
             wrapper_class="min-w-0"
             class="input w-full"
           />
+        </fieldset>
+
+        <fieldset class="fieldset gap-2">
+          <legend class={legend_class()}>{gettext("Serves")}</legend>
+          <.input
+            field={@form[:serves]}
+            id="meal-serves"
+            type="number"
+            min="1"
+            max="24"
+            inputmode="numeric"
+            wrapper_class="min-w-0"
+            class="input w-24"
+          />
+          <p class="label">{gettext("Portions the ingredients make, leftovers included")}</p>
+          <.nutrition :if={@meal} meal={@meal} full class="text-sm" />
         </fieldset>
 
         <fieldset
@@ -619,8 +638,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
     title = socket.assigns.form[:title].value
     known = Enum.map(socket.assigns.ingredient_names, &elem(&1, 0))
     leave_off = socket.assigns.leave_off_names
-    %{locale: locale, household_id: household_id} = socket.assigns.current_scope
-    servings = DinnerPlans.Accounts.get_household!(household_id).servings
+    %{locale: locale} = socket.assigns.current_scope
+    servings = household_servings(socket.assigns.current_scope)
 
     socket
     |> assign(:suggesting, true)
@@ -780,6 +799,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   defp suggestable?(form),
     do: String.trim(form[:title].value || "") != "" and ingredient_forms(form) == []
+
+  defp household_servings(scope),
+    do: DinnerPlans.Accounts.get_household!(scope.household_id).servings
 
   defp assign_form(socket, form), do: socket |> assign(:form, to_form(form)) |> assign_matches()
 

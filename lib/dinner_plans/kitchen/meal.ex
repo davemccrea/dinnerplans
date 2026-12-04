@@ -4,13 +4,37 @@ defmodule DinnerPlans.Kitchen.Meal do
     otp_app: :dinner_plans,
     domain: DinnerPlans.Kitchen,
     data_layer: AshPostgres.DataLayer,
-    fragments: [DinnerPlans.Kitchen.HouseholdOwned]
+    fragments: [DinnerPlans.Kitchen.HouseholdOwned],
+    extensions: [AshOban]
 
   require Ash.Query
 
   postgres do
     table "meals"
     repo DinnerPlans.Repo
+  end
+
+  oban do
+    triggers do
+      # Saving runs it at once; the hourly scheduler catches the rest, older meals included.
+      trigger :estimate_nutrition do
+        action :estimate_nutrition
+        where expr(is_nil(nutrition_estimated_at))
+        scheduler_cron "0 * * * *"
+        queue :default
+        max_attempts 3
+        on_error :give_up_nutrition
+
+        list_tenants fn ->
+          DinnerPlans.Accounts.list_signed_in_accounts!()
+          |> Enum.map(& &1.household_id)
+          |> Enum.uniq()
+        end
+
+        worker_module_name DinnerPlans.Kitchen.Meal.AshOban.Worker.EstimateNutrition
+        scheduler_module_name DinnerPlans.Kitchen.Meal.AshOban.Scheduler.EstimateNutrition
+      end
+    end
   end
 
   actions do
@@ -56,7 +80,7 @@ defmodule DinnerPlans.Kitchen.Meal do
     end
 
     create :create do
-      accept [:title, :notes, :links]
+      accept [:title, :notes, :links, :serves]
       argument :meal_ingredients, {:array, :map}
       change DinnerPlans.Kitchen.Changes.CleanLinks
 
@@ -64,10 +88,13 @@ defmodule DinnerPlans.Kitchen.Meal do
                type: :direct_control,
                order_is_key: :position
              )
+
+      change DinnerPlans.Kitchen.Changes.NutritionInput
+      change run_oban_trigger(:estimate_nutrition)
     end
 
     update :update do
-      accept [:title, :notes, :links]
+      accept [:title, :notes, :links, :serves]
       argument :meal_ingredients, {:array, :map}
       require_atomic? false
       change DinnerPlans.Kitchen.Changes.CleanLinks
@@ -76,6 +103,39 @@ defmodule DinnerPlans.Kitchen.Meal do
                type: :direct_control,
                order_is_key: :position
              )
+
+      change DinnerPlans.Kitchen.Changes.NutritionInput
+      change run_oban_trigger(:estimate_nutrition)
+    end
+
+    update :estimate_nutrition do
+      require_atomic? false
+      change DinnerPlans.Kitchen.Changes.NutritionInput
+
+      # A meal without ingredients is done at once, with no numbers.
+      change fn changeset, _context ->
+        result =
+          case Ash.Changeset.get_attribute(changeset, :nutrition_input) do
+            nil -> {:ok, %{}}
+            input -> DinnerPlans.Claude.estimate_nutrition(input)
+          end
+
+        case result do
+          {:ok, numbers} ->
+            # ponytail: a save during the call gets this older estimate; compare inputs if it bites.
+            changeset
+            |> Ash.Changeset.force_change_attributes(numbers)
+            |> Ash.Changeset.force_change_attribute(:nutrition_estimated_at, DateTime.utc_now())
+
+          {:error, message} ->
+            Ash.Changeset.add_error(changeset, message)
+        end
+      end
+    end
+
+    # After the last failed try: no estimate until the ingredients change.
+    update :give_up_nutrition do
+      change set_attribute(:nutrition_estimated_at, &DateTime.utc_now/0)
     end
   end
 
@@ -90,6 +150,23 @@ defmodule DinnerPlans.Kitchen.Meal do
       public?: true,
       # Blank rows arrive as nil; CleanLinks drops them before saving.
       constraints: [nil_items?: true]
+
+    # How many portions the ingredients make, leftovers for lunch included.
+    attribute :serves, :integer do
+      allow_nil? false
+      default 4
+      constraints min: 1, max: 24
+      public? true
+    end
+
+    # Claude's estimate per serving, from nutrition_input; nil until made, or with no ingredients.
+    attribute :nutrition_input, :string
+    attribute :nutrition_estimated_at, :utc_datetime_usec
+    attribute :kcal, :integer, public?: true
+    attribute :protein_g, :integer, public?: true
+    attribute :carbs_g, :integer, public?: true
+    attribute :fat_g, :integer, public?: true
+    attribute :fiber_g, :integer, public?: true
 
     timestamps()
   end

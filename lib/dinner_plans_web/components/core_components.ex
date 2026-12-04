@@ -558,6 +558,39 @@ defmodule DinnerPlansWeb.CoreComponents do
     """
   end
 
+  @doc """
+  Claude's per-serving estimate of a meal's nutrition, marked as an estimate; nothing until
+  there is one. Short, it's marked with Claude's sparkles; `full` adds carbs, fat and an
+  "Estimated by Claude" caption.
+  """
+  attr :meal, :map, required: true
+  attr :full, :boolean, default: false
+  attr :rest, :global
+
+  def nutrition(assigns) do
+    ~H"""
+    <span
+      :if={@meal.kcal}
+      title={gettext("Estimated by Claude from the ingredients, per serving. Approximate.")}
+      {@rest}
+    >
+      <span class="tabular-nums">
+        <.icon :if={!@full} name="hero-sparkles-mini" class="size-3.5 align-[-2px]" />
+        <span :if={!@full} class="sr-only">{gettext("Estimated by Claude:")}</span>
+        ≈ {gettext("%{n} kcal", n: @meal.kcal)} · {gettext("%{n} g protein", n: @meal.protein_g)}
+        <span :if={@full}>
+          · {gettext("%{n} g carbs", n: @meal.carbs_g)} · {gettext("%{n} g fat", n: @meal.fat_g)}
+        </span>
+        · {gettext("%{n} g fiber", n: @meal.fiber_g)}
+      </span>
+      <span :if={@full} class="mt-1 flex items-center gap-1 text-xs text-base-content/50">
+        <.icon name="hero-sparkles-mini" class="size-3.5" />
+        {gettext("Estimated by Claude, per serving")}
+      </span>
+    </span>
+    """
+  end
+
   @doc "An account's Bring! profile photo, or the first letter of its name or email."
   attr :account, :map, required: true
   attr :class, :any, default: "size-8"

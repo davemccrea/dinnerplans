@@ -350,6 +350,29 @@ defmodule DinnerPlansWeb.MealLiveTest do
              view |> element("#back-to-meals") |> render_click()
   end
 
+  test "a new meal serves the household's size, and shows Claude's estimate as one", %{
+    account: account,
+    conn: conn
+  } do
+    DinnerPlans.Accounts.set_servings!(
+      DinnerPlans.Accounts.get_household!(account.household_id),
+      2
+    )
+
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+    assert has_element?(view, ~s(#meal-serves[value="2"]))
+
+    [meal] = Kitchen.list_meals!(scope: account)
+
+    DinnerPlans.Repo.query!(
+      "UPDATE meals SET kcal = 612, protein_g = 35, carbs_g = 60, fat_g = 22, fiber_g = 9"
+    )
+
+    {:ok, view, _html} = live(conn, ~p"/meals/#{meal}")
+    assert has_element?(view, "#meal-nutrition", "≈ 612 kcal · 35 g protein")
+    assert has_element?(view, "#meal-nutrition", "Estimated by Claude")
+  end
+
   test "leaves a meal someone else deletes", %{account: account, conn: conn} do
     meal = Kitchen.create_meal!(%{title: "Soup"}, scope: account)
     {:ok, view, _html} = live(conn, ~p"/meals/#{meal}")

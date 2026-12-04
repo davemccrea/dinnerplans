@@ -76,7 +76,7 @@ msgstr ""
 msgid "close"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:68
+#: lib/dinner_plans_web/live/meal_live/form.ex:71
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr ""
@@ -101,21 +101,21 @@ msgstr ""
 msgid "Edit meal"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:370
-#: lib/dinner_plans_web/live/meal_live/show.ex:111
+#: lib/dinner_plans_web/live/meal_live/form.ex:389
+#: lib/dinner_plans_web/live/meal_live/show.ex:122
 #, elixir-autogen, elixir-format
 msgid "Files"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:109
+#: lib/dinner_plans_web/live/meal_live/form.ex:128
 #: lib/dinner_plans_web/live/meal_live/show.ex:64
 #: lib/dinner_plans_web/live/week_live.ex:661
 #, elixir-autogen, elixir-format
 msgid "Ingredients"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:341
-#: lib/dinner_plans_web/live/meal_live/show.ex:95
+#: lib/dinner_plans_web/live/meal_live/form.ex:360
+#: lib/dinner_plans_web/live/meal_live/show.ex:106
 #, elixir-autogen, elixir-format
 msgid "Links"
 msgstr ""
@@ -139,53 +139,53 @@ msgstr ""
 msgid "No meals yet."
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:871
+#: lib/dinner_plans_web/live/meal_live/form.ex:893
 #, elixir-autogen, elixir-format
 msgid "Only PDF, JPG, PNG or HEIC"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:870
+#: lib/dinner_plans_web/live/meal_live/form.ex:892
 #, elixir-autogen, elixir-format
 msgid "Over 20 MB"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:549
+#: lib/dinner_plans_web/live/meal_live/form.ex:568
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:77
+#: lib/dinner_plans_web/live/meal_live/form.ex:80
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:872
+#: lib/dinner_plans_web/live/meal_live/form.ex:894
 #, elixir-autogen, elixir-format
 msgid "Too many files"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:873
+#: lib/dinner_plans_web/live/meal_live/form.ex:895
 #, elixir-autogen, elixir-format
 msgid "Upload failed"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:1019
+#: lib/dinner_plans_web/live/week_live.ex:1026
 #, elixir-autogen, elixir-format
 msgid "%{from} – %{to}"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:1009
+#: lib/dinner_plans_web/live/week_live.ex:1016
 #, elixir-autogen, elixir-format
 msgid "Fri"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:1005
+#: lib/dinner_plans_web/live/week_live.ex:1012
 #, elixir-autogen, elixir-format
 msgid "Mon"
 msgstr ""
 
 #: lib/dinner_plans_web/live/week_live.ex:176
-#: lib/dinner_plans_web/live/week_live.ex:996
+#: lib/dinner_plans_web/live/week_live.ex:1003
 #, elixir-autogen, elixir-format
 msgid "Next week"
 msgstr ""
@@ -201,7 +201,7 @@ msgstr ""
 msgid "Previous week"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:1010
+#: lib/dinner_plans_web/live/week_live.ex:1017
 #, elixir-autogen, elixir-format
 msgid "Sat"
 msgstr ""
@@ -211,22 +211,22 @@ msgstr ""
 msgid "Search meals"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:1011
+#: lib/dinner_plans_web/live/week_live.ex:1018
 #, elixir-autogen, elixir-format
 msgid "Sun"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:1008
+#: lib/dinner_plans_web/live/week_live.ex:1015
 #, elixir-autogen, elixir-format
 msgid "Thu"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:1006
+#: lib/dinner_plans_web/live/week_live.ex:1013
 #, elixir-autogen, elixir-format
 msgid "Tue"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:1007
+#: lib/dinner_plans_web/live/week_live.ex:1014
 #, elixir-autogen, elixir-format
 msgid "Wed"
 msgstr ""
@@ -246,42 +246,42 @@ msgstr ""
 msgid "Shop"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:401
+#: lib/dinner_plans_web/live/meal_live/form.ex:420
 #, elixir-autogen, elixir-format
 msgid "PDF or photo, up to 20 MB"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:353
+#: lib/dinner_plans_web/live/meal_live/form.ex:372
 #, elixir-autogen, elixir-format
 msgid "Link"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:92
+#: lib/dinner_plans_web/live/meal_live/form.ex:95
 #, elixir-autogen, elixir-format
 msgid "Title"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:96
+#: lib/dinner_plans_web/live/meal_live/form.ex:99
 #, elixir-autogen, elixir-format
 msgid "e.g. Spaghetti bolognese"
 msgstr ""
 
-#: lib/dinner_plans_web/components/core_components.ex:590
+#: lib/dinner_plans_web/components/core_components.ex:623
 #, elixir-autogen, elixir-format
 msgid "%{n} days ago"
 msgstr ""
 
-#: lib/dinner_plans_web/components/core_components.ex:592
+#: lib/dinner_plans_web/components/core_components.ex:625
 #, elixir-autogen, elixir-format
 msgid "%{n} months ago"
 msgstr ""
 
-#: lib/dinner_plans_web/components/core_components.ex:591
+#: lib/dinner_plans_web/components/core_components.ex:624
 #, elixir-autogen, elixir-format
 msgid "%{n} weeks ago"
 msgstr ""
 
-#: lib/dinner_plans_web/components/core_components.ex:593
+#: lib/dinner_plans_web/components/core_components.ex:626
 #, elixir-autogen, elixir-format
 msgid "1 year ago"
 msgid_plural "%{count} years ago"
@@ -298,12 +298,12 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:293
+#: lib/dinner_plans_web/live/meal_live/form.ex:312
 #, elixir-autogen, elixir-format
 msgid "Add as heading"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:281
+#: lib/dinner_plans_web/live/meal_live/form.ex:300
 #, elixir-autogen, elixir-format
 msgid "Add ingredient"
 msgstr ""
@@ -343,7 +343,7 @@ msgstr ""
 msgid "Default list"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:254
+#: lib/dinner_plans_web/live/meal_live/form.ex:273
 #, elixir-autogen, elixir-format
 msgid "Did you mean %{name}?"
 msgstr ""
@@ -373,12 +373,12 @@ msgstr ""
 msgid "Groceries"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:175
+#: lib/dinner_plans_web/live/meal_live/form.ex:194
 #, elixir-autogen, elixir-format
 msgid "Heading"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:997
+#: lib/dinner_plans_web/live/week_live.ex:1004
 #, elixir-autogen, elixir-format
 msgid "Last week"
 msgstr ""
@@ -388,7 +388,7 @@ msgstr ""
 msgid "Login with your Bring! account."
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:161
+#: lib/dinner_plans_web/live/meal_live/form.ex:180
 #, elixir-autogen, elixir-format
 msgid "Move %{name}; use the arrow keys"
 msgstr ""
@@ -403,9 +403,9 @@ msgstr ""
 msgid "Next: groceries"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:327
-#: lib/dinner_plans_web/live/meal_live/form.ex:334
-#: lib/dinner_plans_web/live/meal_live/show.ex:86
+#: lib/dinner_plans_web/live/meal_live/form.ex:346
+#: lib/dinner_plans_web/live/meal_live/form.ex:353
+#: lib/dinner_plans_web/live/meal_live/show.ex:97
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr ""
@@ -502,7 +502,7 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:995
+#: lib/dinner_plans_web/live/week_live.ex:1002
 #, elixir-autogen, elixir-format
 msgid "This week"
 msgstr ""
@@ -512,7 +512,7 @@ msgstr ""
 msgid "Tonight"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:262
+#: lib/dinner_plans_web/live/meal_live/form.ex:281
 #, elixir-autogen, elixir-format
 msgid "Use %{name}"
 msgstr ""
@@ -527,12 +527,12 @@ msgstr ""
 msgid "What's going in"
 msgstr ""
 
-#: lib/dinner_plans_web/components/core_components.ex:589
+#: lib/dinner_plans_web/components/core_components.ex:622
 #, elixir-autogen, elixir-format
 msgid "Yesterday"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:333
+#: lib/dinner_plans_web/live/meal_live/form.ex:352
 #, elixir-autogen, elixir-format
 msgid "e.g. Kids like it with extra cheese; freezes well"
 msgstr ""
@@ -659,7 +659,7 @@ msgstr ""
 msgid "Sort meals"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:728
+#: lib/dinner_plans_web/live/week_live.ex:735
 #, elixir-autogen, elixir-format
 msgid "Clear %{day}'s dinner"
 msgstr ""
@@ -674,7 +674,7 @@ msgstr ""
 msgid "%{count} of 7 days planned"
 msgstr ""
 
-#: lib/dinner_plans_web/live/week_live.ex:720
+#: lib/dinner_plans_web/live/week_live.ex:727
 #, elixir-autogen, elixir-format
 msgid "Add meal(s)"
 msgstr ""
@@ -704,42 +704,42 @@ msgstr ""
 msgid "Tap Share, then Add to Home Screen."
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:213
+#: lib/dinner_plans_web/live/meal_live/form.ex:232
 #, elixir-autogen, elixir-format
 msgid "Details"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:214
+#: lib/dinner_plans_web/live/meal_live/form.ex:233
 #, elixir-autogen, elixir-format
 msgid "Details for %{name}"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:753
+#: lib/dinner_plans_web/live/meal_live/form.ex:772
 #, elixir-autogen, elixir-format
 msgid "Couldn't suggest ingredients, try again"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:123
+#: lib/dinner_plans_web/live/meal_live/form.ex:142
 #, elixir-autogen, elixir-format
 msgid "Suggest ingredients for %{title}"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:122
+#: lib/dinner_plans_web/live/meal_live/form.ex:141
 #, elixir-autogen, elixir-format
 msgid "Suggesting…"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:280
+#: lib/dinner_plans_web/live/meal_live/form.ex:299
 #, elixir-autogen, elixir-format
 msgid "Add ingredient, or paste a list"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:322
+#: lib/dinner_plans_web/live/meal_live/form.ex:341
 #, elixir-autogen, elixir-format
 msgid "Paste a recipe's ingredient list to add it all at once"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:317
+#: lib/dinner_plans_web/live/meal_live/form.ex:336
 #, elixir-autogen, elixir-format
 msgid "Tidying your list…"
 msgstr ""
@@ -787,12 +787,12 @@ msgstr ""
 msgid "No ingredients"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:198
+#: lib/dinner_plans_web/live/meal_live/form.ex:217
 #, elixir-autogen, elixir-format
 msgid "Not in Bring!'s catalog: no icon there, and the name stays as typed in every language"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:203
+#: lib/dinner_plans_web/live/meal_live/form.ex:222
 #, elixir-autogen, elixir-format
 msgid "custom"
 msgstr ""
@@ -855,14 +855,14 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: lib/dinner_plans_web/live/meal_live/form.ex:133
+#: lib/dinner_plans_web/live/meal_live/form.ex:152
 #, elixir-autogen, elixir-format
 msgid "Sort by category"
 msgstr ""
 
 #: lib/dinner_plans_web/live/list_rules_live.ex:51
-#: lib/dinner_plans_web/live/meal_live/form.ex:229
-#: lib/dinner_plans_web/live/meal_live/form.ex:230
+#: lib/dinner_plans_web/live/meal_live/form.ex:248
+#: lib/dinner_plans_web/live/meal_live/form.ex:249
 #: lib/dinner_plans_web/live/week_live.ex:494
 #, elixir-autogen, elixir-format
 msgid "Have at home"
@@ -886,4 +886,59 @@ msgstr ""
 #: lib/dinner_plans_web/live/week_live.ex:366
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Untick what you already have. The ⋯ menu moves an item to another shop, or marks it as had at home so it starts unticked every week."
+msgstr ""
+
+#: lib/dinner_plans_web/components/core_components.ex:582
+#, elixir-autogen, elixir-format
+msgid "%{n} g carbs"
+msgstr ""
+
+#: lib/dinner_plans_web/components/core_components.ex:582
+#, elixir-autogen, elixir-format
+msgid "%{n} g fat"
+msgstr ""
+
+#: lib/dinner_plans_web/components/core_components.ex:584
+#, elixir-autogen, elixir-format
+msgid "%{n} g fiber"
+msgstr ""
+
+#: lib/dinner_plans_web/components/core_components.ex:580
+#, elixir-autogen, elixir-format
+msgid "%{n} g protein"
+msgstr ""
+
+#: lib/dinner_plans_web/components/core_components.ex:580
+#, elixir-autogen, elixir-format
+msgid "%{n} kcal"
+msgstr ""
+
+#: lib/dinner_plans_web/components/core_components.ex:574
+#, elixir-autogen, elixir-format
+msgid "Estimated by Claude from the ingredients, per serving. Approximate."
+msgstr ""
+
+#: lib/dinner_plans_web/components/core_components.ex:588
+#, elixir-autogen, elixir-format
+msgid "Estimated by Claude, per serving"
+msgstr ""
+
+#: lib/dinner_plans_web/components/core_components.ex:579
+#, elixir-autogen, elixir-format
+msgid "Estimated by Claude:"
+msgstr ""
+
+#: lib/dinner_plans_web/live/meal_live/show.ex:87
+#, elixir-autogen, elixir-format
+msgid "Per serving · serves %{n}"
+msgstr ""
+
+#: lib/dinner_plans_web/live/meal_live/form.ex:119
+#, elixir-autogen, elixir-format
+msgid "Portions the ingredients make, leftovers included"
+msgstr ""
+
+#: lib/dinner_plans_web/live/meal_live/form.ex:108
+#, elixir-autogen, elixir-format
+msgid "Serves"
 msgstr ""
