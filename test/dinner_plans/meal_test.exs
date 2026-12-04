@@ -47,6 +47,28 @@ defmodule DinnerPlans.MealTest do
     assert length(Ash.read!(Ingredient, tenant: account.id)) == 2
   end
 
+  test "a heading row has no ingredient, and can't be blank", %{account: account} do
+    meal =
+      Kitchen.create_meal!(
+        %{
+          title: "Tikka masala",
+          meal_ingredients: [%{ingredient_name: "Chicken"}, %{heading: "Sauce"}]
+        },
+        scope: account
+      )
+      |> Ash.load!(:meal_ingredients, tenant: account.id)
+
+    assert [%{heading: nil, ingredient_id: id}, %{heading: "Sauce", ingredient_id: nil}] =
+             meal.meal_ingredients
+
+    assert id
+
+    assert {:error, _} =
+             Kitchen.create_meal(%{title: "Blank", meal_ingredients: [%{heading: " "}]},
+               scope: account
+             )
+  end
+
   test "updating a meal replaces its rows", %{account: account} do
     meal =
       Kitchen.create_meal!(%{title: "Soup", meal_ingredients: [%{ingredient_name: "Onions"}]},

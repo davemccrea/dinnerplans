@@ -99,7 +99,11 @@ defmodule DinnerPlansWeb.MealLive.Form do
             <.inputs_for :let={row} field={@form[:meal_ingredients]} skip_hidden>
               <label
                 id={"ingredient-#{row.index}"}
-                class="group input join-item h-auto min-h-(--size) w-full flex-wrap gap-0 pr-1 focus-within:z-10"
+                data-row
+                class={[
+                  "group input join-item h-auto min-h-(--size) w-full flex-wrap gap-0 pr-1 focus-within:z-10",
+                  heading?(row) && "bg-base-200"
+                ]}
               >
                 <%!-- Hidden fields go inside the row, so the join's first/last-child corners hold --%>
                 <input
@@ -108,13 +112,45 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   name={Phoenix.HTML.Form.input_name(row, key)}
                   value={value}
                 />
+                <%!-- Not a <button>: a label hands its clicks to its first button --%>
+                <span
+                  id={"ingredient-#{row.index}-handle"}
+                  role="button"
+                  tabindex="0"
+                  data-handle
+                  aria-label={
+                    gettext("Move %{name}; use the arrow keys",
+                      name: row[:heading].value || row[:ingredient_name].value
+                    )
+                  }
+                  class="-ml-1 mr-1 flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-field text-base-content/30 hover:text-base-content/60 focus-visible:outline-2 active:cursor-grabbing"
+                >
+                  <.icon name="hero-bars-2-mini" class="size-4" />
+                </span>
                 <input
+                  :if={heading?(row)}
+                  type="text"
+                  id={"ingredient-#{row.index}-heading"}
+                  name={row[:heading].name}
+                  value={row[:heading].value}
+                  aria-label={gettext("Heading")}
+                  required
+                  autocomplete="off"
+                  enterkeyhint="next"
+                  data-amount
+                  class="h-10 min-w-0 flex-1 font-semibold"
+                />
+                <input
+                  :if={!heading?(row)}
                   type="hidden"
                   id={"ingredient-#{row.index}-name"}
                   name={row[:ingredient_name].name}
                   value={row[:ingredient_name].value}
                 />
-                <span class="flex w-1/2 min-w-0 shrink-0 items-center gap-2 font-medium">
+                <span
+                  :if={!heading?(row)}
+                  class="flex w-1/2 min-w-0 shrink-0 items-center gap-2 font-medium"
+                >
                   <span class="truncate">{row[:ingredient_name].value}</span>
                   <span
                     :if={new_name?(row[:ingredient_name].value, @ingredient_names)}
@@ -125,6 +161,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
                 </span>
                 <%!-- Plain inputs: <.input> brings its own <label>, and labels can't nest --%>
                 <input
+                  :if={!heading?(row)}
                   type="text"
                   id={"ingredient-#{row.index}-amount"}
                   name={row[:amount].name}
@@ -180,6 +217,15 @@ defmodule DinnerPlansWeb.MealLive.Form do
                 enterkeyhint="enter"
                 class="h-10 min-w-0 flex-1"
               />
+              <button
+                :if={String.trim(@query) != ""}
+                type="button"
+                id="add-heading"
+                data-add-heading
+                class="btn btn-ghost btn-xs shrink-0"
+              >
+                {gettext("Add as heading")}
+              </button>
               <ul
                 :if={@matches != []}
                 id="ingredient-suggestions"
@@ -300,22 +346,47 @@ defmodule DinnerPlansWeb.MealLive.Form do
       <script :type={Phoenix.LiveView.ColocatedHook} name=".IngredientEntry">
         // Enter adds the highlighted suggestion, or else what's typed, and moves to its
         // amount; arrows move the highlight; Enter in an amount goes back to the add box.
+        // Rows move by dragging their handle, or by arrow keys on it.
+        import Sortable from "@/vendor/sortable"
         export default {
           mounted() {
             this.active = -1
             const box = () => this.el.querySelector("#new-ingredient")
             const options = () => [...this.el.querySelectorAll("[data-suggestion]")]
-            const add = name => {
+            const add = (name, event = "add_ingredient") => {
               name = name.trim()
               if (!name) return
               // LiveView leaves a focused field's value alone, so clear it here.
               box().value = ""
               this.active = -1
-              this.pushEvent("add_ingredient", {name}, ({focus}) => {
+              this.pushEvent(event, {name}, ({focus}) => {
                 document.getElementById(focus)?.focus()
               })
             }
+            const move = (from, to, then) => {
+              const order = [...this.el.querySelectorAll("[data-row]")].map((_, i) => i)
+              order.splice(to, 0, ...order.splice(from, 1))
+              this.pushEvent("reorder", {order}, then)
+            }
+            Sortable.create(this.el.querySelector(".join"), {
+              handle: "[data-handle]",
+              draggable: "[data-row]",
+              animation: 150,
+              // The rows stay where dropped; the server's render matches them by id.
+              onEnd: ({oldIndex, newIndex}) => {
+                if (oldIndex !== newIndex) move(oldIndex, newIndex)
+              }
+            })
             this.el.addEventListener("keydown", e => {
+              if (e.target.matches("[data-handle]") && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+                e.preventDefault()
+                const rows = [...this.el.querySelectorAll("[data-row]")]
+                const from = rows.indexOf(e.target.closest("[data-row]"))
+                const to = from + (e.key === "ArrowUp" ? -1 : 1)
+                if (to < 0 || to >= rows.length) return
+                move(from, to, () => document.getElementById(`ingredient-${to}-handle`)?.focus())
+                return
+              }
               if (e.target.matches("[data-amount]") && e.key === "Enter") {
                 e.preventDefault()
                 box().focus()
@@ -337,11 +408,14 @@ defmodule DinnerPlansWeb.MealLive.Form do
             })
             // Keep focus in the box, so the menu stays open long enough to be clicked.
             this.el.addEventListener("mousedown", e => {
-              if (e.target.closest("[data-suggestion]")) e.preventDefault()
+              if (e.target.closest("[data-suggestion], [data-add-heading]")) e.preventDefault()
             })
             this.el.addEventListener("click", e => {
+              // A tap on the handle mustn't reach the label, which would focus the amount.
+              if (e.target.closest("[data-handle]")) e.preventDefault()
               const opt = e.target.closest("[data-suggestion]")
               if (opt) add(opt.dataset.suggestion)
+              if (e.target.closest("[data-add-heading]")) add(box().value, "add_heading")
             })
             this.el.addEventListener("input", e => {
               if (e.target.id === "new-ingredient") this.active = -1
@@ -444,6 +518,21 @@ defmodule DinnerPlansWeb.MealLive.Form do
     end
   end
 
+  def handle_event("add_heading", %{"name" => name}, socket) do
+    form =
+      AshPhoenix.Form.add_form(socket.assigns.form, :meal_ingredients,
+        params: %{"heading" => String.trim(name)},
+        validate?: false
+      )
+
+    {:reply, %{focus: "new-ingredient"}, socket |> assign(:query, "") |> assign_form(form)}
+  end
+
+  def handle_event("reorder", %{"order" => order}, socket) do
+    form = AshPhoenix.Form.sort_forms(socket.assigns.form, [:meal_ingredients], order)
+    {:reply, %{}, assign_form(socket, form)}
+  end
+
   def handle_event("rename_row", %{"path" => path, "name" => name}, socket) do
     form =
       AshPhoenix.Form.update_form(socket.assigns.form, path, fn row ->
@@ -538,6 +627,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
     |> Enum.map(& &1.name)
     |> Enum.uniq()
   end
+
+  # A heading row ("Sauce") names no ingredient.
+  defp heading?(row), do: row[:ingredient_name].value in [nil, ""]
 
   defp new_name?(name, names),
     do: String.downcase(name || "") not in Enum.map(names, &String.downcase/1)

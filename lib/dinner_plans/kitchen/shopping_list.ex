@@ -23,6 +23,7 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
       )
       |> Enum.filter(&(&1.meal && &1.id not in skip_planned))
       |> Enum.flat_map(& &1.meal.meal_ingredients)
+      |> Enum.reject(&is_nil(&1.ingredient))
       |> Enum.group_by(& &1.ingredient.id)
       |> Enum.map(fn {_id, [first | _] = rows} ->
         amounts = rows |> Enum.map(& &1.amount) |> Enum.reject(&is_nil/1)

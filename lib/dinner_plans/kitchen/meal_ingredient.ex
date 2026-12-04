@@ -2,7 +2,8 @@ defmodule DinnerPlans.Kitchen.MealIngredient do
   @moduledoc """
   One ingredient row of a meal, with its free-text amount (Bring!'s specification).
   The row names its ingredient; the name becomes the catalog item with that en-GB
-  name, or a new custom ingredient.
+  name, or a new custom ingredient. A row with a heading instead (e.g. "Sauce")
+  groups the rows after it and has no ingredient.
   """
   use Ash.Resource,
     otp_app: :dinner_plans,
@@ -23,15 +24,15 @@ defmodule DinnerPlans.Kitchen.MealIngredient do
 
     create :create do
       primary? true
-      accept [:amount, :position]
-      argument :ingredient_name, :string, allow_nil?: false
+      accept [:amount, :position, :heading]
+      argument :ingredient_name, :string
       change DinnerPlans.Kitchen.Changes.FindOrCreateIngredient
     end
 
     update :update do
       primary? true
-      accept [:amount, :position]
-      argument :ingredient_name, :string, allow_nil?: false
+      accept [:amount, :position, :heading]
+      argument :ingredient_name, :string
       require_atomic? false
       change DinnerPlans.Kitchen.Changes.FindOrCreateIngredient
     end
@@ -47,11 +48,12 @@ defmodule DinnerPlans.Kitchen.MealIngredient do
     attribute :account_id, :uuid, allow_nil?: false
     attribute :amount, :string, public?: true
     attribute :position, :integer, allow_nil?: false, public?: true
+    attribute :heading, :string, public?: true
   end
 
   relationships do
     belongs_to :meal, DinnerPlans.Kitchen.Meal, allow_nil?: false, public?: true
-    belongs_to :ingredient, DinnerPlans.Kitchen.Ingredient, allow_nil?: false, public?: true
+    belongs_to :ingredient, DinnerPlans.Kitchen.Ingredient, public?: true
   end
 
   calculations do

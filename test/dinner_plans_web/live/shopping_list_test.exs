@@ -28,6 +28,8 @@ defmodule DinnerPlansWeb.ShoppingListTest do
           title: "Bibimbap",
           meal_ingredients: [
             %{ingredient_name: "Onions", amount: "2"},
+            # Headings group a meal's rows; they never reach the list.
+            %{heading: "Sauce"},
             %{ingredient_name: "Gochujang"}
           ]
         },

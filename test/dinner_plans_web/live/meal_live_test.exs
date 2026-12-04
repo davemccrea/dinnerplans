@@ -69,6 +69,29 @@ defmodule DinnerPlansWeb.MealLiveTest do
     refute has_element?(view, "#ingredient-2-suggestion")
   end
 
+  test "adds a heading and reorders rows before saving", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+    rows = element(view, "#ingredient-rows")
+    render_hook(rows, "add_ingredient", %{name: "Chicken"})
+    render_hook(rows, "add_ingredient", %{name: "Onions"})
+    view |> form("#meal-form", new_ingredient: "Sauce") |> render_change()
+    assert has_element?(view, "#add-heading")
+    render_hook(rows, "add_heading", %{name: "Sauce"})
+    assert has_element?(view, ~s(#ingredient-2-heading[value="Sauce"]))
+
+    # Drag the heading above Onions.
+    render_hook(rows, "reorder", %{order: [0, 2, 1]})
+    assert has_element?(view, ~s(#ingredient-1-heading[value="Sauce"]))
+    assert has_element?(view, ~s(#ingredient-2-name[value="Onions"]))
+
+    view |> form("#meal-form", meal: %{title: "Tikka masala"}) |> render_submit()
+    {path, _flash} = assert_redirect(view)
+    {:ok, show, _html} = live(conn, path)
+
+    assert show |> element("#meal-ingredients") |> render() =~
+             ~r/Chicken.*Sauce.*Onions/s
+  end
+
   test "creates a meal with ingredients, a link and a file, then deletes it", %{
     account: account,
     conn: conn
