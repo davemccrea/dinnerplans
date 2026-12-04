@@ -294,8 +294,11 @@ defmodule DinnerPlansWeb.MealLiveTest do
     |> form("#meal-form", meal: %{notes: "Freezes well"})
     |> render_submit()
 
-    {:ok, _view, html} = live(conn, ~p"/meals/#{meal}")
+    {:ok, view, html} = live(conn, ~p"/meals/#{meal}")
     assert html =~ "Freezes well"
+
+    assert {:error, {:live_redirect, %{to: "/meals"}}} =
+             view |> element("#back-to-meals") |> render_click()
   end
 
   test "leaves a meal someone else deletes", %{account: account, conn: conn} do

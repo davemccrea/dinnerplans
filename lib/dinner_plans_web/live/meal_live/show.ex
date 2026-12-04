@@ -29,6 +29,15 @@ defmodule DinnerPlansWeb.MealLive.Show do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:meals}>
+      <%!-- Up to the list, as an iOS back button; slides back (page_transitions.js). --%>
+      <.link
+        id="back-to-meals"
+        navigate={~p"/meals"}
+        class="btn btn-ghost btn-sm -mb-4 -ml-3 gap-0.5 px-2 text-base-content/70"
+      >
+        <.icon name="hero-chevron-left-mini" class="size-5" />
+        {gettext("Meals")}
+      </.link>
       <div class="flex items-start justify-between gap-4">
         <div>
           <h1 class="text-2xl font-semibold tracking-tight">{@meal.title}</h1>
