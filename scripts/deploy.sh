@@ -48,5 +48,6 @@ git push --atomic origin main "refs/tags/$TAG"
 echo "✓ pushed $TAG"
 
 # The ssh config sets a RemoteCommand, which a command on the line conflicts with.
-ssh -o RemoteCommand=none -o RequestTTY=no services-vm 'cd ~/stacks/dinnerplans && just deploy'
+# Spelled out rather than `just update`, which the server's justfile lacks until this pull.
+ssh -o RemoteCommand=none -o RequestTTY=no services-vm 'cd ~/stacks/dinnerplans && git pull --ff-only && docker compose up -d --build'
 echo "✓ $TAG deployed"
