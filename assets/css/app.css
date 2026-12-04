@@ -227,15 +227,6 @@ button:is(.btn, [type="submit"]):is(.phx-submit-loading, .phx-click-loading, [ar
   animation: none;
 }
 
-/* A snapshot drops the header's backdrop blur, so the page sliding beneath would
-   show through its translucent background, and iOS Safari can drop or smear a
-   backdrop-filtered snapshot outright; keep both bars solid and unfiltered during
-   every transition, Plan/Shop steps and week paging included. */
-html[data-page-transition] :is(header, .dock) {
-  background-color: var(--color-base-100);
-  backdrop-filter: none;
-}
-
 /* The page-loading bar stays at the top too, rather than sliding with the page. */
 .topbar {
   view-transition-name: topbar;

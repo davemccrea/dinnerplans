@@ -21,7 +21,7 @@
     </script>
     <script>
       (() => {
-        // Keep the iOS status bar and Safari chrome in the page's base-100 colour, whichever theme it is.
+        // Keep the iOS status bar and Safari chrome in the header's base-100 colour, whichever theme it is.
         const paintThemeColor = () => {
           document.querySelector('meta[name="theme-color"]').content =
             getComputedStyle(document.documentElement).getPropertyValue("--color-base-100");
