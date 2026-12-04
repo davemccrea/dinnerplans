@@ -613,7 +613,8 @@ defmodule DinnerPlansWeb.WeekLive do
       aria-pressed={to_string(@on)}
       class={[
         "btn btn-sm rounded-full transition",
-        (@on && "btn-soft btn-primary") || "btn-ghost line-through opacity-50"
+        (@on && "btn-soft btn-primary") ||
+          "btn-outline border-dashed border-base-content/25 text-base-content/60 font-normal"
       ]}
       {@rest}
     >
