@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.7.1 (2026-12-04)
+
+**Meals**
+- When the meals list is sorted by longest since cooked, each meal now shows the date it was last cooked, like the kcal and protein figures on the other sorts. Other sorts no longer show cooked dates.
+- Nutrition estimates now use a meal's recipe PDFs. A PDF on its own is enough for an estimate, even if the meal has no ingredients listed.
+- Adding or removing a recipe PDF now updates the meal's nutrition estimate.
+
+**Week plan**
+- The meal picker has a new View all meals button. It no longer shows when each meal was last cooked.
+
+**General**
+- Clicking the app version now opens a page listing what's changed in each release.
+
 ## v0.7.0 (2026-12-04)
 
 **Meals**
