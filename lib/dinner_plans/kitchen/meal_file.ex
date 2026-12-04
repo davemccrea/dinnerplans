@@ -26,6 +26,7 @@ defmodule DinnerPlans.Kitchen.MealFile do
 
     destroy :destroy do
       primary? true
+      require_atomic? false
       change &forget_nutrition/2
     end
 
