@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.4.1 (2026-12-04)
+
+**Look and feel**
+- Pages now sit on a slightly darker background with lists and cards on lighter panels, so content stands out.
+- Plain buttons and the tab track have more contrast, so they no longer blend into the page.
+- The header and tab bar are now solid and match the status bar when the app is installed on your home screen, including when you scroll past the top or bottom.
+- On iOS, the header and tab bar stay solid and no longer fade while you move between pages.
+
+**List rules**
+- Regulars is now called List rules, and its two lists are now Always add and Leave off. The names now say what each list does to the week's shopping list. Swedish translations are updated too.
+
+**Meals**
+- The meal picker no longer shows a "Now:" line.
+- A meal cooked today no longer shows "Today" as its last-cooked date.
+
+**Shopping list**
+- If your saved Bring! sign-in stops working, DinnerPlans now signs you out of Bring! so you can sign in again. Before, sending to your list would fail.
+
 ## v0.4.0 (2026-12-04)
 
 **Meals**
