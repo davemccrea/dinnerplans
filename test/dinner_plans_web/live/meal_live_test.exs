@@ -92,6 +92,21 @@ defmodule DinnerPlansWeb.MealLiveTest do
              ~r/Chicken.*Sauce.*Onions/s
   end
 
+  test "pastes a recipe's ingredient list as one row per line", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/meals/new")
+
+    view
+    |> element("#ingredient-rows")
+    |> render_hook("paste_ingredients", %{text: "- 2 lök\n\n400 g mince\nsalt"})
+
+    assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
+    assert has_element?(view, ~s(#ingredient-0-amount[value="2"]))
+    assert has_element?(view, ~s(#ingredient-1-name[value="mince"]))
+    assert has_element?(view, ~s(#ingredient-1-amount[value="400 g"]))
+    assert has_element?(view, ~s(#ingredient-2-name[value="salt"]))
+    refute has_element?(view, "#ingredient-3")
+  end
+
   test "creates a meal with ingredients, a link and a file, then deletes it", %{
     account: account,
     conn: conn

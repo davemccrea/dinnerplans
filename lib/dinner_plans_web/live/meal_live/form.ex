@@ -2,6 +2,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
   use DinnerPlansWeb, :live_view
 
   alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.IngredientLine
   alias DinnerPlans.Kitchen.MealFile
 
   @impl true
@@ -425,6 +426,17 @@ defmodule DinnerPlansWeb.MealLive.Form do
               if (opt) add(opt.dataset.suggestion)
               if (e.target.closest("[data-add-heading]")) add(box().value, "add_heading")
             })
+            // More than one line pasted is a recipe's list: the server adds a row per line.
+            this.el.addEventListener("paste", e => {
+              const text = e.clipboardData?.getData("text") ?? ""
+              if (e.target.id !== "new-ingredient" || !/\S[^\S\n]*\r?\n\s*\S/.test(text)) return
+              e.preventDefault()
+              box().value = ""
+              this.active = -1
+              this.pushEvent("paste_ingredients", {text}, ({focus}) => {
+                document.getElementById(focus)?.focus()
+              })
+            })
             this.el.addEventListener("input", e => {
               if (e.target.id === "new-ingredient") this.active = -1
             })
@@ -526,6 +538,23 @@ defmodule DinnerPlansWeb.MealLive.Form do
         {:reply, %{focus: "ingredient-#{rows}-amount"},
          socket |> assign(:query, "") |> assign_form(form)}
     end
+  end
+
+  # A recipe's list pasted whole: a row per line, its amount split off.
+  def handle_event("paste_ingredients", %{"text" => text}, socket) do
+    names = socket.assigns.ingredient_names
+
+    form =
+      text
+      |> IngredientLine.parse_all()
+      |> Enum.reduce(socket.assigns.form, fn {amount, name}, form ->
+        AshPhoenix.Form.add_form(form, :meal_ingredients,
+          params: %{"ingredient_name" => known_name(name, names) || name, "amount" => amount},
+          validate?: false
+        )
+      end)
+
+    {:reply, %{focus: "new-ingredient"}, socket |> assign(:query, "") |> assign_form(form)}
   end
 
   def handle_event("add_heading", %{"name" => name}, socket) do
