@@ -34,86 +34,134 @@ defmodule DinnerPlansWeb.StaplesLive do
           )}
         </p>
 
-        <.form for={%{}} id="add-staple" phx-submit="add" class="flex items-center gap-2">
-          <.input
-            type="text"
-            name="name"
-            value=""
-            list="ingredient-names"
-            placeholder={gettext("e.g. Milk")}
-            aria-label={gettext("Staple")}
-            autocomplete="off"
-            required
-            wrapper_class="min-w-0 flex-1"
-            class="input w-full"
-          />
-          <.button variant="primary" class="btn-square shrink-0" aria-label={gettext("Add")}>
-            <.icon name="hero-plus-mini" class="size-5" />
-          </.button>
-          <datalist id="ingredient-names">
-            <option :for={name <- @ingredient_names} value={name} />
-          </datalist>
-        </.form>
-
-        <ul id="staples" class="list rounded-box border border-base-300">
-          <li
-            :for={staple <- @staples}
-            id={"staple-#{staple.id}"}
-            class="list-row items-center py-2"
-          >
-            <span class="list-col-grow truncate">{staple.name}</span>
-            <.form for={%{}} phx-change="set_store" id={"store-form-#{staple.id}"}>
-              <.input type="hidden" name="ingredient" value={staple.id} />
-              <.input
-                type="select"
-                name="store"
-                value={staple.store_list_id}
-                prompt={gettext("Default list")}
-                options={Enum.map(@lists, &{&1.name, &1.id})}
-                aria-label={gettext("Shop")}
-                wrapper_class={nil}
-                class="select select-sm w-auto max-w-40 pointer-coarse:select-md"
-              />
-            </.form>
-            <.button
-              id={"remove-staple-#{staple.id}"}
-              variant="ghost"
-              class="btn-square btn-sm text-base-content/40 hover:text-error"
-              phx-click="remove"
-              phx-value-ingredient={staple.id}
-              aria-label={gettext("Remove %{name}", name: staple.name)}
-            >
-              <.icon name="hero-x-mark-mini" class="size-4" />
-            </.button>
-          </li>
-          <li
-            :if={@staples == []}
-            id="no-staples"
-            class="px-4 py-6 text-center text-sm text-base-content/60"
-          >
-            {gettext("No staples yet. Add milk, eggs, butter…")}
-          </li>
-        </ul>
+        <.ingredient_list
+          id="staples"
+          kind="staple"
+          items={@staples}
+          lists={@lists}
+          placeholder={gettext("e.g. Milk")}
+          label={gettext("Staple")}
+          empty={gettext("No staples yet. Add milk, eggs, butter…")}
+        />
       </section>
+
+      <section class="mt-10 space-y-4">
+        <h2 class="text-xl font-semibold tracking-tight">{gettext("Pantry")}</h2>
+        <p class="text-sm text-base-content/60">
+          {gettext(
+            "What you usually have at home. It stays unticked on the week's shopping list, for when you run low."
+          )}
+        </p>
+        <.ingredient_list
+          id="pantry"
+          kind="pantry"
+          items={@pantry}
+          lists={@lists}
+          placeholder={gettext("e.g. Flour")}
+          label={gettext("Pantry item")}
+          empty={gettext("Nothing in the pantry yet. Add flour, oil, spices…")}
+        />
+      </section>
+      <datalist id="ingredient-names">
+        <option :for={name <- @ingredient_names} value={name} />
+      </datalist>
     </Layouts.app>
     """
   end
 
+  attr :id, :string, required: true
+  attr :kind, :string, required: true
+  attr :items, :list, required: true
+  attr :lists, :list, required: true
+  attr :placeholder, :string, required: true
+  attr :label, :string, required: true
+  attr :empty, :string, required: true
+
+  # An add box and a list of ingredients, each with its shop; for staples and pantry.
+  defp ingredient_list(assigns) do
+    ~H"""
+    <.form for={%{}} id={"add-#{@kind}"} phx-submit="add" class="flex items-center gap-2">
+      <.input type="hidden" name="kind" value={@kind} />
+      <.input
+        type="text"
+        name="name"
+        value=""
+        list="ingredient-names"
+        placeholder={@placeholder}
+        aria-label={@label}
+        autocomplete="off"
+        required
+        wrapper_class="min-w-0 flex-1"
+        class="input w-full"
+      />
+      <.button variant="primary" class="btn-square shrink-0" aria-label={gettext("Add")}>
+        <.icon name="hero-plus-mini" class="size-5" />
+      </.button>
+    </.form>
+
+    <ul id={@id} class="list rounded-box border border-base-300">
+      <li :for={item <- @items} id={"#{@kind}-#{item.id}"} class="list-row items-center py-2">
+        <span class="list-col-grow truncate">{item.name}</span>
+        <.form for={%{}} phx-change="set_store" id={"store-form-#{item.id}"}>
+          <.input type="hidden" name="ingredient" value={item.id} />
+          <.input
+            type="select"
+            name="store"
+            value={item.store_list_id}
+            prompt={gettext("Default list")}
+            options={Enum.map(@lists, &{&1.name, &1.id})}
+            aria-label={gettext("Shop")}
+            wrapper_class={nil}
+            class="select select-sm w-auto max-w-40 pointer-coarse:select-md"
+          />
+        </.form>
+        <.button
+          id={"remove-#{@kind}-#{item.id}"}
+          variant="ghost"
+          class="btn-square btn-sm text-base-content/40 hover:text-error"
+          phx-click="remove"
+          phx-value-kind={@kind}
+          phx-value-ingredient={item.id}
+          aria-label={gettext("Remove %{name}", name: item.name)}
+        >
+          <.icon name="hero-x-mark-mini" class="size-4" />
+        </.button>
+      </li>
+      <li
+        :if={@items == []}
+        id={"no-#{@id}"}
+        class="px-4 py-6 text-center text-sm text-base-content/60"
+      >
+        {@empty}
+      </li>
+    </ul>
+    """
+  end
+
   @impl true
-  def handle_event("add", %{"name" => name}, socket) do
-    if String.trim(name) != "", do: Kitchen.add_staple!(name, scope: socket.assigns.current_scope)
+  def handle_event("add", %{"name" => name, "kind" => kind}, socket) do
+    scope = socket.assigns.current_scope
+
+    if String.trim(name) != "" do
+      if kind == "pantry",
+        do: Kitchen.add_pantry!(name, scope: scope),
+        else: Kitchen.add_staple!(name, scope: scope)
+    end
 
     {:noreply,
      socket
-     |> assign(:ingredient_names, ingredient_names(socket.assigns.current_scope))
+     |> assign(:ingredient_names, ingredient_names(scope))
      |> load_staples()
-     |> push_event("reset-form", %{id: "add-staple"})}
+     |> push_event("reset-form", %{id: "add-#{kind}"})}
   end
 
-  def handle_event("remove", %{"ingredient" => id}, socket) do
-    id
-    |> Kitchen.get_ingredient!(scope: socket.assigns.current_scope)
-    |> Kitchen.set_staple!(false, scope: socket.assigns.current_scope)
+  def handle_event("remove", %{"ingredient" => id, "kind" => kind}, socket) do
+    scope = socket.assigns.current_scope
+    ingredient = Kitchen.get_ingredient!(id, scope: scope)
+
+    if kind == "pantry",
+      do: Kitchen.set_pantry!(ingredient, false, scope: scope),
+      else: Kitchen.set_staple!(ingredient, false, scope: scope)
 
     {:noreply, load_staples(socket)}
   end
@@ -129,18 +177,14 @@ defmodule DinnerPlansWeb.StaplesLive do
   end
 
   defp load_staples(socket) do
-    assign(
-      socket,
-      :staples,
-      Kitchen.list_staples!(
-        load: :name,
-        query: [sort: :name],
-        scope: socket.assigns.current_scope
-      )
-    )
+    opts = [load: :name, query: [sort: :name], scope: socket.assigns.current_scope]
+
+    socket
+    |> assign(:staples, Kitchen.list_staples!(opts))
+    |> assign(:pantry, Kitchen.list_pantry!(opts))
   end
 
-  # Both languages' names: add_staple finds the ingredient by either.
+  # Both languages' names: add_staple and add_pantry find the ingredient by either.
   defp ingredient_names(scope) do
     Kitchen.list_ingredients!(load: :name, scope: scope)
     |> Enum.flat_map(&[&1.name | Map.values(&1.names)])

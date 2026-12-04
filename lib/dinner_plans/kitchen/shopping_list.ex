@@ -1,7 +1,7 @@
 defmodule DinnerPlans.Kitchen.ShoppingList do
   @moduledoc """
   The week's dinners' ingredients merged by ingredient and, if asked, the staples not
-  already among them, grouped by the Bring! list (shop) they go to. An ingredient
+  already among them, grouped by the Bring! list (shop) they go to, pantry ones last. An ingredient
   without a store goes to the default list; a nil store means no lists are synced.
   """
   use Ash.Resource.Actions.Implementation
@@ -36,7 +36,8 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
         %{
           ingredient: first.ingredient,
           amount: if(amounts != [], do: Enum.join(amounts, " + ")),
-          staple?: false
+          staple?: false,
+          pantry?: first.ingredient.pantry
         }
       end)
 
@@ -46,13 +47,14 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
       if include_staples do
         for staple <- Kitchen.list_staples!([load: [:name, :store_list]] ++ opts),
             staple.id not in in_dinners,
-            do: %{ingredient: staple, amount: nil, staple?: true}
+            do: %{ingredient: staple, amount: nil, staple?: true, pantry?: false}
       else
         []
       end
 
     (dinners ++ staples)
-    |> Enum.sort_by(&String.downcase(&1.ingredient.name))
+    # Pantry items last in their shop: likely at home, there to check.
+    |> Enum.sort_by(&{&1.pantry?, String.downcase(&1.ingredient.name)})
     # By uuid: the same list loaded through different ingredients needn't compare equal.
     |> Enum.group_by(&store_uuid(&1.ingredient.store_list || default))
     |> Enum.map(fn {_uuid, [first | _] = items} ->

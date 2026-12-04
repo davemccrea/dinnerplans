@@ -35,4 +35,31 @@ defmodule DinnerPlansWeb.StaplesLiveTest do
     refute has_element?(view, "#staple-#{milk.id}")
     assert Kitchen.get_ingredient!(tofu.id, scope: account).store_list_id == asian.id
   end
+
+  test "pantry items are added and removed, and are never staples too", %{
+    account: account,
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, ~p"/staples")
+    assert has_element?(view, "#no-pantry")
+
+    view |> form("#add-staple", %{name: "onions"}) |> render_submit()
+    onions = Kitchen.find_ingredient_by_name!("Onions", scope: account)
+    assert has_element?(view, "#staple-#{onions.id}")
+
+    # Marking it pantry takes it off the staples.
+    view |> form("#add-pantry", %{name: "Onions"}) |> render_submit()
+    assert_push_event view, "reset-form", %{id: "add-pantry"}
+    assert has_element?(view, "#pantry-#{onions.id}", "Onions")
+    refute has_element?(view, "#staple-#{onions.id}")
+
+    view |> form("#add-staple", %{name: "Onions"}) |> render_submit()
+    refute has_element?(view, "#pantry-#{onions.id}")
+
+    view |> form("#add-pantry", %{name: "Flour"}) |> render_submit()
+    flour = Kitchen.find_ingredient_by_name!("Flour", scope: account)
+    view |> element("#remove-pantry-#{flour.id}") |> render_click()
+    refute has_element?(view, "#pantry-#{flour.id}")
+    refute Kitchen.get_ingredient!(flour.id, scope: account).pantry
+  end
 end

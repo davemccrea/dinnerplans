@@ -56,6 +56,36 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     view
   end
 
+  test "pantry items wait unticked at the end of their shop, sent only once ticked", %{
+    conn: conn,
+    gochujang: gochujang
+  } do
+    view = open_shop(conn)
+    view |> element("#pantry-#{gochujang.id}") |> render_click()
+
+    assert has_element?(view, "#item-#{gochujang.id} .badge", "pantry")
+    assert has_element?(view, "#shop-item-#{gochujang.id}:not([checked])")
+    assert view |> element("#store-lidl") |> render() =~ ~r/Onions.*Gochujang/s
+
+    # Running low: a tick puts it back on; this time it's there.
+    view |> element("#shop-item-#{gochujang.id}") |> render_click()
+    assert has_element?(view, "#shop-item-#{gochujang.id}[checked]")
+    view |> element("#shop-item-#{gochujang.id}") |> render_click()
+
+    view |> element("#send-to-bring") |> render_click()
+    assert_received {:bring_saved, "lidl", %{"changes" => [%{"itemId" => "Zwiebeln"}]}}
+  end
+
+  test "a ticked pantry item is sent like any other", %{conn: conn, gochujang: gochujang} do
+    view = open_shop(conn)
+    view |> element("#pantry-#{gochujang.id}") |> render_click()
+    view |> element("#shop-item-#{gochujang.id}") |> render_click()
+    view |> element("#send-to-bring") |> render_click()
+
+    assert_received {:bring_saved, "lidl", %{"changes" => changes}}
+    assert Enum.map(changes, & &1["itemId"]) |> Enum.sort() == ["Gochujang", "Zwiebeln"]
+  end
+
   test "merges the week's ingredients by store, sends them and remembers the send", %{
     account: account,
     conn: conn,

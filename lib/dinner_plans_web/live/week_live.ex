@@ -51,7 +51,7 @@ defmodule DinnerPlansWeb.WeekLive do
          toggling: false,
          send_failed: nil,
          skip_planned: [],
-         skip_ingredients: [],
+         toggled: [],
          include_staples: false
        )
        |> load_week()}
@@ -119,10 +119,13 @@ defmodule DinnerPlansWeb.WeekLive do
 
   @impl true
   def render(assigns) do
+    skipped = skipped(assigns.shopping, assigns.toggled)
+
     assigns =
       assign(assigns,
         planned: Enum.count(assigns.days, &(&1.dinners != [])),
-        to_send: to_send(assigns.shopping, assigns.skip_ingredients, assigns.changed),
+        skipped: skipped,
+        to_send: to_send(assigns.shopping, skipped, assigns.changed),
         on_day: assigns.picking && dinners_on(assigns.days, assigns.picking)
       )
 
@@ -345,7 +348,7 @@ defmodule DinnerPlansWeb.WeekLive do
                 type="checkbox"
                 id={"shop-item-#{item.ingredient.id}"}
                 name="shop_item"
-                checked={item.ingredient.id not in @skip_ingredients}
+                checked={item.ingredient.id not in @skipped}
                 phx-click="toggle_item"
                 phx-value-ingredient={item.ingredient.id}
                 wrapper_class={nil}
@@ -356,7 +359,7 @@ defmodule DinnerPlansWeb.WeekLive do
               >
                 <span class={[
                   "truncate transition-opacity",
-                  item.ingredient.id in @skip_ingredients && "line-through opacity-40",
+                  item.ingredient.id in @skipped && "line-through opacity-40",
                   item.ingredient.id in @sent && "text-base-content/50"
                 ]}>
                   {item.ingredient.name}
@@ -364,6 +367,9 @@ defmodule DinnerPlansWeb.WeekLive do
                 </span>
                 <span :if={item.staple?} class="badge badge-ghost badge-sm shrink-0">
                   {gettext("staple")}
+                </span>
+                <span :if={item.pantry?} class="badge badge-ghost badge-sm shrink-0">
+                  {gettext("pantry")}
                 </span>
                 <span
                   :if={item.ingredient.id in @sent}
@@ -384,7 +390,7 @@ defmodule DinnerPlansWeb.WeekLive do
                   tabindex="0"
                   role="button"
                   class="btn btn-ghost btn-sm btn-square text-base-content/40"
-                  aria-label={gettext("Move %{name} to another shop", name: item.ingredient.name)}
+                  aria-label={gettext("Shop and pantry for %{name}", name: item.ingredient.name)}
                 >
                   <.icon name="hero-ellipsis-horizontal-mini" class="size-4" />
                 </div>
@@ -402,6 +408,19 @@ defmodule DinnerPlansWeb.WeekLive do
                       class={group.store && group.store.uuid == list.uuid && "menu-active"}
                     >
                       {list.name}
+                    </button>
+                  </li>
+                  <li class="menu-title">{gettext("At home")}</li>
+                  <li>
+                    <button
+                      id={"pantry-#{item.ingredient.id}"}
+                      phx-click="toggle_pantry"
+                      phx-value-ingredient={item.ingredient.id}
+                      aria-pressed={to_string(item.pantry?)}
+                      class={item.pantry? && "menu-active"}
+                    >
+                      <.icon name="hero-archive-box-mini" class="size-4" />
+                      {gettext("Usually in the pantry")}
                     </button>
                   </li>
                 </ul>
@@ -757,16 +776,26 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   def handle_event("toggle_item", %{"ingredient" => id}, socket) do
-    {:noreply, update(socket, :skip_ingredients, &toggle(&1, id))}
+    {:noreply, update(socket, :toggled, &toggle(&1, id))}
+  end
+
+  # Starts the item from its new default (pantry unticked), like a fresh visit.
+  def handle_event("toggle_pantry", %{"ingredient" => id}, socket) do
+    scope = socket.assigns.current_scope
+    ingredient = Kitchen.get_ingredient!(id, scope: scope)
+    Kitchen.set_pantry!(ingredient, !ingredient.pantry, scope: scope)
+
+    {:noreply, socket |> update(:toggled, &List.delete(&1, id)) |> load_week()}
   end
 
   def handle_event("send", _params, socket) do
     %{
       monday: monday,
       skip_planned: skip_planned,
-      skip_ingredients: skip_ingredients,
       include_staples: include_staples
     } = socket.assigns
+
+    skip_ingredients = skipped(socket.assigns.shopping, socket.assigns.toggled)
 
     socket =
       case Kitchen.send_to_bring(monday, skip_planned, skip_ingredients, include_staples,
@@ -783,6 +812,14 @@ defmodule DinnerPlansWeb.WeekLive do
       end
 
     {:noreply, socket}
+  end
+
+  # Items left off the send: pantry ones unless ticked, the rest if unticked.
+  defp skipped(groups, toggled) do
+    for group <- groups,
+        item <- group.items,
+        item.pantry? != item.ingredient.id in toggled,
+        do: item.ingredient.id
   end
 
   defp toggle(list, value),

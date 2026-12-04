@@ -46,7 +46,7 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
       The week's ingredients, less the skipped planned meals, merged by ingredient, plus
       the staples if asked, grouped by
       the Bring! list (shop) they go to:
-      `[%{store: %BringList{} | nil, items: [%{ingredient: _, amount: _, staple?: _}]}]`.
+      `[%{store: %BringList{} | nil, items: [%{ingredient: _, amount: _, staple?: _, pantry?: _}]}]`.
       """
 
       argument :monday, :date, allow_nil?: false

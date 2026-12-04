@@ -830,44 +830,44 @@ msgstr "Snyggar till listan…"
 #: lib/dinner_plans_web/live/week_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "At home"
-msgstr ""
+msgstr "Hemma"
 
 #: lib/dinner_plans_web/live/staples_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "Nothing in the pantry yet. Add flour, oil, spices…"
-msgstr ""
+msgstr "Inget i skafferiet än. Lägg till mjöl, olja, kryddor…"
 
 #: lib/dinner_plans_web/live/staples_live.ex:49
 #, elixir-autogen, elixir-format
 msgid "Pantry"
-msgstr ""
+msgstr "Skafferi"
 
 #: lib/dinner_plans_web/live/staples_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "Pantry item"
-msgstr ""
+msgstr "Skafferivara"
 
 #: lib/dinner_plans_web/live/week_live.ex:393
 #, elixir-autogen, elixir-format
 msgid "Shop and pantry for %{name}"
-msgstr ""
+msgstr "Butik och skafferi för %{name}"
 
 #: lib/dinner_plans_web/live/week_live.ex:423
 #, elixir-autogen, elixir-format
 msgid "Usually in the pantry"
-msgstr ""
+msgstr "Brukar finnas i skafferiet"
 
 #: lib/dinner_plans_web/live/staples_live.ex:51
 #, elixir-autogen, elixir-format
 msgid "What you usually have at home. It stays unticked on the week's shopping list, for when you run low."
-msgstr ""
+msgstr "Det ni brukar ha hemma. Det står oavbockat på veckans inköpslista, för när det börjar ta slut."
 
 #: lib/dinner_plans_web/live/staples_live.ex:60
 #, elixir-autogen, elixir-format
 msgid "e.g. Flour"
-msgstr ""
+msgstr "t.ex. Mjöl"
 
 #: lib/dinner_plans_web/live/week_live.ex:372
 #, elixir-autogen, elixir-format
 msgid "pantry"
-msgstr ""
+msgstr "skafferi"

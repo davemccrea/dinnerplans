@@ -71,8 +71,20 @@ defmodule DinnerPlans.Kitchen.Ingredient do
       filter expr(staple == true)
     end
 
+    read :pantry do
+      description "Ingredients the household usually has, left unticked on the shopping list."
+      filter expr(pantry == true)
+    end
+
+    # A staple is bought every week and pantry is usually at home, so one unmarks the other.
     update :set_staple do
       accept [:staple]
+      change set_attribute(:pantry, false), where: attribute_equals(:staple, true)
+    end
+
+    update :set_pantry do
+      accept [:pantry]
+      change set_attribute(:staple, false), where: attribute_equals(:pantry, true)
     end
 
     action :add_staple, :struct do
@@ -81,14 +93,19 @@ defmodule DinnerPlans.Kitchen.Ingredient do
       argument :name, :string, allow_nil?: false
 
       run fn input, context ->
-        name = String.trim(input.arguments.name)
         opts = Ash.Context.to_opts(context)
+        DinnerPlans.Kitchen.set_staple(__MODULE__.named!(input.arguments.name, opts), true, opts)
+      end
+    end
 
-        ingredient =
-          DinnerPlans.Kitchen.find_ingredient_by_name!(name, opts) ||
-            DinnerPlans.Kitchen.create_custom_ingredient!(name, opts)
+    action :add_pantry, :struct do
+      description "Marks the ingredient with this name as pantry, creating a custom one if none matches."
+      constraints instance_of: __MODULE__
+      argument :name, :string, allow_nil?: false
 
-        DinnerPlans.Kitchen.set_staple(ingredient, true, opts)
+      run fn input, context ->
+        opts = Ash.Context.to_opts(context)
+        DinnerPlans.Kitchen.set_pantry(__MODULE__.named!(input.arguments.name, opts), true, opts)
       end
     end
   end
@@ -114,6 +131,7 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     attribute :names, :map, default: %{}, allow_nil?: false, public?: true
     attribute :custom_name, :string, public?: true
     attribute :staple, :boolean, default: false, allow_nil?: false, public?: true
+    attribute :pantry, :boolean, default: false, allow_nil?: false, public?: true
   end
 
   relationships do
@@ -133,5 +151,13 @@ defmodule DinnerPlans.Kitchen.Ingredient do
 
   identities do
     identity :unique_key, [:key]
+  end
+
+  @doc "The ingredient with this name in either language, or a new custom one."
+  def named!(name, opts) do
+    name = String.trim(name)
+
+    DinnerPlans.Kitchen.find_ingredient_by_name!(name, opts) ||
+      DinnerPlans.Kitchen.create_custom_ingredient!(name, opts)
   end
 end

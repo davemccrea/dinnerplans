@@ -25,6 +25,9 @@ defmodule DinnerPlans.Kitchen do
       define :list_staples, action: :staples
       define :set_staple, action: :set_staple, args: [:staple]
       define :add_staple, action: :add_staple, args: [:name]
+      define :list_pantry, action: :pantry
+      define :set_pantry, action: :set_pantry, args: [:pantry]
+      define :add_pantry, action: :add_pantry, args: [:name]
     end
 
     resource DinnerPlans.Kitchen.Meal do
