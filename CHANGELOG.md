@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.2 (2026-12-04)
+
+No user-facing changes in this release; it only tidies up styling behind the scenes.
+
 ## v0.4.1 (2026-12-04)
 
 **Look and feel**
