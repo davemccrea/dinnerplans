@@ -277,7 +277,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
             <span class="loading loading-spinner loading-xs"></span>
             {gettext("Tidying your list…")}
           </p>
-          <p :if={@pasted == %{}} class="label">
+          <%!-- Pasting is how a list starts; once there are rows the hint is noise --%>
+          <p :if={@pasted == %{} and ingredient_forms(@form) == []} id="paste-hint" class="label">
             <.icon name="hero-clipboard-document-list-mini" class="size-4" />
             {gettext("Paste a recipe's ingredient list to add it all at once")}
           </p>

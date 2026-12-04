@@ -127,6 +127,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/meals/new")
     Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
+    assert has_element?(view, "#paste-hint")
     pasted = "- 1 onion, finely chopped\n- Heaping ½ teaspoon anise seeds (optional)"
     view |> element("#ingredient-rows") |> render_hook("paste_ingredients", %{text: pasted})
     render_async(view)
@@ -136,6 +137,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
     assert has_element?(view, ~s(#ingredient-0-name[value="Onions"]))
     assert has_element?(view, ~s(#ingredient-1-name[value="Anise seeds"]))
     assert has_element?(view, ~s(#ingredient-1-amount[value="½ tsp"]))
+    refute has_element?(view, "#paste-hint")
   end
 
   test "suggests ingredients for a new meal's title with Claude", %{conn: conn} do
