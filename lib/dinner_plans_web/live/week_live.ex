@@ -353,7 +353,8 @@ defmodule DinnerPlansWeb.WeekLive do
                   {gettext("new")}
                 </span>
               </label>
-              <div class="dropdown dropdown-end">
+              <%!-- Moving a sent item wouldn't move it on Bring! --%>
+              <div :if={item.ingredient.id not in @sent} class="dropdown dropdown-end">
                 <div
                   tabindex="0"
                   role="button"

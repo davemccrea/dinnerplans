@@ -139,6 +139,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     onions = Kitchen.find_ingredient_by_name!("Onions", scope: account)
     assert has_element?(view, "#item-#{onions.id}", "sent")
     refute has_element?(view, "#shop-item-#{onions.id}")
+    refute has_element?(view, "#item-#{onions.id} .dropdown")
     refute has_element?(view, "#item-#{gochujang.id}", "sent")
     assert has_element?(view, "#shop-item-#{gochujang.id}")
   end
