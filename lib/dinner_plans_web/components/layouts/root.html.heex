@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
+    <link rel="manifest" href={~p"/manifest.webmanifest"} />
+    <link rel="apple-touch-icon" href={~p"/images/apple-touch-icon.png"} />
+    <meta name="apple-mobile-web-app-title" content="DinnerPlans" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#fdfbfc" />
     <.live_title default="DinnerPlans" suffix=" · DinnerPlans" phx-no-format>{assigns[:page_title]}</.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
@@ -11,6 +16,13 @@
     <script>
       (() => {
         const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "coffee" : "caramellatte";
+
+        // Keep the iOS status bar and Safari chrome in the page's base-100 colour.
+        const themeColors = { caramellatte: "#fdfbfc", coffee: "#1a1418" };
+        const paintThemeColor = () => {
+          document.querySelector('meta[name="theme-color"]').content =
+            themeColors[document.documentElement.getAttribute("data-theme")];
+        };
 
         const setTheme = (theme) => {
           if (theme === "system") {
@@ -22,6 +34,7 @@
             document.documentElement.setAttribute("data-theme", theme);
             document.documentElement.setAttribute("data-theme-source", "user");
           }
+          paintThemeColor();
         };
         if (!document.documentElement.hasAttribute("data-theme")) {
           setTheme(localStorage.getItem("phx:theme") || "system");
@@ -32,6 +45,7 @@
         matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
           if (document.documentElement.getAttribute("data-theme-source") === "system") {
             document.documentElement.setAttribute("data-theme", systemTheme());
+            paintThemeColor();
           }
         });
       })();
