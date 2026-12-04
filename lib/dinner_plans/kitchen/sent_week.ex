@@ -2,7 +2,7 @@ defmodule DinnerPlans.Kitchen.SentWeek do
   @moduledoc """
   When a week's shopping list was last sent to Bring!, how many items went, which
   ingredients they were, and a snapshot of the whole list then (every dinner and
-  staple, ingredient id => details), so a later send only puts out what is new or changed.
+  always-add item, ingredient id => details), so a later send only puts out what is new or changed.
   """
   use Ash.Resource,
     otp_app: :dinner_plans,

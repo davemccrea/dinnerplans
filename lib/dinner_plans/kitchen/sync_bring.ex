@@ -49,7 +49,7 @@ defmodule DinnerPlans.Kitchen.SyncBring do
 
   # A custom ingredient named like a catalog item (typed or seeded before the catalog was
   # synced) would never change language: point its rows at the catalog item instead. The
-  # catalog item takes the custom one's staple, pantry and store only if it has none of them.
+  # catalog item takes the custom one's list rules and store only if it has none of them.
   defp fold_customs_into_catalog(household_id) do
     %{rows: rows} =
       Repo.query!(
@@ -81,13 +81,13 @@ defmodule DinnerPlans.Kitchen.SyncBring do
           Repo.query!(
             """
             UPDATE ingredients k
-            SET staple = c.staple, pantry = c.pantry, store_list_id = c.store_list_id
+            SET always_add = c.always_add, leave_off = c.leave_off, store_list_id = c.store_list_id
             FROM (
-              SELECT DISTINCT ON (f.catalog_id) f.catalog_id, c.staple, c.pantry, c.store_list_id
+              SELECT DISTINCT ON (f.catalog_id) f.catalog_id, c.always_add, c.leave_off, c.store_list_id
               FROM #{folds} JOIN ingredients c ON c.id = f.custom_id
-              ORDER BY f.catalog_id, c.staple DESC, c.pantry DESC, c.store_list_id NULLS LAST
+              ORDER BY f.catalog_id, c.always_add DESC, c.leave_off DESC, c.store_list_id NULLS LAST
             ) c
-            WHERE k.id = c.catalog_id AND NOT k.staple AND NOT k.pantry AND k.store_list_id IS NULL
+            WHERE k.id = c.catalog_id AND NOT k.always_add AND NOT k.leave_off AND k.store_list_id IS NULL
             """,
             args
           )

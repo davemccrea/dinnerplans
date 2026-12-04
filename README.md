@@ -2,7 +2,7 @@
 
 Plan the week's dinners and send what you need to your Bring! shopping list.
 
-Sign in with a Bring! account. Each account has its own meals, week plan and staples. Only emails listed in `ALLOWED_EMAILS` can sign in.
+Sign in with a Bring! account. Each account has its own meals, week plan and list rules. Only emails listed in `ALLOWED_EMAILS` can sign in.
 
 ## Develop
 

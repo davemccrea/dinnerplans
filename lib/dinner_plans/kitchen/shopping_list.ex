@@ -1,7 +1,7 @@
 defmodule DinnerPlans.Kitchen.ShoppingList do
   @moduledoc """
-  The week's dinners' ingredients merged by ingredient and, if asked, the staples not
-  already among them, grouped by the Bring! list (shop) they go to, pantry ones last. An ingredient
+  The week's dinners' ingredients merged by ingredient and, if asked, the always-add items not
+  already among them, grouped by the Bring! list (shop) they go to, left-off ones last. An ingredient
   without a store goes to the default list; a nil store means no lists are synced.
   """
   use Ash.Resource.Actions.Implementation
@@ -10,7 +10,7 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
 
   @impl true
   def run(input, _opts, context) do
-    %{monday: monday, skip_planned: skip_planned, include_staples: include_staples} =
+    %{monday: monday, skip_planned: skip_planned, include_always_add: include_always_add} =
       input.arguments
 
     opts = Ash.Context.to_opts(context)
@@ -31,25 +31,25 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
         %{
           ingredient: first.ingredient,
           details: if(details != [], do: Enum.join(details, " + ")),
-          staple?: false,
-          pantry?: first.ingredient.pantry
+          always_add?: false,
+          leave_off?: first.ingredient.leave_off
         }
       end)
 
     in_dinners = MapSet.new(dinners, & &1.ingredient.id)
 
-    staples =
-      if include_staples do
-        for staple <- Kitchen.list_staples!([load: [:name, :store_list]] ++ opts),
-            staple.id not in in_dinners,
-            do: %{ingredient: staple, details: nil, staple?: true, pantry?: false}
+    always_add =
+      if include_always_add do
+        for always_add <- Kitchen.list_always_add!([load: [:name, :store_list]] ++ opts),
+            always_add.id not in in_dinners,
+            do: %{ingredient: always_add, details: nil, always_add?: true, leave_off?: false}
       else
         []
       end
 
-    (dinners ++ staples)
-    # Pantry items last in their shop: likely at home, there to check.
-    |> Enum.sort_by(&{&1.pantry?, String.downcase(&1.ingredient.name)})
+    (dinners ++ always_add)
+    # Left-off items last in their shop: likely at home, there to check.
+    |> Enum.sort_by(&{&1.leave_off?, String.downcase(&1.ingredient.name)})
     # By uuid: the same list loaded through different ingredients needn't compare equal.
     |> Enum.group_by(&store_uuid(&1.ingredient.store_list || default))
     |> Enum.map(fn {_uuid, [first | _] = items} ->

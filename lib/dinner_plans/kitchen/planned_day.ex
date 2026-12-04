@@ -44,14 +44,14 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
     action :shopping_list, {:array, :map} do
       description """
       The week's ingredients, less the skipped planned meals, merged by ingredient, plus
-      the staples if asked, grouped by
+      the always-add items if asked, grouped by
       the Bring! list (shop) they go to:
-      `[%{store: %BringList{} | nil, items: [%{ingredient: _, details: _, staple?: _, pantry?: _}]}]`.
+      `[%{store: %BringList{} | nil, items: [%{ingredient: _, details: _, always_add?: _, leave_off?: _}]}]`.
       """
 
       argument :monday, :date, allow_nil?: false
       argument :skip_planned, {:array, :uuid}, default: []
-      argument :include_staples, :boolean, default: false
+      argument :include_always_add, :boolean, default: false
       run DinnerPlans.Kitchen.ShoppingList
     end
 
@@ -60,7 +60,7 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
       argument :monday, :date, allow_nil?: false
       argument :skip_planned, {:array, :uuid}, default: []
       argument :skip_ingredients, {:array, :uuid}, default: []
-      argument :include_staples, :boolean, default: false
+      argument :include_always_add, :boolean, default: false
       run DinnerPlans.Kitchen.SendToBring
     end
   end

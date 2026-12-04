@@ -1,4 +1,4 @@
-defmodule DinnerPlansWeb.StaplesLive do
+defmodule DinnerPlansWeb.ListRulesLive do
   use DinnerPlansWeb, :live_view
 
   alias DinnerPlans.Kitchen
@@ -21,50 +21,48 @@ defmodule DinnerPlansWeb.StaplesLive do
     |> assign(:lists, Kitchen.list_bring_lists!(query: [sort: :name], scope: scope))
     |> assign(:ingredient_names, ingredient_names(scope))
     |> assign(:matches, %{})
-    |> load_staples()
+    |> load_rules()
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:staples}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:list_rules}>
       <section class="space-y-4">
-        <h1 class="text-2xl font-semibold tracking-tight">{gettext("Regulars")}</h1>
-        <h2 class="text-xl font-semibold tracking-tight">{gettext("Every week")}</h2>
+        <h1 class="text-2xl font-semibold tracking-tight">{gettext("List rules")}</h1>
+        <h2 class="text-xl font-semibold tracking-tight">{gettext("Always add")}</h2>
         <p class="text-sm text-base-content/60">
-          {gettext(
-            "What you buy most weeks, whatever's for dinner. They go out with the week's shopping list."
-          )}
+          {gettext("Added to the week's shopping list, whatever's for dinner.")}
         </p>
 
         <.ingredient_list
-          id="staples"
-          kind="staple"
-          items={@staples}
-          matches={@matches["staple"] || []}
+          id="always_add"
+          kind="always_add"
+          items={@always_add}
+          matches={@matches["always_add"] || []}
           lists={@lists}
           placeholder={gettext("e.g. Milk")}
-          label={gettext("Weekly item")}
-          empty={gettext("Nothing bought every week yet. Add milk, eggs, butter…")}
+          label={gettext("Item to always add")}
+          empty={gettext("Nothing always added yet. Add milk, eggs, butter…")}
         />
       </section>
 
       <section class="mt-10 space-y-4">
-        <h2 class="text-xl font-semibold tracking-tight">{gettext("Usually at home")}</h2>
+        <h2 class="text-xl font-semibold tracking-tight">{gettext("Leave off")}</h2>
         <p class="text-sm text-base-content/60">
           {gettext(
-            "What you usually have at home. It stays unticked on the week's shopping list, for when you run low."
+            "What you usually have at home. It waits unticked on the week's shopping list: tick it when you run low."
           )}
         </p>
         <.ingredient_list
-          id="pantry"
-          kind="pantry"
-          items={@pantry}
-          matches={@matches["pantry"] || []}
+          id="leave_off"
+          kind="leave_off"
+          items={@leave_off}
+          matches={@matches["leave_off"] || []}
           lists={@lists}
           placeholder={gettext("e.g. Flour")}
-          label={gettext("Item usually at home")}
-          empty={gettext("Nothing kept at home yet. Add flour, oil, spices…")}
+          label={gettext("Item to leave off")}
+          empty={gettext("Nothing left off yet. Add flour, oil, spices…")}
         />
       </section>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".Suggest">
@@ -115,7 +113,7 @@ defmodule DinnerPlansWeb.StaplesLive do
   attr :label, :string, required: true
   attr :empty, :string, required: true
 
-  # An add box and a list of ingredients, each with its shop; for staples and pantry.
+  # An add box and a list of ingredients, each with its shop; for always add and leave off.
   # Our own suggestion menu, not a <datalist>: iOS doesn't show one in the installed app.
   defp ingredient_list(assigns) do
     ~H"""
@@ -216,16 +214,16 @@ defmodule DinnerPlansWeb.StaplesLive do
     scope = socket.assigns.current_scope
 
     if String.trim(name) != "" do
-      if kind == "pantry",
-        do: Kitchen.add_pantry!(name, scope: scope),
-        else: Kitchen.add_staple!(name, scope: scope)
+      if kind == "leave_off",
+        do: Kitchen.mark_leave_off!(name, scope: scope),
+        else: Kitchen.mark_always_add!(name, scope: scope)
     end
 
     {:noreply,
      socket
      |> assign(:ingredient_names, ingredient_names(scope))
      |> update(:matches, &Map.delete(&1, kind))
-     |> load_staples()
+     |> load_rules()
      |> push_event("reset-form", %{id: "add-#{kind}"})}
   end
 
@@ -242,11 +240,11 @@ defmodule DinnerPlansWeb.StaplesLive do
     scope = socket.assigns.current_scope
     ingredient = Kitchen.get_ingredient!(id, scope: scope)
 
-    if kind == "pantry",
-      do: Kitchen.set_pantry!(ingredient, false, scope: scope),
-      else: Kitchen.set_staple!(ingredient, false, scope: scope)
+    if kind == "leave_off",
+      do: Kitchen.set_leave_off!(ingredient, false, scope: scope),
+      else: Kitchen.set_always_add!(ingredient, false, scope: scope)
 
-    {:noreply, load_staples(socket)}
+    {:noreply, load_rules(socket)}
   end
 
   def handle_event("set_store", %{"ingredient" => id, "store" => list_id}, socket) do
@@ -256,18 +254,18 @@ defmodule DinnerPlansWeb.StaplesLive do
       scope: socket.assigns.current_scope
     )
 
-    {:noreply, load_staples(socket)}
+    {:noreply, load_rules(socket)}
   end
 
-  defp load_staples(socket) do
+  defp load_rules(socket) do
     opts = [load: :name, query: [sort: :name], scope: socket.assigns.current_scope]
 
     socket
-    |> assign(:staples, Kitchen.list_staples!(opts))
-    |> assign(:pantry, Kitchen.list_pantry!(opts))
+    |> assign(:always_add, Kitchen.list_always_add!(opts))
+    |> assign(:leave_off, Kitchen.list_leave_off!(opts))
   end
 
-  # add_staple and add_pantry find the ingredient by either language's name.
+  # mark_always_add and mark_leave_off find the ingredient by either language's name.
   defp ingredient_names(scope),
     do: Ingredient.aliases(Kitchen.list_ingredients!(load: :name, scope: scope))
 end

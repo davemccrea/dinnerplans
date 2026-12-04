@@ -33,7 +33,7 @@ defmodule DinnerPlansWeb.Layouts do
 
   attr :active, :atom,
     default: nil,
-    doc: "the nav section to mark current: :week, :meals, :staples or :settings"
+    doc: "the nav section to mark current: :week, :meals, :list_rules or :settings"
 
   slot :inner_block, required: true
 
@@ -185,8 +185,8 @@ defmodule DinnerPlansWeb.Layouts do
     [
       {:week, gettext("Plan"), {"hero-calendar-days", "hero-calendar-days-solid"}, ~p"/"},
       {:meals, gettext("Meals"), {"hero-book-open", "hero-book-open-solid"}, ~p"/meals"},
-      {:staples, gettext("Regulars"), {"hero-archive-box", "hero-archive-box-solid"},
-       ~p"/staples"},
+      {:list_rules, gettext("List rules"), {"hero-archive-box", "hero-archive-box-solid"},
+       ~p"/list-rules"},
       {:settings, gettext("Settings"), {"hero-cog-6-tooth", "hero-cog-6-tooth-solid"},
        ~p"/settings"}
     ]

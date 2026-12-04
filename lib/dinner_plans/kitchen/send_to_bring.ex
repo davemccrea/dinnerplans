@@ -7,7 +7,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
   already ticked off in Bring! comes back. A dinner taken out of the plan is not
   taken off Bring!.
 
-  A staple that isn't in any dinner and is already on its Bring! list is left
+  An always-add item that isn't in any dinner and is already on its Bring! list is left
   alone, so its details (typed in Bring!) aren't wiped.
   """
   use Ash.Resource.Actions.Implementation
@@ -23,7 +23,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
       monday: monday,
       skip_planned: skip_planned,
       skip_ingredients: skip,
-      include_staples: include_staples
+      include_always_add: include_always_add
     } = input.arguments
 
     opts = Ash.Context.to_opts(context)
@@ -35,7 +35,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
 
     groups =
       monday
-      |> Kitchen.shopping_list!(skip_planned, include_staples, opts)
+      |> Kitchen.shopping_list!(skip_planned, include_always_add, opts)
       |> Enum.map(fn group ->
         %{
           group
@@ -48,7 +48,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
       end)
 
     with {:ok, session} <- Accounts.bring_session(context.actor.id),
-         {:ok, groups} <- drop_listed_staples(session, groups),
+         {:ok, groups} <- drop_listed_always_add(session, groups),
          :ok <- save_groups(session, groups) do
       ids = for group <- groups, item <- group.items, do: item.ingredient.id
       sent_before = (sent_week && sent_week.item_count) || 0
@@ -66,7 +66,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
     end
   end
 
-  defp drop_listed_staples(session, groups) do
+  defp drop_listed_always_add(session, groups) do
     groups
     |> Enum.reduce_while({:ok, []}, fn
       # No lists synced; save_groups reports it.
@@ -74,7 +74,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
         {:cont, {:ok, [group | acc]}}
 
       group, {:ok, acc} ->
-        if Enum.any?(group.items, & &1.staple?),
+        if Enum.any?(group.items, & &1.always_add?),
           do: drop_listed(session, group, acc),
           else: {:cont, {:ok, [group | acc]}}
     end)
@@ -87,7 +87,9 @@ defmodule DinnerPlans.Kitchen.SendToBring do
   defp drop_listed(session, group, acc) do
     case Client.list_items(session, group.store.uuid) do
       {:ok, listed} ->
-        items = Enum.reject(group.items, &(&1.staple? and bring_name(&1.ingredient) in listed))
+        items =
+          Enum.reject(group.items, &(&1.always_add? and bring_name(&1.ingredient) in listed))
+
         {:cont, {:ok, [%{group | items: items} | acc]}}
 
       {:error, reason} ->

@@ -23,12 +23,12 @@ defmodule DinnerPlans.Kitchen do
       define :find_ingredient_by_name, action: :by_name, args: [:name], not_found_error?: false
       define :create_custom_ingredient, action: :create_custom, args: [:custom_name]
       define :set_ingredient_store, action: :set_store, args: [:store_list_id]
-      define :list_staples, action: :staples
-      define :set_staple, action: :set_staple, args: [:staple]
-      define :add_staple, action: :add_staple, args: [:name]
-      define :list_pantry, action: :pantry
-      define :set_pantry, action: :set_pantry, args: [:pantry]
-      define :add_pantry, action: :add_pantry, args: [:name]
+      define :list_always_add, action: :always_add
+      define :set_always_add, action: :set_always_add, args: [:always_add]
+      define :mark_always_add, action: :mark_always_add, args: [:name]
+      define :list_leave_off, action: :leave_off
+      define :set_leave_off, action: :set_leave_off, args: [:leave_off]
+      define :mark_leave_off, action: :mark_leave_off, args: [:name]
     end
 
     resource DinnerPlans.Kitchen.Meal do
@@ -50,7 +50,7 @@ defmodule DinnerPlans.Kitchen do
 
       define :shopping_list,
         action: :shopping_list,
-        args: [:monday, {:optional, :skip_planned}, {:optional, :include_staples}]
+        args: [:monday, {:optional, :skip_planned}, {:optional, :include_always_add}]
 
       define :send_to_bring,
         action: :send_to_bring,
@@ -58,7 +58,7 @@ defmodule DinnerPlans.Kitchen do
           :monday,
           {:optional, :skip_planned},
           {:optional, :skip_ingredients},
-          {:optional, :include_staples}
+          {:optional, :include_always_add}
         ]
     end
 

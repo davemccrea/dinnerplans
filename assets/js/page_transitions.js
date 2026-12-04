@@ -13,7 +13,7 @@ const pathOf = (href) => new URL(href, location.href).pathname.replace(/\/$/, ""
 const isInside = (path, ancestor) => path.startsWith(`${ancestor}/`)
 
 // The nav bar's sections ("" is the week).
-const tabs = ["", "/meals", "/staples", "/settings"]
+const tabs = ["", "/meals", "/list-rules", "/settings"]
 
 // As on iOS: switching section is like changing tabs, which swaps instantly;
 // opening something pushes, and going up to a page above pops.

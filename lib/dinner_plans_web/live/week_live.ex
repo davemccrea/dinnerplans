@@ -1,7 +1,7 @@
 defmodule DinnerPlansWeb.WeekLive do
   @moduledoc """
   The week in two steps: plan each day's dinner (one or more meals, or eating out), then shop:
-  the chosen meals' ingredients and the staples in one list per shop, sent to Bring! in one go.
+  the chosen meals' ingredients and the always-add items in one list per shop, sent to Bring! in one go.
   Today's dinner sits on top, for the evening "what's for dinner?" look.
   """
   use DinnerPlansWeb, :live_view
@@ -30,7 +30,7 @@ defmodule DinnerPlansWeb.WeekLive do
 
     socket
     |> assign(:lists, Kitchen.list_bring_lists!(query: [sort: :name], scope: scope))
-    |> assign(:staples_count, length(Kitchen.list_staples!(scope: scope)))
+    |> assign(:always_add_count, length(Kitchen.list_always_add!(scope: scope)))
   end
 
   @impl true
@@ -51,7 +51,7 @@ defmodule DinnerPlansWeb.WeekLive do
          send_failed: nil,
          skip_planned: [],
          toggled: [],
-         include_staples: false
+         include_always_add: false
        )
        |> load_week()}
     end
@@ -67,7 +67,7 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   defp load_week(socket) do
-    %{monday: monday, skip_planned: skip_planned, include_staples: include_staples} =
+    %{monday: monday, skip_planned: skip_planned, include_always_add: include_always_add} =
       socket.assigns
 
     scope = socket.assigns.current_scope
@@ -87,7 +87,7 @@ defmodule DinnerPlansWeb.WeekLive do
     )
     |> assign(
       :shopping,
-      Kitchen.shopping_list!(monday, skip_planned, include_staples, scope: scope)
+      Kitchen.shopping_list!(monday, skip_planned, include_always_add, scope: scope)
     )
     |> assign_sent_week(Kitchen.get_sent_week!(monday, scope: scope))
     |> assign(:tonight, tonights_dinner(days, scope))
@@ -276,8 +276,12 @@ defmodule DinnerPlansWeb.WeekLive do
         <div>
           <div class="mb-2 flex items-baseline justify-between">
             <p class="text-sm font-medium text-base-content/60">{gettext("What's going in")}</p>
-            <.link navigate={~p"/staples"} id="edit-staples" class="link text-sm text-base-content/60">
-              {gettext("Edit regulars")}
+            <.link
+              navigate={~p"/list-rules"}
+              id="edit-list-rules"
+              class="link text-sm text-base-content/60"
+            >
+              {gettext("Edit list rules")}
             </.link>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -290,13 +294,13 @@ defmodule DinnerPlansWeb.WeekLive do
               {weekday(planned.date)} · {planned.meal.title}
             </.chip>
             <.chip
-              :if={@staples_count > 0}
-              id="shop-staples"
-              on={@include_staples}
-              push={JS.push("toggle_staples")}
+              :if={@always_add_count > 0}
+              id="shop-always-add"
+              on={@include_always_add}
+              push={JS.push("toggle_always_add")}
             >
               <.icon name="hero-star-mini" class="size-4" />
-              {gettext("Every week")} · {@staples_count}
+              {gettext("Always add")} · {@always_add_count}
             </.chip>
           </div>
         </div>
@@ -329,7 +333,7 @@ defmodule DinnerPlansWeb.WeekLive do
         </div>
 
         <p :if={@shopping == []} id="nothing-to-buy" class="py-8 text-center text-base-content/50">
-          {gettext("Nothing to buy yet. Plan a dinner or add what you buy every week.")}
+          {gettext("Nothing to buy yet. Plan a dinner or choose what to always add.")}
         </p>
 
         <%!-- Until closed, then gone for good on this device. --%>
@@ -344,7 +348,7 @@ defmodule DinnerPlansWeb.WeekLive do
           <.icon name="hero-light-bulb" class="size-5 text-primary" />
           <span>
             {gettext(
-              "Untick what you already have. The ⋯ menu moves an item to another shop, or marks it as usually at home so it starts unticked every week."
+              "Untick what you already have. The ⋯ menu moves an item to another shop, or leaves it off so it starts unticked every week."
             )}
           </span>
           <button
@@ -404,11 +408,11 @@ defmodule DinnerPlansWeb.WeekLive do
                   {item.ingredient.name}
                   <span :if={item.details} class="text-sm text-base-content/50">· {item.details}</span>
                 </span>
-                <span :if={item.staple?} class="badge badge-ghost badge-sm shrink-0">
-                  {gettext("weekly")}
+                <span :if={item.always_add?} class="badge badge-ghost badge-sm shrink-0">
+                  {gettext("always add")}
                 </span>
-                <span :if={item.pantry?} class="badge badge-ghost badge-sm shrink-0">
-                  {gettext("at home")}
+                <span :if={item.leave_off?} class="badge badge-ghost badge-sm shrink-0">
+                  {gettext("leave off")}
                 </span>
                 <span
                   :if={item.ingredient.id in @sent}
@@ -455,19 +459,19 @@ defmodule DinnerPlansWeb.WeekLive do
                       />
                     </button>
                   </li>
-                  <li class="menu-title">{gettext("At home")}</li>
+                  <li class="menu-title">{gettext("List rules")}</li>
                   <li>
                     <button
-                      id={"pantry-#{item.ingredient.id}"}
-                      phx-click="toggle_pantry"
+                      id={"leave_off-#{item.ingredient.id}"}
+                      phx-click="toggle_leave_off"
                       phx-value-ingredient={item.ingredient.id}
-                      aria-pressed={to_string(item.pantry?)}
+                      aria-pressed={to_string(item.leave_off?)}
                       class="flex gap-2 whitespace-nowrap"
                     >
                       <.icon name="hero-archive-box-mini" class="size-4 opacity-60" />
-                      {gettext("Usually at home")}
+                      {gettext("Leave off")}
                       <.icon
-                        :if={item.pantry?}
+                        :if={item.leave_off?}
                         name="hero-check-mini"
                         class="ms-auto size-4 text-primary"
                       />
@@ -828,19 +832,19 @@ defmodule DinnerPlansWeb.WeekLive do
     {:noreply, socket |> update(:skip_planned, &toggle(&1, id)) |> load_week()}
   end
 
-  def handle_event("toggle_staples", _params, socket) do
-    {:noreply, socket |> update(:include_staples, &(!&1)) |> load_week()}
+  def handle_event("toggle_always_add", _params, socket) do
+    {:noreply, socket |> update(:include_always_add, &(!&1)) |> load_week()}
   end
 
   def handle_event("toggle_item", %{"ingredient" => id}, socket) do
     {:noreply, update(socket, :toggled, &toggle(&1, id))}
   end
 
-  # Starts the item from its new default (pantry unticked), like a fresh visit.
-  def handle_event("toggle_pantry", %{"ingredient" => id}, socket) do
+  # Starts the item from its new default (left-off ones unticked), like a fresh visit.
+  def handle_event("toggle_leave_off", %{"ingredient" => id}, socket) do
     scope = socket.assigns.current_scope
     ingredient = Kitchen.get_ingredient!(id, scope: scope)
-    Kitchen.set_pantry!(ingredient, !ingredient.pantry, scope: scope)
+    Kitchen.set_leave_off!(ingredient, !ingredient.leave_off, scope: scope)
 
     {:noreply, socket |> update(:toggled, &List.delete(&1, id)) |> load_week()}
   end
@@ -849,13 +853,13 @@ defmodule DinnerPlansWeb.WeekLive do
     %{
       monday: monday,
       skip_planned: skip_planned,
-      include_staples: include_staples
+      include_always_add: include_always_add
     } = socket.assigns
 
     skip_ingredients = skipped(socket.assigns.shopping, socket.assigns.toggled)
 
     socket =
-      case Kitchen.send_to_bring(monday, skip_planned, skip_ingredients, include_staples,
+      case Kitchen.send_to_bring(monday, skip_planned, skip_ingredients, include_always_add,
              scope: socket.assigns.current_scope
            ) do
         :ok ->
@@ -871,11 +875,11 @@ defmodule DinnerPlansWeb.WeekLive do
     {:noreply, socket}
   end
 
-  # Items left off the send: pantry ones unless ticked, the rest if unticked.
+  # Items left off the send: left-off ones unless ticked, the rest if unticked.
   defp skipped(groups, toggled) do
     for group <- groups,
         item <- group.items,
-        item.pantry? != item.ingredient.id in toggled,
+        item.leave_off? != item.ingredient.id in toggled,
         do: item.ingredient.id
   end
 

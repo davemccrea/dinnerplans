@@ -564,7 +564,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
     if Claude.enabled?() do
       known = Enum.map(socket.assigns.ingredient_names, &elem(&1, 0))
-      pantry = socket.assigns.pantry_names
+      leave_off = socket.assigns.leave_off_names
       locale = socket.assigns.current_scope.locale
 
       # A name per paste, so a second paste doesn't cancel the first; the text is kept
@@ -573,7 +573,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
       socket
       |> update(:pasted, &Map.put(&1, ref, text))
-      |> start_async({:tidy, ref}, fn -> Claude.tidy_ingredients(text, known, pantry, locale) end)
+      |> start_async({:tidy, ref}, fn ->
+        Claude.tidy_ingredients(text, known, leave_off, locale)
+      end)
       |> then(&{:reply, %{focus: "new-ingredient"}, assign_form(&1, &1.assigns.form)})
     else
       form = add_rows(socket, IngredientLine.parse_all(text))
@@ -584,14 +586,14 @@ defmodule DinnerPlansWeb.MealLive.Form do
   def handle_event("suggest_ingredients", _params, socket) do
     title = socket.assigns.form[:title].value
     known = Enum.map(socket.assigns.ingredient_names, &elem(&1, 0))
-    pantry = socket.assigns.pantry_names
+    leave_off = socket.assigns.leave_off_names
     %{locale: locale, household_id: household_id} = socket.assigns.current_scope
     servings = DinnerPlans.Accounts.get_household!(household_id).servings
 
     socket
     |> assign(:suggesting, true)
     |> start_async(:suggest, fn ->
-      Claude.suggest_ingredients(title, known, pantry, locale, servings)
+      Claude.suggest_ingredients(title, known, leave_off, locale, servings)
     end)
     |> then(&{:noreply, &1})
   end
@@ -740,7 +742,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
     socket
     |> assign(:ingredient_names, Ingredient.aliases(ingredients))
-    |> assign(:pantry_names, for(%{pantry: true} = i <- ingredients, do: i.name))
+    |> assign(:leave_off_names, for(%{leave_off: true} = i <- ingredients, do: i.name))
     |> assign(
       :catalog_names,
       for(

@@ -31,7 +31,7 @@ defmodule DinnerPlansWeb.Router do
 
     live_session :signed_in, on_mount: {DinnerPlansWeb.AccountAuth, :require_account} do
       live "/", WeekLive
-      live "/staples", StaplesLive
+      live "/list-rules", ListRulesLive
       live "/settings", SettingsLive
       live "/meals", MealLive.Index
       live "/meals/new", MealLive.Form

@@ -56,14 +56,14 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     view
   end
 
-  test "pantry items wait unticked at the end of their shop, sent only once ticked", %{
+  test "left-off items wait unticked at the end of their shop, sent only once ticked", %{
     conn: conn,
     gochujang: gochujang
   } do
     view = open_shop(conn)
-    view |> element("#pantry-#{gochujang.id}") |> render_click()
+    view |> element("#leave_off-#{gochujang.id}") |> render_click()
 
-    assert has_element?(view, "#item-#{gochujang.id} .badge", "at home")
+    assert has_element?(view, "#item-#{gochujang.id} .badge", "leave off")
     assert has_element?(view, "#shop-item-#{gochujang.id}:not([checked])")
     assert view |> element("#store-lidl") |> render() =~ ~r/Onions.*Gochujang/s
 
@@ -76,9 +76,9 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert_received {:bring_saved, "lidl", %{"changes" => [%{"itemId" => "Zwiebeln"}]}}
   end
 
-  test "a ticked pantry item is sent like any other", %{conn: conn, gochujang: gochujang} do
+  test "a ticked left-off item is sent like any other", %{conn: conn, gochujang: gochujang} do
     view = open_shop(conn)
-    view |> element("#pantry-#{gochujang.id}") |> render_click()
+    view |> element("#leave_off-#{gochujang.id}") |> render_click()
     view |> element("#shop-item-#{gochujang.id}") |> render_click()
     view |> element("#send-to-bring") |> render_click()
 
@@ -195,22 +195,22 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert Kitchen.get_sent_week!(~D[2026-11-30], scope: account).item_count == 1
   end
 
-  test "staples are left out until chosen, then go out with the week once each", %{
+  test "always-add items are left out until chosen, then go out with the week once each", %{
     account: account,
     conn: conn
   } do
-    Kitchen.add_staple!("Onions", scope: account)
-    tofu = Kitchen.add_staple!("Tofu", scope: account)
+    Kitchen.mark_always_add!("Onions", scope: account)
+    tofu = Kitchen.mark_always_add!("Tofu", scope: account)
 
     Kitchen.set_ingredient_store!(tofu, Kitchen.get_bring_list!("asian", scope: account).id,
       scope: account
     )
 
     view = open_shop(conn)
-    view |> element("#shop-staples") |> render_click()
+    view |> element("#shop-always-add") |> render_click()
 
     # Onions are already in a dinner, so they show once, with the dinner's details.
-    assert has_element?(view, "#store-asian #item-#{tofu.id}", "weekly")
+    assert has_element?(view, "#store-asian #item-#{tofu.id}", "always add")
     assert has_element?(view, "#store-lidl li", "1 + 2")
 
     view |> element("#send-to-bring") |> render_click()
@@ -218,20 +218,20 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert_received {:bring_saved, "lidl", %{"changes" => changes}}
     assert length(changes) == 2
 
-    view |> element("#shop-staples") |> render_click()
+    view |> element("#shop-always-add") |> render_click()
     refute has_element?(view, "#item-#{tofu.id}")
   end
 
-  test "a staple already on its Bring! list keeps the details it has there", %{
+  test "an always-add item already on its Bring! list keeps the details it has there", %{
     account: account,
     conn: conn
   } do
-    Kitchen.add_staple!("Milk", scope: account)
-    Kitchen.add_staple!("Tofu", scope: account)
+    Kitchen.mark_always_add!("Milk", scope: account)
+    Kitchen.mark_always_add!("Tofu", scope: account)
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}], [], %{"lidl" => ["Milk"]})
 
     view = open_shop(conn)
-    view |> element("#shop-staples") |> render_click()
+    view |> element("#shop-always-add") |> render_click()
     view |> element("#send-to-bring") |> render_click()
 
     assert_received {:bring_saved, "lidl", %{"changes" => changes}}
@@ -278,13 +278,14 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     refute Kitchen.get_sent_week!(~D[2026-11-30], scope: account)
   end
 
-  test "a list that can't be read while checking staples stops the send before saving", %{
-    account: account,
-    conn: conn
-  } do
-    Kitchen.add_staple!("Tofu", scope: account)
+  test "a list that can't be read while checking always-add items stops the send before saving",
+       %{
+         account: account,
+         conn: conn
+       } do
+    Kitchen.mark_always_add!("Tofu", scope: account)
     view = open_shop(conn)
-    view |> element("#shop-staples") |> render_click()
+    view |> element("#shop-always-add") |> render_click()
     BringStub.stub([%{uuid: "lidl", name: "Lidl", fail: true}])
 
     view |> element("#send-to-bring") |> render_click()

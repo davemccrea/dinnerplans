@@ -45,7 +45,7 @@ defmodule DinnerPlans.SyncBringTest do
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
     # Typed before the catalog was synced, so it was made custom.
     onions = Kitchen.create_custom_ingredient!("onions", scope: account)
-    Kitchen.set_staple!(onions, true, scope: account)
+    Kitchen.set_always_add!(onions, true, scope: account)
 
     meal =
       Kitchen.create_meal!(%{title: "Soup", meal_ingredients: [%{ingredient_name: "onions"}]},
@@ -56,7 +56,7 @@ defmodule DinnerPlans.SyncBringTest do
 
     account = DinnerPlans.Accounts.set_account_locale!(account, "sv-SE")
 
-    assert [%Ingredient{key: "Zwiebeln", name: "Lök", staple: true}] =
+    assert [%Ingredient{key: "Zwiebeln", name: "Lök", always_add: true}] =
              Kitchen.list_ingredients!(load: :name, scope: account)
 
     assert %{meal_ingredients: [%{ingredient_name: "Lök"}]} =

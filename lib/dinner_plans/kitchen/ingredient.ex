@@ -66,46 +66,56 @@ defmodule DinnerPlans.Kitchen.Ingredient do
       accept [:store_list_id]
     end
 
-    read :staples do
+    read :always_add do
       description "Ingredients bought most weeks, whatever the meals."
-      filter expr(staple == true)
+      filter expr(always_add == true)
     end
 
-    read :pantry do
+    read :leave_off do
       description "Ingredients the household usually has, left unticked on the shopping list."
-      filter expr(pantry == true)
+      filter expr(leave_off == true)
     end
 
-    # A staple is bought every week and pantry is usually at home, so one unmarks the other.
-    update :set_staple do
-      accept [:staple]
-      change set_attribute(:pantry, false), where: attribute_equals(:staple, true)
+    # Always add puts an item on every list and leave off starts it unticked, so one unmarks the other.
+    update :set_always_add do
+      accept [:always_add]
+      change set_attribute(:leave_off, false), where: attribute_equals(:always_add, true)
     end
 
-    update :set_pantry do
-      accept [:pantry]
-      change set_attribute(:staple, false), where: attribute_equals(:pantry, true)
+    update :set_leave_off do
+      accept [:leave_off]
+      change set_attribute(:always_add, false), where: attribute_equals(:leave_off, true)
     end
 
-    action :add_staple, :struct do
-      description "Marks the ingredient with this name as a staple, creating a custom one if none matches."
+    action :mark_always_add, :struct do
+      description "Marks the ingredient with this name as always add, creating a custom one if none matches."
       constraints instance_of: __MODULE__
       argument :name, :string, allow_nil?: false
 
       run fn input, context ->
         opts = Ash.Context.to_opts(context)
-        DinnerPlans.Kitchen.set_staple(__MODULE__.named!(input.arguments.name, opts), true, opts)
+
+        DinnerPlans.Kitchen.set_always_add(
+          __MODULE__.named!(input.arguments.name, opts),
+          true,
+          opts
+        )
       end
     end
 
-    action :add_pantry, :struct do
-      description "Marks the ingredient with this name as pantry, creating a custom one if none matches."
+    action :mark_leave_off, :struct do
+      description "Marks the ingredient with this name as leave off, creating a custom one if none matches."
       constraints instance_of: __MODULE__
       argument :name, :string, allow_nil?: false
 
       run fn input, context ->
         opts = Ash.Context.to_opts(context)
-        DinnerPlans.Kitchen.set_pantry(__MODULE__.named!(input.arguments.name, opts), true, opts)
+
+        DinnerPlans.Kitchen.set_leave_off(
+          __MODULE__.named!(input.arguments.name, opts),
+          true,
+          opts
+        )
       end
     end
   end
@@ -115,8 +125,8 @@ defmodule DinnerPlans.Kitchen.Ingredient do
     attribute :key, :string, public?: true
     attribute :names, :map, default: %{}, allow_nil?: false, public?: true
     attribute :custom_name, :string, public?: true
-    attribute :staple, :boolean, default: false, allow_nil?: false, public?: true
-    attribute :pantry, :boolean, default: false, allow_nil?: false, public?: true
+    attribute :always_add, :boolean, default: false, allow_nil?: false, public?: true
+    attribute :leave_off, :boolean, default: false, allow_nil?: false, public?: true
   end
 
   relationships do
