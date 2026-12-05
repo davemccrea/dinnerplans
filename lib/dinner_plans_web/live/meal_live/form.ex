@@ -1,9 +1,7 @@
 defmodule DinnerPlansWeb.MealLive.Form do
   use DinnerPlansWeb, :live_view
 
-  alias DinnerPlans.Claude
   alias DinnerPlans.Kitchen
-  alias DinnerPlans.Kitchen.IngredientLine
   alias DinnerPlans.Kitchen.MealFile
   alias DinnerPlans.Kitchen.Vocabulary
 
@@ -17,7 +15,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
      |> assign(:customizing, nil)
      |> assign(:icon_query, "")
      |> assign(:icons, [])
-     |> assign(:pasted, %{})
+     |> assign(:pasted, MapSet.new())
      |> load(params)
      |> allow_upload(:files,
        accept: Map.keys(MealFile.types()),
@@ -141,7 +139,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
           </legend>
           <%!-- Only for a new list: suggestions on top of a real one would be duplicates --%>
           <button
-            :if={Claude.enabled?() and suggestable?(@form)}
+            :if={Kitchen.claude_enabled?() and suggestable?(@form)}
             type="button"
             id="suggest-ingredients"
             phx-click="suggest_ingredients"
@@ -359,12 +357,16 @@ defmodule DinnerPlansWeb.MealLive.Form do
               </ul>
             </label>
           </div>
-          <p :if={@pasted != %{}} id="tidying" class="label">
+          <p :if={MapSet.size(@pasted) > 0} id="tidying" class="label">
             <span class="loading loading-spinner loading-xs"></span>
             {gettext("Tidying your list…")}
           </p>
           <%!-- Pasting is how a list starts; once there are rows the hint is noise --%>
-          <p :if={@pasted == %{} and ingredient_forms(@form) == []} id="paste-hint" class="label">
+          <p
+            :if={MapSet.size(@pasted) == 0 and ingredient_forms(@form) == []}
+            id="paste-hint"
+            class="label"
+          >
             <.icon name="hero-clipboard-document-list-mini" class="size-4" />
             {gettext("Paste a recipe's ingredient list to add it all at once")}
           </p>
@@ -722,46 +724,27 @@ defmodule DinnerPlansWeb.MealLive.Form do
     end
   end
 
-  # A recipe's list pasted whole: a row per line, its details split off.
-  # With Claude, the rows come once it has dropped the recipe's notes; see handle_async.
+  # A recipe's list pasted whole: a row per line, its details split off, once Claude has
+  # dropped the recipe's notes (or the plain parser has split it); see handle_async.
   def handle_event("paste_ingredients", %{"text" => text}, socket) do
-    socket = assign(socket, :query, "")
+    scope = socket.assigns.current_scope
+    # A name per paste, so a second paste doesn't cancel the first.
+    ref = make_ref()
 
-    if Claude.enabled?() do
-      known = Vocabulary.names(socket.assigns.vocabulary)
-      leave_off = Vocabulary.leave_off_names(socket.assigns.vocabulary)
-      locale = socket.assigns.current_scope.locale
-      bring = bring_choices(socket)
-
-      # A name per paste, so a second paste doesn't cancel the first; the text is kept
-      # until Claude answers, for the plain parser if it can't.
-      ref = make_ref()
-
-      socket
-      |> update(:pasted, &Map.put(&1, ref, text))
-      |> start_async({:tidy, ref}, fn ->
-        Claude.tidy_ingredients(text, known, leave_off, locale, bring)
-      end)
-      |> then(&{:reply, %{focus: "new-ingredient"}, assign_form(&1, &1.assigns.form)})
-    else
-      form = add_rows(socket, IngredientLine.parse_all(text))
-      {:reply, %{focus: "new-ingredient"}, assign_form(socket, form)}
-    end
+    socket
+    |> assign(:query, "")
+    |> update(:pasted, &MapSet.put(&1, ref))
+    |> start_async({:tidy, ref}, fn -> Kitchen.tidy_ingredients(text, scope: scope) end)
+    |> then(&{:reply, %{focus: "new-ingredient"}, assign_form(&1, &1.assigns.form)})
   end
 
   def handle_event("suggest_ingredients", _params, socket) do
     title = socket.assigns.form[:title].value
-    known = Vocabulary.names(socket.assigns.vocabulary)
-    leave_off = Vocabulary.leave_off_names(socket.assigns.vocabulary)
-    %{locale: locale} = socket.assigns.current_scope
-    servings = household_servings(socket.assigns.current_scope)
-    bring = bring_choices(socket)
+    scope = socket.assigns.current_scope
 
     socket
     |> assign(:suggesting, true)
-    |> start_async(:suggest, fn ->
-      Claude.suggest_ingredients(title, known, leave_off, locale, servings, bring)
-    end)
+    |> start_async(:suggest, fn -> Kitchen.suggest_ingredients(title, scope: scope) end)
     |> then(&{:noreply, &1})
   end
 
@@ -925,8 +908,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   @impl true
   def handle_async(:suggest, {:ok, {:ok, rows}}, socket) do
-    socket = apply_looks(socket, rows)
-    {:noreply, socket |> assign(:suggesting, false) |> assign_form(add_rows(socket, rows))}
+    socket = socket |> assign(:suggesting, false) |> add_rows(rows)
+    {:noreply, socket}
   end
 
   def handle_async(:suggest, _failed, socket) do
@@ -937,65 +920,28 @@ defmodule DinnerPlansWeb.MealLive.Form do
   end
 
   def handle_async({:tidy, ref}, result, socket) do
-    {text, pasted} = Map.pop(socket.assigns.pasted, ref)
+    socket = update(socket, :pasted, &MapSet.delete(&1, ref))
 
-    rows =
-      case result do
-        {:ok, {:ok, [_ | _] = rows}} -> rows
-        _failed -> IngredientLine.parse_all(text)
-      end
+    case result do
+      {:ok, {:ok, rows}} ->
+        {:noreply, add_rows(socket, rows)}
 
-    socket = apply_looks(socket, rows)
-    {:noreply, socket |> assign(:pasted, pasted) |> assign_form(add_rows(socket, rows))}
+      _failed ->
+        {:noreply, put_flash(socket, :error, gettext("Couldn't add the pasted ingredients"))}
+    end
   end
 
-  defp bring_choices(socket) do
-    %{
-      catalog: Enum.map(Vocabulary.catalog(socket.assigns.vocabulary), & &1.name),
-      categories: Enum.map(Vocabulary.sections(socket.assigns.vocabulary), & &1.name)
-    }
-  end
-
-  # Claude's category and icon for each new name, saved on a custom ingredient made for it, as
-  # choosing them by hand would. Names already known keep their look, and so does a choice
-  # Claude made up: only Bring!'s own categories and catalog items count.
-  defp apply_looks(socket, rows) do
-    %{current_scope: scope, vocabulary: vocabulary} = socket.assigns
-
-    looks =
-      for {_details, name, look} <- rows,
-          !Vocabulary.resolve(vocabulary, name),
-          icon = look.icon && Vocabulary.catalog_key(vocabulary, look.icon),
-          section = look.category && Vocabulary.section_key(vocabulary, look.category),
-          icon || section,
-          do: {name, icon, section}
-
-    for {name, icon, section} <- looks, do: save_look(name, icon, section, scope)
-    if looks == [], do: socket, else: assign_vocabulary(socket, scope)
-  end
-
-  defp save_look(name, icon, section, scope) do
-    ingredient = Kitchen.ingredient_named!(name, scope: scope)
-
-    if ingredient.key == nil and !ingredient.icon_key and !ingredient.section_key,
-      do: Kitchen.customize_ingredient!(ingredient, icon, section, scope: scope)
-  end
-
-  # `{details, name}` rows after the form's own, names matched like typed ones.
+  # Drafted rows after the form's own; new names may have new looks, so the vocabulary too.
   defp add_rows(socket, rows) do
-    vocabulary = socket.assigns.vocabulary
+    form =
+      Enum.reduce(rows, socket.assigns.form, fn row, form ->
+        AshPhoenix.Form.add_form(form, :meal_ingredients,
+          params: %{"ingredient_name" => row.ingredient_name, "details" => row.details},
+          validate?: false
+        )
+      end)
 
-    Enum.reduce(rows, socket.assigns.form, fn row, form ->
-      {details, name} = {elem(row, 0), elem(row, 1)}
-
-      AshPhoenix.Form.add_form(form, :meal_ingredients,
-        params: %{
-          "ingredient_name" => Vocabulary.resolve(vocabulary, name) || name,
-          "details" => details
-        },
-        validate?: false
-      )
-    end)
+    socket |> assign_vocabulary(socket.assigns.current_scope) |> assign_form(form)
   end
 
   defp suggestable?(form),

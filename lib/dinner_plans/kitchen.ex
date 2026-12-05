@@ -43,7 +43,10 @@ defmodule DinnerPlans.Kitchen do
       define :destroy_meal, action: :destroy
     end
 
-    resource DinnerPlans.Kitchen.MealIngredient
+    resource DinnerPlans.Kitchen.MealIngredient do
+      define :suggest_ingredients, action: :draft, args: [:title]
+      define :tidy_ingredients, action: :draft, args: [:text]
+    end
 
     resource DinnerPlans.Kitchen.PlannedDay do
       define :list_week, action: :week, args: [:monday]
@@ -77,6 +80,9 @@ defmodule DinnerPlans.Kitchen do
       define :destroy_meal_file, action: :destroy
     end
   end
+
+  @doc "Whether Claude is on, to suggest ingredients and estimate nutrition."
+  defdelegate claude_enabled?, to: DinnerPlans.Claude, as: :enabled?
 
   @doc """
   Starts the estimate of a meal whose estimate is `:pending` now, rather than at the

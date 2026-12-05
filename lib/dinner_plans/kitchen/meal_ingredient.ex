@@ -29,6 +29,17 @@ defmodule DinnerPlans.Kitchen.MealIngredient do
       change DinnerPlans.Kitchen.Changes.FindOrCreateIngredient
     end
 
+    action :draft, {:array, :map} do
+      description """
+      Ingredient rows `[%{details: _, ingredient_name: _}]` drafted from a meal's `title`, or
+      from a recipe's pasted list in `text`; see DraftIngredients.
+      """
+
+      argument :title, :string
+      argument :text, :string
+      run DinnerPlans.Kitchen.DraftIngredients
+    end
+
     update :update do
       primary? true
       accept [:details, :position, :heading]

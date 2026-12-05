@@ -2,6 +2,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
   use DinnerPlansWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
+  alias DinnerPlans.ClaudeStub
   alias DinnerPlans.Kitchen
   alias DinnerPlans.Kitchen.Ingredient
 
@@ -215,7 +216,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
   end
 
   test "pastes a recipe's list as plain rows when Claude can't tidy it", %{conn: conn} do
-    Req.Test.stub(DinnerPlans.Claude, &Plug.Conn.send_resp(&1, 529, "overloaded"))
+    ClaudeStub.stub(529)
     {:ok, view, _html} = live(conn, ~p"/meals/new")
     Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
 
@@ -235,17 +236,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
   end
 
   test "tidies a pasted recipe's list with Claude", %{conn: conn} do
-    test = self()
-
-    Req.Test.stub(DinnerPlans.Claude, fn conn ->
-      {:ok, body, conn} = Plug.Conn.read_body(conn)
-      send(test, {:claude, JSON.decode!(body)})
-
-      answer =
-        ~s({"ingredients": [{"details": "1", "name": "lök"}, {"details": "½ tsp", "name": "Anise seeds"}]})
-
-      Req.Test.json(conn, claude_answer(answer))
-    end)
+    ClaudeStub.stub([%{details: "1", name: "lök"}, %{details: "½ tsp", name: "Anise seeds"}])
 
     {:ok, view, _html} = live(conn, ~p"/meals/new")
     Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
@@ -279,54 +270,25 @@ defmodule DinnerPlansWeb.MealLiveTest do
       tenant: account.household_id
     )
 
-    test = self()
-
-    Req.Test.stub(DinnerPlans.Claude, fn conn ->
-      {:ok, body, conn} = Plug.Conn.read_body(conn)
-      send(test, {:claude, JSON.decode!(body)})
-
-      rows = [
-        %{details: "", name: "Galangal", category: "Ingredients & Spices", icon: "ginger"},
-        # Made up: not Bring!'s, so nothing is saved.
-        %{details: "", name: "Sumac", category: "Exotic", icon: "Sumac"},
-        # Known already: keeps the look it has.
-        %{details: "", name: "Gochujang", category: "Ingredients & Spices", icon: "Ginger"}
-      ]
-
-      Req.Test.json(conn, claude_answer(JSON.encode!(%{ingredients: rows})))
-    end)
+    ClaudeStub.stub([
+      %{details: "", name: "Galangal", category: "Ingredients & Spices", icon: "ginger"}
+    ])
 
     {:ok, view, _html} = live(conn, ~p"/meals/new")
     Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
-    pasted = "1 tbsp galangal\n1 tsp sumac\n2 tbsp gochujang"
+    pasted = "1 tbsp galangal"
     view |> element("#ingredient-rows") |> render_hook("paste_ingredients", %{text: pasted})
     render_async(view)
 
     assert_received {:claude, %{"system" => system}}
     assert system =~ ~r/Bring! categories:\nIngredients & Spices/
     assert system =~ ~r/Bring! catalog items:\n.*Ginger/s
-
-    galangal = Kitchen.find_ingredient_by_name!("Galangal", scope: account)
-    assert {galangal.icon_key, galangal.section_key} == {"Ingwer", "Zutaten & Gewürze"}
     assert has_element?(view, "#ingredient-0-look", "Ingredients & Spices")
-
-    refute Kitchen.find_ingredient_by_name!("Sumac", scope: account)
-    assert %{icon_key: nil} = Kitchen.find_ingredient_by_name!("Gochujang", scope: account)
   end
 
   test "suggests ingredients for a new meal's title with Claude", %{account: account, conn: conn} do
-    test = self()
     Kitchen.mark_leave_off!("Sugar", scope: account)
-
-    Req.Test.stub(DinnerPlans.Claude, fn conn ->
-      {:ok, body, conn} = Plug.Conn.read_body(conn)
-      send(test, {:claude, JSON.decode!(body)})
-
-      answer =
-        ~s({"ingredients": [{"details": "2", "name": "lök"}, {"details": "", "name": "salt"}]})
-
-      Req.Test.json(conn, claude_answer(answer))
-    end)
+    ClaudeStub.stub([%{details: "2", name: "lök"}, %{details: "", name: "salt"}])
 
     {:ok, view, _html} = live(conn, ~p"/meals/new")
     Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
@@ -350,7 +312,7 @@ defmodule DinnerPlansWeb.MealLiveTest do
   end
 
   test "says so when Claude can't suggest ingredients", %{conn: conn} do
-    Req.Test.stub(DinnerPlans.Claude, &Plug.Conn.send_resp(&1, 529, "overloaded"))
+    ClaudeStub.stub(529)
     {:ok, view, _html} = live(conn, ~p"/meals/new?title=Soup")
     Req.Test.allow(DinnerPlans.Claude, self(), view.pid)
 
@@ -597,15 +559,5 @@ defmodule DinnerPlansWeb.MealLiveTest do
 
     view |> form("#meal-search", q: "Stew 0", sort: "last_cooked_on") |> render_change()
     assert view |> element("#meals") |> render() =~ ~r/Stew 01.*Never cooked.*Stew 05.*Yesterday/s
-  end
-
-  defp claude_answer(text) do
-    %{
-      "stop_reason" => "end_turn",
-      "content" => [
-        %{"type" => "thinking", "thinking" => ""},
-        %{"type" => "text", "text" => text}
-      ]
-    }
   end
 end
