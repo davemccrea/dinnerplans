@@ -74,6 +74,42 @@ defmodule DinnerPlans.SyncBringTest do
              )
   end
 
+  test "folding keeps a catalog item's own list rules, else takes the custom one's", %{
+    account: account
+  } do
+    catalog = fn key, names ->
+      Ash.create!(Ingredient, %{key: key, names: names},
+        action: :import_catalog_item,
+        tenant: account.household_id
+      )
+    end
+
+    catalog.("Zwiebeln", %{"en-GB" => "Onions", "sv-SE" => "Lök"})
+    leeks = catalog.("Lauch", %{"en-GB" => "Leeks"})
+    Kitchen.set_always_add!(leeks, true, scope: account)
+
+    # Typed in Swedish before the sync, and at home.
+    lok = Kitchen.create_custom_ingredient!("lök", scope: account)
+    Kitchen.set_leave_off!(lok, true, scope: account)
+    leek = Kitchen.create_custom_ingredient!("LEEKS", scope: account)
+    Kitchen.set_leave_off!(leek, true, scope: account)
+
+    meal =
+      Kitchen.create_meal!(%{title: "Soup", meal_ingredients: [%{ingredient_name: "lök"}]},
+        scope: account
+      )
+
+    :ok = Kitchen.fold_customs_into_catalog!(scope: account)
+
+    assert [
+             %{key: "Lauch", always_add: true, leave_off: false},
+             %{key: "Zwiebeln", leave_off: true}
+           ] = Kitchen.list_ingredients!(query: [sort: :key], scope: account)
+
+    assert %{meal_ingredients: [%{ingredient: %{key: "Zwiebeln"}}]} =
+             Kitchen.get_meal!(meal.id, load: [meal_ingredients: :ingredient], scope: account)
+  end
+
   test "a list deleted in Bring! disappears and its ingredients fall back to the default", %{
     account: account
   } do

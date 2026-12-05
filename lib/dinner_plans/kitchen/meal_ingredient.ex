@@ -40,6 +40,13 @@ defmodule DinnerPlans.Kitchen.MealIngredient do
       run DinnerPlans.Kitchen.DraftIngredients
     end
 
+    update :point_at_ingredient do
+      description "Points the row at another ingredient, as when a custom one folds into the catalog."
+      accept []
+      argument :ingredient_id, :uuid, allow_nil?: false
+      change set_attribute(:ingredient_id, arg(:ingredient_id))
+    end
+
     update :update do
       primary? true
       accept [:details, :position, :heading]

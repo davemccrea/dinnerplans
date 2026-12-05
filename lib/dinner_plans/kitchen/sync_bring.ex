@@ -12,7 +12,6 @@ defmodule DinnerPlans.Kitchen.SyncBring do
   alias DinnerPlans.Kitchen
   alias DinnerPlans.Kitchen.BringList
   alias DinnerPlans.Kitchen.Ingredient
-  alias DinnerPlans.Repo
 
   @locales ["en-GB", "sv-SE"]
 
@@ -50,61 +49,8 @@ defmodule DinnerPlans.Kitchen.SyncBring do
       end)
       |> Ash.bulk_create!(Ingredient, :import_catalog_item, [return_errors?: true] ++ opts)
 
-      fold_customs_into_catalog(context.tenant)
-      :ok
+      Kitchen.fold_customs_into_catalog!(opts)
     end
-  end
-
-  # A custom ingredient named like a catalog item (typed or seeded before the catalog was
-  # synced) would never change language: point its rows at the catalog item instead. The
-  # catalog item takes the custom one's list rules and store only if it has none of them.
-  defp fold_customs_into_catalog(household_id) do
-    %{rows: rows} =
-      Repo.query!(
-        """
-        SELECT DISTINCT ON (c.id) c.id, k.id
-        FROM ingredients c
-        JOIN ingredients k ON k.account_id = c.account_id AND k.key IS NOT NULL
-          AND EXISTS (SELECT 1 FROM jsonb_each_text(k.names) WHERE lower(value) = lower(c.custom_name))
-        WHERE c.account_id = $1 AND c.key IS NULL
-        ORDER BY c.id, k.key
-        """,
-        [Ecto.UUID.dump!(household_id)]
-      )
-
-    if rows != [] do
-      folds = """
-      unnest($1::uuid[], $2::uuid[]) AS f(custom_id, catalog_id)
-      """
-
-      args = Enum.zip_with(rows, & &1)
-
-      {:ok, _} =
-        Repo.transaction(fn ->
-          Repo.query!(
-            "UPDATE meal_ingredients m SET ingredient_id = f.catalog_id FROM #{folds} WHERE m.ingredient_id = f.custom_id",
-            args
-          )
-
-          Repo.query!(
-            """
-            UPDATE ingredients k
-            SET always_add = c.always_add, leave_off = c.leave_off, store_list_id = c.store_list_id
-            FROM (
-              SELECT DISTINCT ON (f.catalog_id) f.catalog_id, c.always_add, c.leave_off, c.store_list_id
-              FROM #{folds} JOIN ingredients c ON c.id = f.custom_id
-              ORDER BY f.catalog_id, c.always_add DESC, c.leave_off DESC, c.store_list_id NULLS LAST
-            ) c
-            WHERE k.id = c.catalog_id AND NOT k.always_add AND NOT k.leave_off AND k.store_list_id IS NULL
-            """,
-            args
-          )
-
-          Repo.query!("DELETE FROM ingredients WHERE id = ANY($1)", [hd(args)])
-        end)
-    end
-
-    :ok
   end
 
   defp shared_lists(household_id) do

@@ -76,6 +76,17 @@ defmodule DinnerPlans.Kitchen.Ingredient do
       end
     end
 
+    update :take_list_rules do
+      description "Takes a folded custom ingredient's list rules and store; see FoldCustoms."
+      accept [:always_add, :leave_off, :store_list_id]
+    end
+
+    action :fold_customs_into_catalog do
+      description "Turns custom ingredients named like catalog items into those items."
+      transaction? true
+      run DinnerPlans.Kitchen.FoldCustoms
+    end
+
     update :set_store do
       accept [:store_list_id]
     end

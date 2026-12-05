@@ -24,6 +24,7 @@ defmodule DinnerPlans.Kitchen do
       define :create_custom_ingredient, action: :create_custom, args: [:custom_name]
       define :ingredient_named, action: :named, args: [:name]
       define :ingredient_vocabulary, action: :vocabulary
+      define :fold_customs_into_catalog, action: :fold_customs_into_catalog
       define :set_ingredient_store, action: :set_store, args: [:store_list_id]
       define :list_always_add, action: :always_add
       define :set_always_add, action: :set_always_add, args: [:always_add]
