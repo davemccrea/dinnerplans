@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.11.4 (2026-12-05)
+
+**Scrolling**
+- Pages now bounce at the top and bottom like a native app, with the header staying pinned in place. Before, they didn't bounce at all.
+
 ## v0.11.3 (2026-12-05)
 
 **Shopping list**
