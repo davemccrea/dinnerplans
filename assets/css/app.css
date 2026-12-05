@@ -51,6 +51,24 @@
   }
 }
 
+/* A grab handle on phone sheets, which drag down to close (sheets.js). */
+@media (width < 40rem) {
+  .modal-bottom > .modal-box {
+    position: relative;
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0.5rem;
+      left: 50%;
+      translate: -50% 0;
+      width: 2.5rem;
+      height: 0.3125rem;
+      border-radius: 9999px;
+      background-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+    }
+  }
+}
+
 /* Add variants based on LiveView classes */
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
