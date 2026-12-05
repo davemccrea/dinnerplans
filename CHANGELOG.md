@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.11.1 (2026-12-05)
+
+**Meals**
+- Times cooked and last cooked now go by your own date, so they no longer show a day off around midnight.
+- The meal picker and ingredient sheets now sit above your phone's keyboard instead of behind it.
+- A custom ingredient's name stays visible next to a long category badge.
+
+**Shopping list**
+- Have at home now recognises an ingredient typed in either language, not only by the name that's shown.
+- An item already sent to Bring! now shows just a tick, without the extra "sent" pill.
+- The grocery pills now always match what's on the list, including after you change week or reconnect. A pill dims while your tap is being saved.
+
+**Calendar**
+- The calendar feed now goes by your own date.
+
+**Settings**
+- You can choose your account's time zone, which decides which day counts as today. It is Europe/Helsinki unless you change it.
+- The settings page now lists the planning settings first, with the ones you change most often near the top.
+- The time zone picker no longer makes settings scroll sideways on narrow screens.
+
 ## v0.11.0 (2026-12-05)
 
 **Meals**
