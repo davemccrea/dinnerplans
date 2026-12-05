@@ -437,10 +437,8 @@ defmodule DinnerPlansWeb.WeekLive do
                   <span :if={item.leave_off?} class="badge badge-ghost badge-sm shrink-0">
                     {gettext("at home")}
                   </span>
-                  <span
-                    :if={item.ingredient.id in @sent}
-                    class="badge badge-success badge-soft badge-sm shrink-0"
-                  >
+                  <%!-- The tick shows it; this names it for screen readers. --%>
+                  <span :if={item.ingredient.id in @sent} class="sr-only">
                     {gettext("sent")}
                   </span>
                   <span
