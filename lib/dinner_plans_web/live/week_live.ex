@@ -24,10 +24,11 @@ defmodule DinnerPlansWeb.WeekLive do
      |> search("")}
   end
 
-  # The rest of the household changed something: show it, keeping what's ticked here.
+  # The rest of the household changed something (their ticks included): show it.
   @impl true
   def handle_info(%Phoenix.Socket.Broadcast{topic: "kitchen:" <> _}, socket) do
-    {:noreply, socket |> load_household() |> load_week() |> search(socket.assigns.query)}
+    {:noreply,
+     socket |> load_household() |> load_review() |> load_week() |> search(socket.assigns.query)}
   end
 
   defp load_household(socket) do
@@ -48,7 +49,7 @@ defmodule DinnerPlansWeb.WeekLive do
         just_sent: false
       )
 
-    # Switching step keeps what's ticked; only another week starts afresh.
+    # Switching step keeps what's ticked; another week brings its own ticks.
     if socket.assigns[:monday] == monday do
       {:noreply, socket}
     else
@@ -58,13 +59,30 @@ defmodule DinnerPlansWeb.WeekLive do
          monday: monday,
          picking: nil,
          toggling: false,
-         send_failed: nil,
-         skip_planned: [],
-         toggled: [],
-         include_always_add: false
+         send_failed: nil
        )
+       |> load_review()
        |> load_week()}
     end
+  end
+
+  # What's ticked is kept per week, so leaving the page (or another device) keeps it.
+  defp load_review(socket) do
+    review = Kitchen.get_week_review!(socket.assigns.monday, scope: socket.assigns.current_scope)
+
+    assign(socket,
+      skip_planned: (review && review.skip_planned) || [],
+      toggled: (review && review.toggled) || [],
+      include_always_add: (review && review.include_always_add) || false
+    )
+  end
+
+  defp save_review(socket) do
+    socket.assigns
+    |> Map.take([:monday, :skip_planned, :toggled, :include_always_add])
+    |> Kitchen.save_week_review!(scope: socket.assigns.current_scope)
+
+    socket
   end
 
   defp parse_date(nil), do: nil
@@ -849,15 +867,15 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   def handle_event("toggle_planned", %{"id" => id}, socket) do
-    {:noreply, socket |> update(:skip_planned, &toggle(&1, id)) |> load_week()}
+    {:noreply, socket |> update(:skip_planned, &toggle(&1, id)) |> save_review() |> load_week()}
   end
 
   def handle_event("toggle_always_add", _params, socket) do
-    {:noreply, socket |> update(:include_always_add, &(!&1)) |> load_week()}
+    {:noreply, socket |> update(:include_always_add, &(!&1)) |> save_review() |> load_week()}
   end
 
   def handle_event("toggle_item", %{"ingredient" => id}, socket) do
-    {:noreply, update(socket, :toggled, &toggle(&1, id))}
+    {:noreply, socket |> update(:toggled, &toggle(&1, id)) |> save_review()}
   end
 
   # Starts the item from its new default (left-off ones unticked), like a fresh visit.
@@ -866,7 +884,7 @@ defmodule DinnerPlansWeb.WeekLive do
     ingredient = Kitchen.get_ingredient!(id, scope: scope)
     Kitchen.set_leave_off!(ingredient, !ingredient.leave_off, scope: scope)
 
-    {:noreply, socket |> update(:toggled, &List.delete(&1, id)) |> load_week()}
+    {:noreply, socket |> update(:toggled, &List.delete(&1, id)) |> save_review() |> load_week()}
   end
 
   def handle_event("send", _params, socket) do

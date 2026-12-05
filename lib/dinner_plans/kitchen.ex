@@ -65,6 +65,11 @@ defmodule DinnerPlans.Kitchen do
       define :get_sent_week, action: :read, get_by: [:monday], not_found_error?: false
     end
 
+    resource DinnerPlans.Kitchen.WeekReview do
+      define :save_week_review, action: :save
+      define :get_week_review, action: :read, get_by: [:monday], not_found_error?: false
+    end
+
     resource DinnerPlans.Kitchen.MealFile do
       define :add_meal_file, action: :create, args: [:meal_id, :filename, :data]
       define :get_meal_file, action: :read, get_by: [:id]

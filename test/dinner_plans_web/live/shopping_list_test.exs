@@ -172,6 +172,7 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     assert has_element?(view, "#item-#{gochujang.id} .sent-pop")
     view |> element("[phx-click*=toggle_planned]", "Soup") |> render_click()
     refute has_element?(view, ".sent-pop")
+    view |> element("[phx-click*=toggle_planned]", "Soup") |> render_click()
 
     # Still sent after a reload, with nothing new to send.
     view = open_shop(conn)
@@ -232,6 +233,17 @@ defmodule DinnerPlansWeb.ShoppingListTest do
     refute has_element?(view, "#item-#{onions.id} .dropdown")
     refute has_element?(view, "#item-#{gochujang.id}", "sent")
     assert has_element?(view, "#shop-item-#{gochujang.id}")
+  end
+
+  test "what's ticked survives leaving the page", %{conn: conn, gochujang: gochujang} do
+    view = open_shop(conn)
+    view |> element("[phx-click*=toggle_planned]", "Soup") |> render_click()
+    view |> element("#shop-item-#{gochujang.id}") |> render_click()
+    assert has_element?(view, "#send-to-bring", "Send 1 item")
+
+    view = open_shop(conn)
+    assert has_element?(view, "#send-to-bring", "Send 1 item")
+    refute has_element?(view, "#store-lidl li", "1 + 2")
   end
 
   test "unticked days and ingredients stay off the Bring! list", %{
