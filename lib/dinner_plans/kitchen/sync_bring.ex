@@ -79,7 +79,7 @@ defmodule DinnerPlans.Kitchen.SyncBring do
   # A profile Bring! doesn't serve this time keeps the last one rather than failing the sync.
   defp refresh_profile(account, session) do
     with {:ok, profile} <- Client.profile(session) do
-      Accounts.set_account_profile!(account, Map.take(profile, [:name, :photo_url]))
+      Accounts.set_account_profile!(account, Map.take(profile, [:name, :photo]))
     end
   end
 

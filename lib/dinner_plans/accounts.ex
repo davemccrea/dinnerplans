@@ -22,6 +22,11 @@ defmodule DinnerPlans.Accounts do
       define :set_account_time_zone, action: :set_time_zone, args: [:time_zone]
       define :set_account_profile, action: :set_profile
 
+      define :get_account_photo,
+        action: :photo,
+        args: [:id, :household_id],
+        not_found_error?: false
+
       define :get_account_by_bring_uuid,
         action: :by_bring_uuid,
         args: [:bring_uuid],
@@ -65,7 +70,7 @@ defmodule DinnerPlans.Accounts do
       profile =
         case Client.profile(%{uuid: bring.bring_uuid, token: bring.token}) do
           {:ok, profile} -> profile
-          _ -> %{locale: "en-GB", name: nil, photo_url: nil}
+          _ -> %{locale: "en-GB", name: nil, photo: nil}
         end
 
       {:ok,

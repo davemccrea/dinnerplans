@@ -57,10 +57,21 @@ defmodule DinnerPlans.Accounts.Account do
 
     create :upsert do
       # The locale only seeds a new account; a returning one keeps its choice.
-      accept [:bring_uuid, :email, :name, :photo_url, :refresh_token, :locale, :household_id]
+      accept [:bring_uuid, :email, :name, :photo, :refresh_token, :locale, :household_id]
       upsert? true
       upsert_identity :unique_bring_uuid
-      upsert_fields [:email, :name, :photo_url, :refresh_token, :household_id, :updated_at]
+
+      upsert_fields [
+        :email,
+        :name,
+        :photo,
+        :photo_hash,
+        :refresh_token,
+        :household_id,
+        :updated_at
+      ]
+
+      change &hash_photo/2
     end
 
     read :by_bring_uuid do
@@ -99,7 +110,20 @@ defmodule DinnerPlans.Accounts.Account do
 
     update :set_profile do
       description "Keeps the name and photo in step with Bring!; the locale stays the account's own choice."
-      accept [:name, :photo_url]
+      accept [:name]
+      # An argument, not accepted: photo isn't loaded, so Ash would skip setting it to nil.
+      argument :photo, :binary
+      require_atomic? false
+      change &hash_photo/2
+    end
+
+    read :photo do
+      description "An account's photo, to a member of its household."
+      argument :id, :uuid, allow_nil?: false
+      argument :household_id, :uuid, allow_nil?: false
+      get? true
+      filter expr(id == ^arg(:id) and household_id == ^arg(:household_id))
+      prepare build(select: [:photo])
     end
 
     update :expire do
@@ -119,10 +143,15 @@ defmodule DinnerPlans.Accounts.Account do
       public?: true,
       description: "The name on the Bring! account, as of the last sign-in or sync."
 
-    attribute :photo_url, :string,
+    attribute :photo, :binary,
+      select_by_default?: false,
+      description:
+        "The Bring! profile photo, as of the last sign-in or sync; nil without one. Kept here so pages don't fetch it from Bring!."
+
+    attribute :photo_hash, :string,
       public?: true,
       description:
-        "The Bring! profile photo's public URL, as of the last sign-in or sync; nil without one."
+        "Changes with the photo, so its URL can be cached for good (`DinnerPlansWeb.AccountPhotoController`)."
 
     attribute :refresh_token, DinnerPlans.Accounts.EncryptedString, sensitive?: true
 
@@ -159,6 +188,24 @@ defmodule DinnerPlans.Accounts.Account do
 
   identities do
     identity :unique_bring_uuid, [:bring_uuid]
+  end
+
+  defp hash_photo(changeset, _context) do
+    photo =
+      with :error <- Ash.Changeset.fetch_argument(changeset, :photo),
+           do: Ash.Changeset.fetch_change(changeset, :photo)
+
+    case photo do
+      {:ok, photo} ->
+        hash = photo && Base.url_encode64(:crypto.hash(:sha256, photo), padding: false)
+
+        changeset
+        |> Ash.Changeset.force_change_attribute(:photo, photo)
+        |> Ash.Changeset.force_change_attribute(:photo_hash, hash)
+
+      :error ->
+        changeset
+    end
   end
 
   defimpl Ash.Scope.ToOpts do

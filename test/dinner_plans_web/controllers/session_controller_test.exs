@@ -30,16 +30,24 @@ defmodule DinnerPlansWeb.SessionControllerTest do
     assert [%{uuid: "lidl"}] = Kitchen.list_bring_lists!(scope: account)
     assert {:ok, view, _html} = live(recycle(conn), ~p"/")
 
-    # The Bring! profile photo shows top right.
-    photo = "https://api.getbring.com/rest/v2/bringusers/profilepictures/public-user-1"
-    assert %{name: "Sam", photo_url: ^photo} = account
-    assert has_element?(view, ~s(#header-avatar img[src="#{photo}"]))
+    # The Bring! profile photo shows top right, served from our copy and cached for good.
+    assert %{name: "Sam", photo_hash: hash} = account
+    src = "/accounts/#{account.id}/photo?v=#{hash}"
+    assert has_element?(view, ~s(#header-avatar img[src="#{src}"]))
+
+    photo = get(recycle(conn), src)
+    assert response(photo, 200) == "photo-1-bytes"
+    assert get_resp_header(photo, "cache-control") == ["private, max-age=31536000, immutable"]
+
+    # Not to another household.
+    other = account_fixture(%{bring_uuid: "user-9", email: "other@example.com"})
+    assert response(get(sign_in(build_conn(), other), src), 404)
   end
 
   test "an account without a Bring! photo shows its initial", %{conn: conn} do
     conn = sign_in_with(conn, "partner@example.com", "secret")
     account = DinnerPlans.Accounts.get_signed_in_account!(get_session(conn, :account_id))
-    assert %{name: nil, photo_url: nil} = account
+    assert %{name: nil, photo_hash: nil} = account
 
     {:ok, view, _html} = live(recycle(conn), ~p"/")
     refute has_element?(view, "#header-avatar img")

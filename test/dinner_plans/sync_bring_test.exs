@@ -178,16 +178,20 @@ defmodule DinnerPlans.SyncBringTest do
         email: "partner@example.com",
         household_id: account.household_id,
         name: "Old name",
-        photo_url: "https://example.com/old.jpg"
+        photo: "old-photo"
       })
 
     BringStub.stub([%{uuid: "lidl", name: "Lidl"}])
     :ok = Kitchen.sync_bring(scope: account)
 
-    photo = "https://api.getbring.com/rest/v2/bringusers/profilepictures/public-user-1"
-    assert %{name: "Sam", photo_url: ^photo} = Ash.reload!(account)
+    assert %{name: "Sam", photo_hash: hash} = Ash.reload!(account)
+
+    assert %{photo: "photo-1-bytes"} =
+             DinnerPlans.Accounts.get_account_photo!(account.id, account.household_id)
+
+    assert hash
     # user-2 has since removed their name and photo in Bring!.
-    assert %{name: nil, photo_url: nil} = Ash.reload!(partner)
+    assert %{name: nil, photo_hash: nil} = Ash.reload!(partner)
   end
 
   test "a refresh token Bring! rejects signs the account out", %{account: account} do

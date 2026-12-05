@@ -41,6 +41,7 @@ defmodule DinnerPlansWeb.Router do
     end
 
     get "/files/:id", MealFileController, :show
+    get "/accounts/:id/photo", AccountPhotoController, :show
   end
 
   # The secret token in the URL is the key: calendar apps can't sign in.

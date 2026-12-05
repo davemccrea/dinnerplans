@@ -48,6 +48,10 @@ defmodule DinnerPlans.BringStub do
       else: send_resp(conn, 400, "")
   end
 
+  defp route("GET", "/rest/v2/bringusers/profilepictures/public-user-1", conn, _s) do
+    send_resp(conn, 200, "photo-1-bytes")
+  end
+
   # user-1 has a name and photo in Bring!; user-2 has neither.
   defp route("GET", "/rest/v2/bringusers/" <> uuid, conn, s) do
     Req.Test.json(conn, %{

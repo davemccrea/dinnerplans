@@ -564,17 +564,21 @@ defmodule DinnerPlansWeb.CoreComponents do
   def avatar(assigns) do
     ~H"""
     <span
-      class={["avatar", !@account.photo_url && "avatar-placeholder"]}
+      class={["avatar", !@account.photo_hash && "avatar-placeholder"]}
       title={@account.name || @account.email}
       {@rest}
     >
       <span class={[
         "rounded-full overflow-hidden",
         @class,
-        !@account.photo_url && "bg-primary text-primary-content"
+        !@account.photo_hash && "bg-primary text-primary-content"
       ]}>
-        <img :if={@account.photo_url} src={@account.photo_url} alt="" />
-        <span :if={!@account.photo_url} class="text-sm font-medium uppercase">
+        <img
+          :if={@account.photo_hash}
+          src={"/accounts/#{@account.id}/photo?v=#{@account.photo_hash}"}
+          alt=""
+        />
+        <span :if={!@account.photo_hash} class="text-sm font-medium uppercase">
           {String.first(@account.name || @account.email)}
         </span>
       </span>

@@ -47,20 +47,32 @@ defmodule DinnerPlans.Bring.Client do
   end
 
   @doc """
-  The account's profile in Bring!: `{:ok, %{locale: _, name: _, photo_url: _}}`.
-  The locale is one the app offers, sv-SE for Swedish, else en-GB. The photo URL
-  is public, and nil without a photo.
+  The account's profile in Bring!: `{:ok, %{locale: _, name: _, photo: _}}`.
+  The locale is one the app offers, sv-SE for Swedish, else en-GB. The photo is
+  the image's bytes, and nil without a photo.
   """
   def profile(session) do
-    with {:ok, body} <- get(session, "/v2/bringusers/#{session.uuid}") do
+    with {:ok, body} <- get(session, "/v2/bringusers/#{session.uuid}"),
+         {:ok, photo} <- photo(blank_to_nil(body["photoPath"]) && body["publicUserUuid"]) do
       {:ok,
        %{
          locale: if(body["userLocale"]["language"] == "sv", do: "sv-SE", else: "en-GB"),
          name: blank_to_nil(body["name"]),
-         photo_url:
-           blank_to_nil(body["photoPath"]) &&
-             "#{@api}/v2/bringusers/profilepictures/#{body["publicUserUuid"]}"
+         photo: photo
        }}
+    end
+  end
+
+  # Profile pictures are public: no session needed.
+  defp photo(nil), do: {:ok, nil}
+
+  defp photo(public_uuid) do
+    case Req.get(req(),
+           url: "#{@api}/v2/bringusers/profilepictures/#{public_uuid}",
+           decode_body: false
+         ) do
+      {:ok, %{status: 200, body: body}} -> {:ok, body}
+      other -> error(other)
     end
   end
 
