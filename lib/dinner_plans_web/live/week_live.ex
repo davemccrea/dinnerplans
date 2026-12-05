@@ -748,25 +748,19 @@ defmodule DinnerPlansWeb.WeekLive do
   attr :rest, :global
   slot :inner_block, required: true
 
-  # Flips at once; the server recomputes the list behind it.
+  # The server's render is the only source of state: client-side JS class toggles are
+  # sticky across patches and drifted from it after a week change or reconnect.
   defp chip(assigns) do
-    assigns =
-      assign(assigns,
-        on_class: "btn-soft btn-primary",
-        off_class:
-          "btn-outline border-dashed border-base-content/25 text-base-content/60 font-normal"
-      )
-
     ~H"""
     <button
       id={@id}
       aria-pressed={to_string(@on)}
-      class={["btn btn-sm rounded-full transition", (@on && @on_class) || @off_class]}
-      phx-click={
-        @push
-        |> JS.toggle_class("#{@on_class} #{@off_class}")
-        |> JS.toggle_attribute({"aria-pressed", "true", "false"})
-      }
+      class={[
+        "btn btn-sm rounded-full transition phx-click-loading:opacity-60",
+        (@on && "btn-soft btn-primary") ||
+          "btn-outline border-dashed border-base-content/25 text-base-content/60 font-normal"
+      ]}
+      phx-click={@push}
       {@rest}
     >
       {render_slot(@inner_block)}
