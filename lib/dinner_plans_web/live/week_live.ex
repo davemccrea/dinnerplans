@@ -515,14 +515,17 @@ defmodule DinnerPlansWeb.WeekLive do
            doesn't wait for the server. --%>
       <div
         id="meal-picker"
-        class="modal modal-bottom sm:modal-middle"
+        class="modal modal-bottom pb-[var(--keyboard,0px)] sm:modal-middle"
         role="dialog"
         aria-modal="true"
         aria-labelledby="meal-picker-title"
         phx-window-keydown={hide_picker() |> JS.push("close_picker")}
         phx-key="Escape"
       >
-        <.focus_wrap id="meal-picker-box" class="modal-box flex max-h-[80vh] flex-col">
+        <.focus_wrap
+          id="meal-picker-box"
+          class="modal-box flex max-h-[min(80vh,calc(100dvh-var(--keyboard,0px)-2rem))] flex-col"
+        >
           <%!-- Hidden until the server answers, so a reopened picker never shows the last day. --%>
           <div class="mb-3 min-w-0 phx-click-loading:invisible">
             <h2 id="meal-picker-title" class="min-h-6 font-semibold">

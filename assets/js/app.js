@@ -49,6 +49,15 @@ window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 // LiveView never overwrites a focused input, so the server asks for a form to be cleared.
 window.addEventListener("phx:reset-form", ({detail}) => document.getElementById(detail.id)?.reset())
 
+// An on-screen keyboard shrinks only the visual viewport, so bottom sheets (the meal picker,
+// a custom ingredient's look) lift by --keyboard to stay above it.
+const vv = window.visualViewport
+vv?.addEventListener("resize", () => {
+  if (vv.scale !== 1) return // a pinch-zoom, not a keyboard
+  const keyboard = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+  document.documentElement.style.setProperty("--keyboard", `${keyboard}px`)
+})
+
 // LiveView marks a pressed button loading only in its own forms; mark it busy in plain posts
 // (sign-in) too, so it shows the same spinner (app.css) and ignores a second press.
 window.addEventListener("submit", ({target: form, submitter}) => {

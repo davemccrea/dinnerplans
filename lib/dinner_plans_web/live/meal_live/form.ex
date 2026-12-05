@@ -467,14 +467,17 @@ defmodule DinnerPlansWeb.MealLive.Form do
       <div
         :if={@customizing}
         id="ingredient-look"
-        class="modal modal-open modal-bottom sm:modal-middle"
+        class="modal modal-open modal-bottom pb-[var(--keyboard,0px)] sm:modal-middle"
         role="dialog"
         aria-modal="true"
         aria-labelledby="ingredient-look-title"
         phx-window-keydown="close_look"
         phx-key="Escape"
       >
-        <.focus_wrap id="ingredient-look-box" class="modal-box flex max-h-[80vh] flex-col gap-3">
+        <.focus_wrap
+          id="ingredient-look-box"
+          class="modal-box flex max-h-[min(80vh,calc(100dvh-var(--keyboard,0px)-2rem))] flex-col gap-3"
+        >
           <div>
             <h2 id="ingredient-look-title" class="font-semibold">
               {gettext("%{name} in Bring!", name: @customizing.custom_name)}
