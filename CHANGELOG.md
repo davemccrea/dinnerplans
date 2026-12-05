@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.7 (2026-12-05)
+
+**Meals**
+- On a meal's page, Nutrition is now the first section, and its estimate note just says "Estimated by Claude".
+
+**Settings**
+- Profile photos no longer disappear and reappear each time you change page. They're kept up to date from Bring! when you sign in and in the overnight sync.
+
 ## v0.11.6 (2026-12-05)
 
 **Shopping list**
