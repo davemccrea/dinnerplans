@@ -1,7 +1,6 @@
 defmodule DinnerPlansWeb.MealLive.Show do
   use DinnerPlansWeb, :live_view
 
-  alias DinnerPlans.Claude
   alias DinnerPlans.Kitchen
 
   @impl true
@@ -10,10 +9,8 @@ defmodule DinnerPlansWeb.MealLive.Show do
     scope = socket.assigns.current_scope
     meal = Kitchen.get_meal!(id, load: load(scope), scope: scope)
 
-    # An older meal waits for the hourly run; opening it starts its estimate now. The job
-    # checks again before asking Claude, so two people opening it make one call.
-    if connected?(socket) and nutrition_state(meal) == :pending,
-      do: AshOban.run_trigger(meal, :estimate_nutrition, tenant: scope.household_id)
+    # An older meal waits for the hourly run; opening it starts its estimate now.
+    if connected?(socket), do: Kitchen.estimate_nutrition_soon(meal)
 
     {:ok, assign(socket, :meal, meal)}
   end
@@ -120,7 +117,7 @@ defmodule DinnerPlansWeb.MealLive.Show do
         </ul>
       </section>
 
-      <section :if={nutrition_state(@meal)} id="meal-nutrition">
+      <section :if={@meal.nutrition_state} id="meal-nutrition">
         <h2 class="mb-2 flex items-baseline justify-between gap-4 text-sm font-medium text-base-content/60">
           {gettext("Nutrition")}
           <span class="font-normal">
@@ -146,7 +143,7 @@ defmodule DinnerPlansWeb.MealLive.Show do
           </div>
           <%!-- While Claude works, the card's shape, so the numbers land without a jump --%>
           <div
-            :if={nutrition_state(@meal) == :pending}
+            :if={@meal.nutrition_state == :pending}
             id="meal-nutrition-pending"
             class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 p-4"
             aria-hidden="true"
@@ -159,8 +156,7 @@ defmodule DinnerPlansWeb.MealLive.Show do
               </div>
             </div>
           </div>
-          <div :if={nutrition_state(@meal) == :pending} class="skeleton mx-4 h-1.5 rounded-full">
-          </div>
+          <div :if={@meal.nutrition_state == :pending} class="skeleton mx-4 h-1.5 rounded-full"></div>
           <%!-- Where the calories come from: 4 kcal per gram of protein and carbs, 9 of fat --%>
           <div
             :if={@meal.kcal && energy(@meal) != []}
@@ -182,14 +178,14 @@ defmodule DinnerPlansWeb.MealLive.Show do
             {gettext("Estimated by Claude from the ingredients. Approximate.")}
           </p>
           <p
-            :if={nutrition_state(@meal) == :pending}
+            :if={@meal.nutrition_state == :pending}
             class="flex items-center gap-1.5 px-4 pt-3 pb-3 text-xs text-base-content/50"
           >
             <span class="loading loading-spinner loading-xs"></span>
             {gettext("Claude is estimating the nutrition…")}
           </p>
           <p
-            :if={nutrition_state(@meal) == :failed}
+            :if={@meal.nutrition_state == :failed}
             id="meal-nutrition-failed"
             class="flex items-center gap-1.5 p-4 text-sm text-base-content/60"
           >
@@ -219,18 +215,6 @@ defmodule DinnerPlansWeb.MealLive.Show do
     {:noreply, push_navigate(socket, to: ~p"/meals")}
   end
 
-  # Only for a meal with ingredients: :ready with numbers; :pending while the job works
-  # (Claude on); :failed once Claude gave up; otherwise nil.
-  defp nutrition_state(meal) do
-    cond do
-      not Enum.any?(meal.meal_ingredients, &is_nil(&1.heading)) -> nil
-      meal.kcal -> :ready
-      meal.nutrition_estimated_at -> :failed
-      Claude.enabled?() -> :pending
-      true -> nil
-    end
-  end
-
   defp macros(meal) do
     [
       {gettext("Protein"), meal.protein_g, "bg-primary"},
@@ -258,6 +242,7 @@ defmodule DinnerPlansWeb.MealLive.Show do
 
   defp load(scope) do
     [
+      :nutrition_state,
       last_cooked_on: %{today: DinnerPlans.Accounts.today(scope)},
       meal_ingredients: :ingredient_name,
       files: []

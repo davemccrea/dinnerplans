@@ -250,9 +250,7 @@ defmodule DinnerPlansWeb.ListRulesLive do
   def handle_event("set_store", %{"ingredient" => id, "store" => list_id}, socket) do
     id
     |> Kitchen.get_ingredient!(scope: socket.assigns.current_scope)
-    |> Kitchen.set_ingredient_store!(if(list_id != "", do: list_id),
-      scope: socket.assigns.current_scope
-    )
+    |> Kitchen.set_ingredient_store!(list_id, scope: socket.assigns.current_scope)
 
     {:noreply, load_rules(socket)}
   end

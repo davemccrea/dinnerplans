@@ -246,6 +246,11 @@ defmodule DinnerPlans.Kitchen.Meal do
       argument :today, :date, allow_nil?: false
     end
 
+    calculate :nutrition_state,
+              :atom,
+              DinnerPlans.Kitchen.Calculations.NutritionState,
+              constraints: [one_of: [:ready, :pending, :failed]]
+
     # Lean and filling at once; nil without an estimate (kcal is never 0 when there is one).
     calculate :protein_per_100_kcal,
               :float,

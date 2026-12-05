@@ -65,6 +65,7 @@ defmodule DinnerPlans.Kitchen do
 
     resource DinnerPlans.Kitchen.SentWeek do
       define :record_sent_week, action: :record, args: [:monday, :item_count, :items]
+      define :forget_sent_weeks, action: :destroy, require_reference?: false
       define :get_sent_week, action: :read, get_by: [:monday], not_found_error?: false
     end
 
@@ -73,6 +74,19 @@ defmodule DinnerPlans.Kitchen do
       define :get_meal_file, action: :read, get_by: [:id]
       define :destroy_meal_file, action: :destroy
     end
+  end
+
+  @doc """
+  Starts the estimate of a meal whose estimate is `:pending` now, rather than at the
+  hourly run. The job checks again before asking Claude, so repeat calls make one call.
+  """
+  def estimate_nutrition_soon(meal) do
+    meal = Ash.load!(meal, :nutrition_state, tenant: meal.account_id, lazy?: true)
+
+    if meal.nutrition_state == :pending,
+      do: AshOban.run_trigger(meal, :estimate_nutrition, tenant: meal.account_id)
+
+    :ok
   end
 
   @doc """

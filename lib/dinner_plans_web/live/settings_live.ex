@@ -3,7 +3,6 @@ defmodule DinnerPlansWeb.SettingsLive do
 
   alias DinnerPlans.Accounts
   alias DinnerPlans.Kitchen
-  alias DinnerPlans.Kitchen.SentWeek
 
   @impl true
   def mount(_params, _session, socket) do
@@ -370,7 +369,7 @@ defmodule DinnerPlansWeb.SettingsLive do
   end
 
   def handle_event("forget_sent", _params, socket) do
-    Ash.bulk_destroy!(SentWeek, :destroy, %{}, scope: socket.assigns.current_scope)
+    Kitchen.forget_sent_weeks!(scope: socket.assigns.current_scope)
     {:noreply, put_flash(socket, :info, gettext("Forgot what was sent"))}
   end
 

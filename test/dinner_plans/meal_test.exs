@@ -197,6 +197,26 @@ defmodule DinnerPlans.MealTest do
     assert %{kcal: nil, nutrition_estimated_at: %DateTime{}} = estimate.(meal)
   end
 
+  test "a meal's nutrition state: pending, ready or failed, and none without ingredients",
+       %{account: account} do
+    state = fn meal -> Ash.load!(meal, :nutrition_state, scope: account).nutrition_state end
+
+    assert state.(Kitchen.create_meal!(%{title: "Takeaway"}, scope: account)) == nil
+
+    meal =
+      Kitchen.create_meal!(%{title: "Soup", meal_ingredients: [%{ingredient_name: "Onions"}]},
+        scope: account
+      )
+
+    assert state.(meal) == :pending
+
+    failed = Ash.update!(meal, %{}, action: :give_up_nutrition, scope: account)
+    assert state.(failed) == :failed
+
+    ready = Ash.Seed.update!(meal, %{kcal: 300})
+    assert state.(ready) == :ready
+  end
+
   test "an ingredient row needs a name", %{account: account} do
     assert {:error, _} =
              Kitchen.create_meal(%{title: "Soup", meal_ingredients: [%{ingredient_name: " "}]},
