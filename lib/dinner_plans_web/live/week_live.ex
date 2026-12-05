@@ -450,8 +450,9 @@ defmodule DinnerPlansWeb.WeekLive do
                   <span :if={item.sent?} class="sr-only">
                     {gettext("sent")}
                   </span>
+                  <%!-- Only what the next send would put on Bring!; an unticked item isn't new. --%>
                   <span
-                    :if={@sent_week && item.changed?}
+                    :if={@sent_week && item.changed? && ShoppingList.ticked?(item, @toggled)}
                     class="badge badge-primary badge-soft badge-sm shrink-0"
                   >
                     {gettext("new")}
