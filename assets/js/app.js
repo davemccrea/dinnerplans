@@ -40,6 +40,16 @@ const liveSocket = new LiveSocket("/live", Socket, {
 // iOS Safari applies :active (the press feedback in app.css) only once a touchstart listener exists.
 document.addEventListener("touchstart", () => {}, {passive: true})
 
+// As in native apps, tapping the tab you're on scrolls back to the top; at the top, it goes to
+// the tab's first page. Ahead of LiveView's own link handler, on window.
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest?.(".dock a[aria-current=page]")
+  if (!tab || (scrollY === 0 && tab.href !== location.href)) return
+  e.preventDefault()
+  e.stopPropagation()
+  scrollTo({top: 0, behavior: "smooth"})
+})
+
 // Show progress bar on live navigation and form submits
 // In the theme's primary colour, read on each show so a theme switch is picked up.
 const primary = () => getComputedStyle(document.documentElement).getPropertyValue("--color-primary")
