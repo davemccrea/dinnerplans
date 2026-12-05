@@ -70,12 +70,12 @@ defmodule DinnerPlansWeb.MealLiveTest do
     {:ok, view, _html} = live(conn, ~p"/meals/new")
     view |> element("#ingredient-rows") |> render_hook("add_ingredient", %{name: "Onions"})
 
-    view |> element("#ingredient-0-leave-off") |> render_click()
-    assert has_element?(view, ~s(#ingredient-0-leave-off[aria-pressed="true"]))
+    view |> element("[id^=ingredient-0-leave-off]") |> render_click()
+    assert has_element?(view, ~s([id^=ingredient-0-leave-off][aria-pressed="true"]))
     assert [%{name: "Onions"}] = Kitchen.list_leave_off!(load: :name, scope: account)
 
-    view |> element("#ingredient-0-leave-off") |> render_click()
-    assert has_element?(view, ~s(#ingredient-0-leave-off[aria-pressed="false"]))
+    view |> element("[id^=ingredient-0-leave-off]") |> render_click()
+    assert has_element?(view, ~s([id^=ingredient-0-leave-off][aria-pressed="false"]))
     assert Kitchen.list_leave_off!(scope: account) == []
   end
 

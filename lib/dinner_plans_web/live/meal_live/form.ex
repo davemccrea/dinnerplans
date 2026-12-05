@@ -261,13 +261,17 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   class="h-10 min-w-0 flex-1 px-2 text-base-content/70 placeholder:opacity-0 group-hover:placeholder:opacity-100 focus:placeholder:opacity-100"
                 />
                 <%!-- The ingredient's own rule, saved at once, as in the week's list; after the
-                     details, so a tap on the row still focuses them. Stays shown while on. --%>
+                     details, so a tap on the row still focuses them. Stays shown while on. Flips at
+                     once (JS); the name in the id drops that flip when the row's ingredient changes,
+                     since LiveView would otherwise keep it on whatever row lands at this index. --%>
                 <button
                   :if={!heading?(row)}
                   type="button"
-                  id={"ingredient-#{row.index}-leave-off"}
-                  phx-click="toggle_leave_off"
-                  phx-value-name={row[:ingredient_name].value}
+                  id={"ingredient-#{row.index}-leave-off-#{:erlang.phash2(row[:ingredient_name].value)}"}
+                  phx-click={
+                    JS.toggle_attribute({"aria-pressed", "true", "false"})
+                    |> JS.push("toggle_leave_off", value: %{name: row[:ingredient_name].value})
+                  }
                   aria-pressed={
                     to_string(Vocabulary.leave_off?(@vocabulary, row[:ingredient_name].value))
                   }
@@ -275,11 +279,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   title={gettext("Have at home")}
                   class={[
                     "btn btn-ghost btn-sm btn-square shrink-0",
-                    if(Vocabulary.leave_off?(@vocabulary, row[:ingredient_name].value),
-                      do: "text-primary",
-                      else:
-                        "text-base-content/40 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 focus-visible:opacity-100"
-                    )
+                    "aria-pressed:text-primary aria-[pressed=false]:text-base-content/40",
+                    "aria-[pressed=false]:pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 focus-visible:opacity-100"
                   ]}
                 >
                   <.icon name="hero-home-mini" class="size-4" />
@@ -471,7 +472,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
         role="dialog"
         aria-modal="true"
         aria-labelledby="ingredient-look-title"
-        phx-window-keydown="close_look"
+        phx-window-keydown={close_look()}
         phx-key="Escape"
       >
         <.focus_wrap
@@ -544,12 +545,12 @@ defmodule DinnerPlansWeb.MealLive.Form do
             </li>
           </ul>
           <div class="modal-action mt-0">
-            <.button id="look-done" variant="primary" phx-click="close_look">
+            <.button id="look-done" variant="primary" phx-click={close_look()}>
               {gettext("Done")}
             </.button>
           </div>
         </.focus_wrap>
-        <div class="modal-backdrop" phx-click="close_look"></div>
+        <div class="modal-backdrop" phx-click={close_look()}></div>
       </div>
 
       <script :type={Phoenix.LiveView.ColocatedHook} name=".IngredientEntry">
@@ -886,6 +887,10 @@ defmodule DinnerPlansWeb.MealLive.Form do
         {:noreply, push_navigate(socket, to: ~p"/meals/#{meal}")}
     end
   end
+
+  # Closes at once, animated by daisyUI, then the server drops the dialog.
+  defp close_look,
+    do: JS.remove_class("modal-open", to: "#ingredient-look") |> JS.push("close_look")
 
   # The uploads are read first but only used up once the meal saves, so a form that
   # won't submit keeps them.

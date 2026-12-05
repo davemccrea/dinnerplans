@@ -141,6 +141,22 @@ button:is(.btn, [type="submit"]):is(.phx-submit-loading, .phx-click-loading, [ar
   }
 }
 
+/* An on/off chip (data-flip) already shows its new state, flipped by a JS command, so it
+   skips the spinner while the server answers. */
+button[data-flip].phx-click-loading {
+  cursor: pointer;
+  animation: none;
+
+  & > *,
+  &::before {
+    animation: none;
+  }
+
+  &::after {
+    content: none;
+  }
+}
+
 /* Make LiveView wrapper divs transparent for layout */
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 

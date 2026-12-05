@@ -24,8 +24,13 @@ defmodule DinnerPlansWeb.WeekLive do
      |> search("")}
   end
 
-  # The rest of the household changed something (their ticks included): show it.
+  # Our own change, already shown by the event that made it: reloading everything again
+  # would queue every quick tick behind a full reload.
   @impl true
+  def handle_info(%Phoenix.Socket.Broadcast{payload: %{from: from}}, socket) when from == self(),
+    do: {:noreply, socket}
+
+  # The rest of the household changed something (their ticks included): show it.
   def handle_info(%Phoenix.Socket.Broadcast{topic: "kitchen:" <> _}, socket) do
     {:noreply,
      socket |> load_household() |> load_review() |> load_week() |> search(socket.assigns.query)}
@@ -759,19 +764,22 @@ defmodule DinnerPlansWeb.WeekLive do
   attr :rest, :global
   slot :inner_block, required: true
 
-  # The server's render is the only source of state: client-side JS class toggles are
-  # sticky across patches and drifted from it after a week change or reconnect.
+  # Flips at once in the browser, styled from aria-pressed, then tells the server.
+  # ponytail: LiveView re-applies the flipped value on every patch, so a household member's
+  # change to the same chip, arriving by PubSub, stays hidden here until a reload; key the
+  # id on @on (losing keyboard focus) or move to a hook if that bites.
   defp chip(assigns) do
     ~H"""
     <button
       id={@id}
       aria-pressed={to_string(@on)}
+      data-flip
       class={[
-        "btn btn-sm rounded-full transition phx-click-loading:opacity-60",
-        (@on && "btn-soft btn-primary") ||
-          "btn-outline border-dashed border-base-content/25 text-base-content/60 font-normal"
+        "btn btn-sm rounded-full transition",
+        "aria-pressed:btn-soft aria-pressed:btn-primary",
+        "aria-[pressed=false]:btn-outline aria-[pressed=false]:border-dashed aria-[pressed=false]:border-base-content/25 aria-[pressed=false]:text-base-content/60 aria-[pressed=false]:font-normal"
       ]}
-      phx-click={@push}
+      phx-click={JS.toggle_attribute(@push, {"aria-pressed", "true", "false"})}
       {@rest}
     >
       {render_slot(@inner_block)}
