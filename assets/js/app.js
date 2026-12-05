@@ -60,8 +60,13 @@ window.addEventListener("phx:page-loading-start", ({detail}) => {
   if (detail.kind === "initial") return
   topbar.config({barColors: {0: primary()}, shadowColor: "rgba(0, 0, 0, .3)", className: "topbar"})
   topbar.show(300)
+  // The page being left dims after 200ms (app.css); the next page replaces it.
+  if (detail.kind === "redirect") document.querySelector("main")?.classList.add("page-leaving")
 })
-window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
+window.addEventListener("phx:page-loading-stop", _info => {
+  topbar.hide()
+  document.querySelector("main")?.classList.remove("page-leaving")
+})
 
 // LiveView never overwrites a focused input, so the server asks for a form to be cleared.
 window.addEventListener("phx:reset-form", ({detail}) => document.getElementById(detail.id)?.reset())

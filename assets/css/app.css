@@ -284,6 +284,16 @@ button[data-flip].phx-click-loading {
   animation: none;
 }
 
+/* A page that takes a while to leave dims, so the wait reads as loading. Only after 200ms,
+   so quick swaps never flicker. */
+main {
+  transition: opacity 200ms ease-out;
+}
+main.page-leaving {
+  opacity: 0.6;
+  transition-delay: 200ms;
+}
+
 /* The page-loading bar stays at the top too, rather than sliding with the page. */
 .topbar {
   view-transition-name: topbar;

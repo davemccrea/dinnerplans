@@ -45,14 +45,20 @@ defmodule DinnerPlansWeb.Layouts do
     <header class="fixed inset-x-0 top-0 z-10 [view-transition-name:site-header] border-b border-base-300 bg-base-100 px-4">
       <%!-- Padded like <main>, and the logo pulled back by its own padding, so the word lines up with the page. --%>
       <nav class="navbar mx-auto max-w-2xl gap-1 px-0">
-        <.link navigate={~p"/"} class="btn btn-ghost -ml-2 mr-auto px-2 text-lg tracking-tight">
+        <.link
+          navigate={~p"/"}
+          phx-click={select_tab(:week)}
+          class="btn btn-ghost -ml-2 mr-auto px-2 text-lg tracking-tight"
+        >
           <span aria-hidden="true">🍜</span> DinnerPlans
         </.link>
         <.link
           :for={{key, label, _icon, path} <- nav_items(@current_scope)}
           navigate={path}
+          phx-click={select_tab(key)}
+          data-tab={key}
           aria-current={@active == key && "page"}
-          class={["btn btn-ghost btn-sm hidden px-3 sm:inline-flex", @active == key && "btn-active"]}
+          class="btn btn-ghost btn-sm hidden px-3 sm:inline-flex aria-[current=page]:btn-active"
         >
           {label}
         </.link>
@@ -60,6 +66,7 @@ defmodule DinnerPlansWeb.Layouts do
           :if={@current_scope}
           id="header-avatar"
           navigate={~p"/settings"}
+          phx-click={select_tab(:settings)}
           aria-label={gettext("Settings")}
           class="ml-1 rounded-full transition-opacity hover:opacity-80"
         >
@@ -84,10 +91,13 @@ defmodule DinnerPlansWeb.Layouts do
       <.link
         :for={{key, label, icon, path} <- nav_items(@current_scope)}
         navigate={path}
+        phx-click={select_tab(key)}
+        data-tab={key}
         aria-current={@active == key && "page"}
-        class={["transition-colors", (@active == key && "text-primary") || "text-base-content/60"]}
+        class="group transition-colors text-base-content/60 aria-[current=page]:text-primary"
       >
-        <.icon name={elem(icon, if(@active == key, do: 1, else: 0))} class="size-6" />
+        <.icon name={elem(icon, 0)} class="size-6 group-aria-[current=page]:hidden" />
+        <.icon name={elem(icon, 1)} class="size-6 hidden group-aria-[current=page]:block" />
         <span class="dock-label font-medium">{label}</span>
       </.link>
     </nav>
@@ -178,6 +188,13 @@ defmodule DinnerPlansWeb.Layouts do
       }
     </script>
     """
+  end
+
+  # Marks the tapped section current at once, in the header and the tab bar, while the
+  # page loads; the new page renders the same, and drops this when it replaces the old.
+  defp select_tab(key) do
+    JS.remove_attribute("aria-current", to: "[data-tab]")
+    |> JS.set_attribute({"aria-current", "page"}, to: "[data-tab=#{key}]")
   end
 
   defp nav_items(nil), do: []
