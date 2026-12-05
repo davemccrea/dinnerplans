@@ -32,7 +32,13 @@ const liveSocket = new LiveSocket("/live", Socket, {
   params: {_csrf_token: csrfToken},
   hooks: {...colocatedHooks},
   dom: {onDocumentPatch},
+  // Back from the background, iOS has dropped the socket; Phoenix reconnects at once, so give
+  // it time before the "can't find the internet" toast, which a native app wouldn't show.
+  disconnectedTimeout: 3000,
 })
+
+// iOS Safari applies :active (the press feedback in app.css) only once a touchstart listener exists.
+document.addEventListener("touchstart", () => {}, {passive: true})
 
 // Show progress bar on live navigation and form submits
 // In the theme's primary colour, read on each show so a theme switch is picked up.
