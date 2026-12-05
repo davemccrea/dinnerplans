@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.11.9 (2026-12-05)
+
+**Shopping list**
+- Ticking an item on the shopping list now takes effect straight away, with no wait for the server.
+- When you mark an ingredient as "have at home", the tick shows straight away, and its Bring! dialog closes as soon as you're done with it.
+
+**Meals**
+- Selecting or clearing a meal chip now shows the change immediately.
+
 ## v0.11.8 (2026-12-05)
 
 **Profiles**
