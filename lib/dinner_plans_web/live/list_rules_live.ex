@@ -2,7 +2,7 @@ defmodule DinnerPlansWeb.ListRulesLive do
   use DinnerPlansWeb, :live_view
 
   alias DinnerPlans.Kitchen
-  alias DinnerPlans.Kitchen.Ingredient
+  alias DinnerPlans.Kitchen.Vocabulary
 
   @impl true
   def mount(_params, _session, socket) do
@@ -19,7 +19,7 @@ defmodule DinnerPlansWeb.ListRulesLive do
 
     socket
     |> assign(:lists, Kitchen.list_bring_lists!(query: [sort: :name], scope: scope))
-    |> assign(:ingredient_names, ingredient_names(scope))
+    |> assign(:vocabulary, Kitchen.ingredient_vocabulary!(scope: scope))
     |> assign(:matches, %{})
     |> load_rules()
   end
@@ -221,7 +221,7 @@ defmodule DinnerPlansWeb.ListRulesLive do
 
     {:noreply,
      socket
-     |> assign(:ingredient_names, ingredient_names(scope))
+     |> assign(:vocabulary, Kitchen.ingredient_vocabulary!(scope: scope))
      |> update(:matches, &Map.delete(&1, kind))
      |> load_rules()
      |> push_event("reset-form", %{id: "add-#{kind}"})}
@@ -232,7 +232,7 @@ defmodule DinnerPlansWeb.ListRulesLive do
      update(
        socket,
        :matches,
-       &Map.put(&1, kind, Ingredient.matches(name, socket.assigns.ingredient_names))
+       &Map.put(&1, kind, Vocabulary.matches(socket.assigns.vocabulary, name))
      )}
   end
 
@@ -262,8 +262,4 @@ defmodule DinnerPlansWeb.ListRulesLive do
     |> assign(:always_add, Kitchen.list_always_add!(opts))
     |> assign(:leave_off, Kitchen.list_leave_off!(opts))
   end
-
-  # mark_always_add and mark_leave_off find the ingredient by either language's name.
-  defp ingredient_names(scope),
-    do: Ingredient.aliases(Kitchen.list_ingredients!(load: :name, scope: scope))
 end

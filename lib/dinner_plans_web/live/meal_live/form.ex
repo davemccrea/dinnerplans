@@ -3,15 +3,15 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   alias DinnerPlans.Claude
   alias DinnerPlans.Kitchen
-  alias DinnerPlans.Kitchen.Ingredient
   alias DinnerPlans.Kitchen.IngredientLine
   alias DinnerPlans.Kitchen.MealFile
+  alias DinnerPlans.Kitchen.Vocabulary
 
   @impl true
   def mount(params, _session, socket) do
     {:ok,
      socket
-     |> assign_ingredient_names(socket.assigns.current_scope)
+     |> assign_vocabulary(socket.assigns.current_scope)
      |> assign(:query, "")
      |> assign(:suggesting, false)
      |> assign(:customizing, nil)
@@ -223,7 +223,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
                     class="h-10 min-w-0 flex-1 truncate"
                   />
                   <button
-                    :if={custom?(row[:ingredient_name].value, @catalog_names)}
+                    :if={Vocabulary.custom?(@vocabulary, row[:ingredient_name].value)}
                     type="button"
                     id={"ingredient-#{row.index}-look"}
                     phx-click="customize"
@@ -236,12 +236,14 @@ defmodule DinnerPlansWeb.MealLive.Form do
                     }
                   >
                     <.icon
-                      :if={Map.has_key?(@looks, String.downcase(row[:ingredient_name].value))}
+                      :if={Vocabulary.look(@vocabulary, row[:ingredient_name].value)}
                       name="hero-swatch-micro"
                       class="size-3 shrink-0"
                     />
                     <span class="truncate">
-                      {@looks[String.downcase(row[:ingredient_name].value)][:section_name] ||
+                      {(Vocabulary.look(@vocabulary, row[:ingredient_name].value) || %{})[
+                        :section_name
+                      ] ||
                         gettext("custom")}
                     </span>
                   </button>
@@ -268,12 +270,14 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   id={"ingredient-#{row.index}-leave-off"}
                   phx-click="toggle_leave_off"
                   phx-value-name={row[:ingredient_name].value}
-                  aria-pressed={to_string(leave_off?(row[:ingredient_name].value, @leave_off_names))}
+                  aria-pressed={
+                    to_string(Vocabulary.leave_off?(@vocabulary, row[:ingredient_name].value))
+                  }
                   aria-label={gettext("Have at home")}
                   title={gettext("Have at home")}
                   class={[
                     "btn btn-ghost btn-sm btn-square shrink-0",
-                    if(leave_off?(row[:ingredient_name].value, @leave_off_names),
+                    if(Vocabulary.leave_off?(@vocabulary, row[:ingredient_name].value),
                       do: "text-primary",
                       else:
                         "text-base-content/40 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 focus-visible:opacity-100"
@@ -289,7 +293,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
                   class="btn-sm pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 focus-visible:opacity-100"
                 />
                 <p
-                  :if={match = suggestion(row[:ingredient_name].value, @ingredient_names)}
+                  :if={match = Vocabulary.suggestion(@vocabulary, row[:ingredient_name].value)}
                   id={"ingredient-#{row.index}-suggestion"}
                   class="flex basis-full flex-wrap items-center gap-1.5 pb-2 pl-8 text-sm text-warning"
                 >
@@ -484,7 +488,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
               name="section"
               label={gettext("Category")}
               value={@customizing.section_key}
-              options={for section <- @sections, do: {section.name, section.key}}
+              options={
+                for section <- Vocabulary.sections(@vocabulary), do: {section.name, section.key}
+              }
               prompt={gettext("Other (Bring!'s default)")}
               class="select w-full"
             />
@@ -502,7 +508,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
           </form>
           <p :if={@customizing.icon_key} id="look-icon" class="flex items-center gap-2 text-sm">
             <.icon name="hero-swatch-mini" class="size-4 text-primary" />
-            {gettext("Icon of %{name}", name: catalog_name(@catalog, @customizing.icon_key))}
+            {gettext("Icon of %{name}",
+              name: Vocabulary.catalog_name(@vocabulary, @customizing.icon_key)
+            )}
             <button type="button" phx-click="pick_icon" phx-value-key="" class="btn btn-ghost btn-xs">
               {gettext("Clear")}
             </button>
@@ -701,7 +709,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
       name ->
         rows = length(ingredient_forms(form))
         # "Onions" typed in Swedish becomes the row "Lök".
-        name = known_name(name, socket.assigns.ingredient_names) || name
+        name = Vocabulary.resolve(socket.assigns.vocabulary, name) || name
 
         form =
           AshPhoenix.Form.add_form(form, :meal_ingredients,
@@ -720,8 +728,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
     socket = assign(socket, :query, "")
 
     if Claude.enabled?() do
-      known = Enum.map(socket.assigns.ingredient_names, &elem(&1, 0))
-      leave_off = socket.assigns.leave_off_names
+      known = Vocabulary.names(socket.assigns.vocabulary)
+      leave_off = Vocabulary.leave_off_names(socket.assigns.vocabulary)
       locale = socket.assigns.current_scope.locale
       bring = bring_choices(socket)
 
@@ -743,8 +751,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   def handle_event("suggest_ingredients", _params, socket) do
     title = socket.assigns.form[:title].value
-    known = Enum.map(socket.assigns.ingredient_names, &elem(&1, 0))
-    leave_off = socket.assigns.leave_off_names
+    known = Vocabulary.names(socket.assigns.vocabulary)
+    leave_off = Vocabulary.leave_off_names(socket.assigns.vocabulary)
     %{locale: locale} = socket.assigns.current_scope
     servings = household_servings(socket.assigns.current_scope)
     bring = bring_choices(socket)
@@ -775,7 +783,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
   # Within each heading's rows, Bring!'s section order; custom ingredients (nil sorts after
   # integers) last. Stable, so rows in one section keep the recipe's order.
   def handle_event("sort_by_section", _params, socket) do
-    positions = socket.assigns.section_positions
+    vocabulary = socket.assigns.vocabulary
 
     {keyed, _block} =
       socket.assigns.form
@@ -787,7 +795,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
             {{{block + 1, 0, nil}, i}, block + 1}
 
           name ->
-            {{{block, 1, positions[String.downcase(String.trim(name))]}, i}, block}
+            {{{block, 1, Vocabulary.section_position(vocabulary, name)}, i}, block}
         end
       end)
 
@@ -809,19 +817,19 @@ defmodule DinnerPlansWeb.MealLive.Form do
   def handle_event("toggle_leave_off", %{"name" => name}, socket) do
     scope = socket.assigns.current_scope
 
-    if leave_off?(name, socket.assigns.leave_off_names),
+    if Vocabulary.leave_off?(socket.assigns.vocabulary, name),
       do:
         Kitchen.set_leave_off!(Kitchen.find_ingredient_by_name!(name, scope: scope), false,
           scope: scope
         ),
       else: Kitchen.mark_leave_off!(name, scope: scope)
 
-    {:noreply, socket |> assign_ingredient_names(scope) |> assign_form(socket.assigns.form)}
+    {:noreply, socket |> assign_vocabulary(scope) |> assign_form(socket.assigns.form)}
   end
 
   # Opening creates a custom ingredient for a new name, as marking it had at home does.
   def handle_event("customize", %{"name" => name}, socket) do
-    ingredient = Ingredient.named!(name, scope: socket.assigns.current_scope)
+    ingredient = Kitchen.ingredient_named!(name, scope: socket.assigns.current_scope)
 
     {:noreply,
      socket |> assign(:customizing, ingredient) |> assign(:icon_query, "") |> assign(:icons, [])}
@@ -837,7 +845,9 @@ defmodule DinnerPlansWeb.MealLive.Form do
     q = params["q"] || ""
 
     {:noreply,
-     socket |> assign(:icon_query, q) |> assign(:icons, icon_matches(q, socket.assigns.catalog))}
+     socket
+     |> assign(:icon_query, q)
+     |> assign(:icons, Vocabulary.catalog_matches(socket.assigns.vocabulary, q))}
   end
 
   def handle_event("pick_icon", %{"key" => key}, socket) do
@@ -941,8 +951,8 @@ defmodule DinnerPlansWeb.MealLive.Form do
 
   defp bring_choices(socket) do
     %{
-      catalog: Enum.map(socket.assigns.catalog, & &1.name),
-      categories: Enum.map(socket.assigns.sections, & &1.name)
+      catalog: Enum.map(Vocabulary.catalog(socket.assigns.vocabulary), & &1.name),
+      categories: Enum.map(Vocabulary.sections(socket.assigns.vocabulary), & &1.name)
     }
   end
 
@@ -950,44 +960,39 @@ defmodule DinnerPlansWeb.MealLive.Form do
   # choosing them by hand would. Names already known keep their look, and so does a choice
   # Claude made up: only Bring!'s own categories and catalog items count.
   defp apply_looks(socket, rows) do
-    %{current_scope: scope, ingredient_names: names, catalog: catalog, sections: sections} =
-      socket.assigns
+    %{current_scope: scope, vocabulary: vocabulary} = socket.assigns
 
     looks =
       for {_details, name, look} <- rows,
-          !known_name(name, names),
-          icon = look.icon && catalog_key(catalog, look.icon),
-          section = look.category && section_key(sections, look.category),
+          !Vocabulary.resolve(vocabulary, name),
+          icon = look.icon && Vocabulary.catalog_key(vocabulary, look.icon),
+          section = look.category && Vocabulary.section_key(vocabulary, look.category),
           icon || section,
           do: {name, icon, section}
 
     for {name, icon, section} <- looks, do: save_look(name, icon, section, scope)
-    if looks == [], do: socket, else: assign_ingredient_names(socket, scope)
+    if looks == [], do: socket, else: assign_vocabulary(socket, scope)
   end
 
   defp save_look(name, icon, section, scope) do
-    ingredient = Ingredient.named!(name, scope: scope)
+    ingredient = Kitchen.ingredient_named!(name, scope: scope)
 
     if ingredient.key == nil and !ingredient.icon_key and !ingredient.section_key,
       do: Kitchen.customize_ingredient!(ingredient, icon, section, scope: scope)
   end
 
-  defp section_key(sections, name), do: Enum.find_value(sections, &(&1.name == name && &1.key))
-
-  defp catalog_key(catalog, name) do
-    name = String.downcase(String.trim(name))
-    Enum.find_value(catalog, &(name in &1.aliases && &1.key))
-  end
-
   # `{details, name}` rows after the form's own, names matched like typed ones.
   defp add_rows(socket, rows) do
-    names = socket.assigns.ingredient_names
+    vocabulary = socket.assigns.vocabulary
 
     Enum.reduce(rows, socket.assigns.form, fn row, form ->
       {details, name} = {elem(row, 0), elem(row, 1)}
 
       AshPhoenix.Form.add_form(form, :meal_ingredients,
-        params: %{"ingredient_name" => known_name(name, names) || name, "details" => details},
+        params: %{
+          "ingredient_name" => Vocabulary.resolve(vocabulary, name) || name,
+          "details" => details
+        },
         validate?: false
       )
     end)
@@ -1004,7 +1009,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
   # Known ingredients matching what's typed in the add box.
   defp assign_matches(socket) do
     query = socket.assigns[:query] || ""
-    assign(socket, :matches, Ingredient.matches(query, socket.assigns.ingredient_names))
+    assign(socket, :matches, Vocabulary.matches(socket.assigns.vocabulary, query))
   end
 
   defp ingredient_forms(%Phoenix.HTML.Form{source: form}), do: ingredient_forms(form)
@@ -1036,100 +1041,17 @@ defmodule DinnerPlansWeb.MealLive.Form do
         scope: scope
       )
 
-    socket |> assign(:customizing, ingredient) |> assign_ingredient_names(scope)
+    socket |> assign(:customizing, ingredient) |> assign_vocabulary(scope)
   end
 
   defp blank_nil(""), do: nil
   defp blank_nil(value), do: value
 
-  defp catalog_name(catalog, key),
-    do: Enum.find_value(catalog, key, &(&1.key == key && &1.name))
-
-  # Catalog items whose name in any language contains the query, the ones starting with it first.
-  defp icon_matches(query, catalog) do
-    names = Ingredient.matches(query, Enum.map(catalog, &{&1.name, &1.aliases}))
-    Enum.flat_map(names, fn name -> Enum.filter(catalog, &(&1.name == name)) end)
-  end
-
-  # Every Bring! catalog name too, lowercased, to tell custom ingredients apart.
-  defp assign_ingredient_names(socket, scope) do
-    ingredients = Kitchen.list_ingredients!(load: [:name, :section_name], scope: scope)
-    catalog_items = Enum.filter(ingredients, & &1.key)
-
-    socket
-    |> assign(:ingredient_names, Ingredient.aliases(ingredients))
-    |> assign(:leave_off_names, for(%{leave_off: true} = i <- ingredients, do: i.name))
-    |> assign(:sections, Ingredient.sections(ingredients))
-    |> assign(
-      :catalog,
-      for(
-        {item, {name, aliases}} <- Enum.zip(catalog_items, Ingredient.aliases(catalog_items)),
-        do: %{key: item.key, name: name, aliases: aliases}
-      )
-    )
-    # A customized custom ingredient's chosen section, by lowercased name, for its badge.
-    |> assign(
-      :looks,
-      for(
-        %{key: nil} = i <- ingredients,
-        i.icon_key || i.section_key,
-        into: %{},
-        do: {String.downcase(i.name), %{section_name: i.section_name}}
-      )
-    )
-    |> assign(
-      :section_positions,
-      for(
-        {ingredient, {_name, aliases}} <- Enum.zip(ingredients, Ingredient.aliases(ingredients)),
-        name <- aliases,
-        into: %{},
-        do: {name, ingredient.section_position}
-      )
-    )
-    |> assign(
-      :catalog_names,
-      for(
-        %{key: key, names: names} when key != nil <- ingredients,
-        name <- Map.values(names),
-        into: MapSet.new(),
-        do: String.downcase(name)
-      )
-    )
-  end
-
-  defp known_name(typed, names) do
-    typed = String.downcase(String.trim(typed || ""))
-    Enum.find_value(names, fn {name, aliases} -> if typed in aliases, do: name end)
-  end
-
-  defp leave_off?(name, leave_off_names) do
-    name = String.downcase(String.trim(name || ""))
-    Enum.any?(leave_off_names, &(String.downcase(&1) == name))
-  end
+  defp assign_vocabulary(socket, scope),
+    do: assign(socket, :vocabulary, Kitchen.ingredient_vocabulary!(scope: scope))
 
   # A heading row ("Sauce") names no ingredient.
   defp heading?(row), do: row[:ingredient_name].value in [nil, ""]
-
-  # Not a Bring! catalog item, saved or not: it won't change language or get Bring!'s icon.
-  defp custom?(name, catalog_names),
-    do: String.downcase(String.trim(name || "")) not in catalog_names
-
-  # The closest existing name to a new one, likely a typo or duplicate. 0.9 flags
-  # "Cayene pepper" but not "Garlic powder" next to "Garlic".
-  defp suggestion(typed, names) do
-    typed = String.downcase(String.trim(typed || ""))
-
-    {score, name} =
-      for(
-        {name, aliases} <- names,
-        alias <- aliases,
-        do: {String.jaro_distance(typed, alias), name}
-      )
-      |> Enum.max(fn -> {0, nil} end)
-
-    # 1.0 is an exact match: an existing ingredient, nothing to suggest.
-    if typed != "" and score >= 0.9 and score < 1.0, do: name
-  end
 
   defp upload_error(:too_large), do: gettext("Over 20 MB")
   defp upload_error(:not_accepted), do: gettext("Only PDF, JPG, PNG or HEIC")

@@ -101,6 +101,35 @@ defmodule DinnerPlans.Kitchen.Ingredient do
       change set_attribute(:always_add, false), where: attribute_equals(:leave_off, true)
     end
 
+    action :named, :struct do
+      description "The ingredient with this name in either language, or a new custom one."
+      constraints instance_of: __MODULE__
+      argument :name, :string, allow_nil?: false
+
+      run fn input, context ->
+        opts = Ash.Context.to_opts(context)
+        name = String.trim(input.arguments.name)
+
+        case DinnerPlans.Kitchen.find_ingredient_by_name(name, opts) do
+          {:ok, nil} -> DinnerPlans.Kitchen.create_custom_ingredient(name, opts)
+          found -> found
+        end
+      end
+    end
+
+    action :vocabulary, :struct do
+      description "Every name the household's ingredients go by, for matching typed names."
+      constraints instance_of: DinnerPlans.Kitchen.Vocabulary
+
+      run fn _input, context ->
+        with {:ok, ingredients} <-
+               DinnerPlans.Kitchen.list_ingredients(
+                 [load: [:name, :section_name]] ++ Ash.Context.to_opts(context)
+               ),
+             do: {:ok, DinnerPlans.Kitchen.Vocabulary.new(ingredients)}
+      end
+    end
+
     action :mark_always_add, :struct do
       description "Marks the ingredient with this name as always add, creating a custom one if none matches."
       constraints instance_of: __MODULE__
@@ -110,7 +139,7 @@ defmodule DinnerPlans.Kitchen.Ingredient do
         opts = Ash.Context.to_opts(context)
 
         DinnerPlans.Kitchen.set_always_add(
-          __MODULE__.named!(input.arguments.name, opts),
+          DinnerPlans.Kitchen.ingredient_named!(input.arguments.name, opts),
           true,
           opts
         )
@@ -126,7 +155,7 @@ defmodule DinnerPlans.Kitchen.Ingredient do
         opts = Ash.Context.to_opts(context)
 
         DinnerPlans.Kitchen.set_leave_off(
-          __MODULE__.named!(input.arguments.name, opts),
+          DinnerPlans.Kitchen.ingredient_named!(input.arguments.name, opts),
           true,
           opts
         )
@@ -198,60 +227,5 @@ defmodule DinnerPlans.Kitchen.Ingredient do
       section_names: items |> Enum.map(& &1.section_names) |> Enum.reduce(%{}, &Map.merge/2),
       section_position: Enum.find_value(items, & &1.section_position)
     })
-  end
-
-  @doc "The catalog's sections, in Bring!'s order, as `%{key: _, name: _}`. Needs `:section_name` loaded."
-  def sections(ingredients) do
-    # An item only in another language's catalog has no name for this one: take any that has.
-    for(%{key: k, section_key: s} = i <- ingredients, k && s, do: i)
-    |> Enum.group_by(& &1.section_key)
-    |> Enum.map(fn {key, [first | _] = items} ->
-      %{
-        key: key,
-        position: first.section_position,
-        name: Enum.find_value(items, & &1.section_name)
-      }
-    end)
-    |> Enum.sort_by(& &1.position)
-    |> Enum.map(&Map.take(&1, [:key, :name]))
-  end
-
-  @doc "The ingredient with this name in either language, or a new custom one."
-  def named!(name, opts) do
-    name = String.trim(name)
-
-    DinnerPlans.Kitchen.find_ingredient_by_name!(name, opts) ||
-      DinnerPlans.Kitchen.create_custom_ingredient!(name, opts)
-  end
-
-  @doc """
-  Each ingredient's name as shown, with every name it can be found by: both
-  languages, lowercased. Needs `:name` loaded.
-  """
-  def aliases(ingredients) do
-    for ingredient <- ingredients,
-        do:
-          {ingredient.name,
-           Enum.uniq(
-             Enum.map([ingredient.name | Map.values(ingredient.names)], &String.downcase/1)
-           )}
-  end
-
-  @doc "Up to six names from `aliases/1` containing `typed`, the ones starting with it first."
-  def matches(typed, aliases) do
-    query = String.downcase(String.trim(typed))
-
-    if query == "",
-      do: [],
-      else:
-        for(
-          {name, names} <- aliases,
-          Enum.any?(names, &String.contains?(&1, query)),
-          do: {!Enum.any?(names, &String.starts_with?(&1, query)), name}
-        )
-        |> Enum.sort()
-        |> Enum.map(&elem(&1, 1))
-        |> Enum.uniq()
-        |> Enum.take(6)
   end
 end

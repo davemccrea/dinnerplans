@@ -22,6 +22,8 @@ defmodule DinnerPlans.Kitchen do
       define :get_ingredient, action: :read, get_by: [:id]
       define :find_ingredient_by_name, action: :by_name, args: [:name], not_found_error?: false
       define :create_custom_ingredient, action: :create_custom, args: [:custom_name]
+      define :ingredient_named, action: :named, args: [:name]
+      define :ingredient_vocabulary, action: :vocabulary
       define :set_ingredient_store, action: :set_store, args: [:store_list_id]
       define :list_always_add, action: :always_add
       define :set_always_add, action: :set_always_add, args: [:always_add]
