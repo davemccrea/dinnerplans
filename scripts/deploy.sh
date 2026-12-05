@@ -1,7 +1,9 @@
 #!/bin/bash
 # Draft the release notes, bump the version in mix.exs and add the notes to CHANGELOG.md, tag,
 # push, rebuild the app here, then publish the GitHub release.
-# Usage: scripts/deploy.sh [patch|minor|major]  (asks when not given)
+# Usage: scripts/deploy.sh [patch|minor|major] [-y|--yes]
+#   bump: asks when not given (patch with -y)
+#   -y: no prompts, so it can run headless: accept the drafted notes without opening the editor
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -21,7 +23,15 @@ CURRENT="$(sed -nE 's/^ *version: "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' mix.exs | h
 [[ -n "$CURRENT" ]] || fail "could not read the version from mix.exs"
 IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
 
-BUMP="${1:-}"
+BUMP=""
+YES=false
+for arg in "$@"; do
+  case "$arg" in
+    -y | --yes) YES=true ;;
+    *) BUMP="$arg" ;;
+  esac
+done
+if [[ -z "$BUMP" ]] && $YES; then BUMP=patch; fi
 if [[ -z "$BUMP" ]]; then
   echo "Current version: $CURRENT"
   echo "  1) patch → $MAJOR.$MINOR.$((PATCH + 1))  (fixes)"
@@ -66,7 +76,7 @@ trap 'rm -f "$NOTES"' EXIT
 printf '%s\n' "$COMMITS" | claude -p "$PROMPT" --tools "" --no-session-persistence > "$NOTES" ||
   fail "Claude could not draft release notes"
 
-"${VISUAL:-${EDITOR:-vi}}" "$NOTES"
+if $YES; then cat "$NOTES"; else "${VISUAL:-${EDITOR:-vi}}" "$NOTES"; fi
 grep -q '[^[:space:]]' "$NOTES" || fail "notes are empty, nothing deployed"
 
 # -i.bak works with both BSD (macOS) and GNU sed.
