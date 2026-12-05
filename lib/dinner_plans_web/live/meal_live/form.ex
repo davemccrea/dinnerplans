@@ -228,7 +228,7 @@ defmodule DinnerPlansWeb.MealLive.Form do
                     id={"ingredient-#{row.index}-look"}
                     phx-click="customize"
                     phx-value-name={row[:ingredient_name].value}
-                    class="badge badge-ghost badge-sm shrink-0 cursor-pointer transition-colors hover:badge-primary hover:badge-soft"
+                    class="badge badge-ghost badge-sm min-w-0 max-w-1/2 cursor-pointer transition-colors hover:badge-primary hover:badge-soft"
                     title={
                       gettext(
                         "Not in Bring!'s catalog: the name stays as typed in every language. Click to choose its icon and category in Bring!"
@@ -238,10 +238,12 @@ defmodule DinnerPlansWeb.MealLive.Form do
                     <.icon
                       :if={Map.has_key?(@looks, String.downcase(row[:ingredient_name].value))}
                       name="hero-swatch-micro"
-                      class="size-3"
+                      class="size-3 shrink-0"
                     />
-                    {@looks[String.downcase(row[:ingredient_name].value)][:section_name] ||
-                      gettext("custom")}
+                    <span class="truncate">
+                      {@looks[String.downcase(row[:ingredient_name].value)][:section_name] ||
+                        gettext("custom")}
+                    </span>
                   </button>
                 </span>
                 <%!-- Plain inputs: <.input> brings its own <label>, and labels can't nest --%>
