@@ -265,7 +265,8 @@ defmodule DinnerPlansWeb.SettingsLive do
           <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemePicker">
             export default {
               mounted() {
-                this.el.value = document.documentElement.getAttribute("data-theme")
+                // The root layout keeps a picked theme here; none means it follows the phone.
+                this.el.value = localStorage.getItem("phx:theme") || ""
                 // The root layout's script applies and saves the theme.
                 this.el.addEventListener("change", () => {
                   this.el.dispatchEvent(new CustomEvent("phx:set-theme", {bubbles: true}))
@@ -308,7 +309,10 @@ defmodule DinnerPlansWeb.SettingsLive do
     """
   end
 
-  defp themes, do: Enum.map(Accounts.Account.themes(), &{String.capitalize(&1), &1})
+  defp themes,
+    do: [
+      {gettext("System"), ""} | Enum.map(Accounts.Account.themes(), &{String.capitalize(&1), &1})
+    ]
 
   @impl true
   def handle_event("sync", _params, socket) do

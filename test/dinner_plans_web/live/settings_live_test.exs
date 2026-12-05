@@ -99,10 +99,14 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
 
   test "a picked theme is saved to the account and rendered on every page", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
-    refute html_response(get(conn, ~p"/settings"), 200) =~ ~s(data-theme=")
+    assert html_response(get(conn, ~p"/settings"), 200) =~ ~s(data-account-theme="">)
 
     render_hook(view, "set_theme", %{"theme" => "dracula"})
-    assert html_response(get(conn, ~p"/settings"), 200) =~ ~s(data-theme="dracula">)
+    assert html_response(get(conn, ~p"/settings"), 200) =~ ~s(data-account-theme="dracula">)
+
+    # System: rendered empty, so each device drops the theme it kept and follows the phone.
+    render_hook(view, "set_theme", %{"theme" => ""})
+    assert html_response(get(conn, ~p"/settings"), 200) =~ ~s(data-account-theme="">)
   end
 
   test "a picked time zone is saved and decides which day the week page calls today", %{

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html
   lang={Gettext.get_locale(DinnerPlansWeb.Gettext)}
-  data-theme={assigns[:current_scope] && @current_scope.theme}
+  data-account-theme={assigns[:current_scope] && (@current_scope.theme || "")}
 >
   <head>
     <meta charset="utf-8" />
@@ -27,16 +27,20 @@
             getComputedStyle(document.documentElement).getPropertyValue("--color-base-100");
         };
 
-        // A theme picked in Settings sticks, on the account and in this browser; until then it's light.
+        // A theme picked in Settings sticks, on the account and in this browser; until then, or once
+        // System is picked (""), it follows the phone's light or dark setting, as native apps do.
+        const dark = matchMedia("(prefers-color-scheme: dark)");
+        let picked;
         const setTheme = (theme) => {
-          if (theme) {
-            localStorage.setItem("phx:theme", theme);
-          }
-          document.documentElement.setAttribute("data-theme", theme || "light");
+          picked = theme;
+          theme ? localStorage.setItem("phx:theme", theme) : localStorage.removeItem("phx:theme");
+          document.documentElement.setAttribute("data-theme", theme || (dark.matches ? "dark" : "light"));
           paintThemeColor();
         };
-        // The account's theme, rendered on <html>, wins over this browser's.
-        setTheme(document.documentElement.getAttribute("data-theme") || localStorage.getItem("phx:theme"));
+        // Signed in, the account's choice, rendered on <html>, wins over this browser's: "" is System,
+        // so picking it on another device clears a theme kept here.
+        setTheme(document.documentElement.dataset.accountTheme ?? localStorage.getItem("phx:theme"));
+        dark.addEventListener("change", () => setTheme(picked));
         window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue));
         window.addEventListener("phx:set-theme", (e) => setTheme(e.target.value));
       })();

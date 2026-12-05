@@ -135,7 +135,7 @@ defmodule DinnerPlans.Accounts.Account do
     end
 
     attribute :theme, :string do
-      description "The daisyUI theme picked in Settings; nil until one is, which leaves the browser's own."
+      description "The daisyUI theme picked in Settings; nil until one is, or once System is picked again, which follows the phone's light or dark setting."
       public? true
       constraints match: ~r/\A(#{Enum.join(@themes, "|")})\z/
     end
