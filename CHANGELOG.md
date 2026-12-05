@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.2 (2026-12-05)
+
+**Installed app**
+- Opening DinnerPlans from your home screen now feels more like a native app: taps no longer flash a highlight and the page no longer bounces when you scroll past the edge.
+- Buttons now visibly react when you press them.
+- Brief connection drops are handled quietly in the background instead of interrupting you with a message.
+- Long-press the home-screen icon to get shortcuts straight into the app.
+
 ## v0.11.1 (2026-12-05)
 
 **Meals**
