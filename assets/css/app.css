@@ -27,11 +27,12 @@
     cursor: pointer;
   }
 
-  /* Native-app touch: no grey tap flash; no rubber-band bounce dragging the sticky header down,
-     nor Android's pull-to-refresh; no text selection or link preview on a long press of a control. */
+  /* Native-app touch: no grey tap flash; the page bounces vertically under the fixed header, as a
+     native list does, but not sideways, and without Android's pull-to-refresh; no text selection or
+     link preview on a long press of a control. */
   html {
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior: none;
+    overscroll-behavior: none contain;
   }
   :is(button, .btn, .dock, label.list-row) {
     -webkit-user-select: none;

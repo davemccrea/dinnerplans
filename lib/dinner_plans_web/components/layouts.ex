@@ -39,8 +39,10 @@ defmodule DinnerPlansWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <%!-- Its own view-transition name keeps it in place while the page under it moves (app.css). --%>
-    <header class="sticky top-0 z-10 [view-transition-name:site-header] border-b border-base-300 bg-base-100 px-4">
+    <%!-- Fixed, not sticky, so it stays put while the page rubber-bands under it, and <main> is padded
+      by its height (navbar 4rem + border). Its own view-transition name keeps it in place while the page
+      under it moves (app.css). --%>
+    <header class="fixed inset-x-0 top-0 z-10 [view-transition-name:site-header] border-b border-base-300 bg-base-100 px-4">
       <%!-- Padded like <main>, and the logo pulled back by its own padding, so the word lines up with the page. --%>
       <nav class="navbar mx-auto max-w-2xl gap-1 px-0">
         <.link navigate={~p"/"} class="btn btn-ghost -ml-2 mr-auto px-2 text-lg tracking-tight">
@@ -66,7 +68,7 @@ defmodule DinnerPlansWeb.Layouts do
       </nav>
     </header>
 
-    <main class="px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-12">
+    <main class="px-4 pt-[calc(4rem+1px+1.5rem)] pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-12">
       <div class="mx-auto max-w-2xl space-y-6">
         <.install_hint :if={@current_scope} />
         {render_slot(@inner_block)}
