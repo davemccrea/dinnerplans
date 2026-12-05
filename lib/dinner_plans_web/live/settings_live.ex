@@ -85,6 +85,7 @@ defmodule DinnerPlansWeb.SettingsLive do
               value={@current_scope.time_zone}
               options={Accounts.Account.time_zones()}
               aria-label={gettext("Time zone")}
+              wrapper_class={nil}
               class="select w-56 max-w-full"
             />
           </.form>
