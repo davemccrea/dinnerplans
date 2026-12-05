@@ -19,6 +19,7 @@ defmodule DinnerPlans.Accounts do
       define :expire_account, action: :expire
       define :set_account_locale, action: :set_locale, args: [:locale]
       define :set_account_theme, action: :set_theme, args: [:theme]
+      define :set_account_time_zone, action: :set_time_zone, args: [:time_zone]
       define :set_account_profile, action: :set_profile
 
       define :get_account_by_bring_uuid,

@@ -72,6 +72,24 @@ defmodule DinnerPlansWeb.SettingsLive do
           </div>
         </section>
 
+        <section class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold tracking-tight">{gettext("Time zone")}</h2>
+            <p class="text-sm text-base-content/60">{gettext("Decides which day is today.")}</p>
+          </div>
+          <.form for={%{}} id="time-zone-form" phx-change="set_time_zone" class="min-w-0">
+            <.input
+              type="select"
+              id="time-zone"
+              name="time_zone"
+              value={@current_scope.time_zone}
+              options={Accounts.Account.time_zones()}
+              aria-label={gettext("Time zone")}
+              class="select w-56 max-w-full"
+            />
+          </.form>
+        </section>
+
         <section id="servings" class="flex items-center justify-between gap-4">
           <div>
             <h2 class="text-lg font-semibold tracking-tight">{gettext("Household size")}</h2>
@@ -322,6 +340,12 @@ defmodule DinnerPlansWeb.SettingsLive do
 
   def handle_event("set_theme", %{"theme" => theme}, socket) do
     account = Accounts.set_account_theme!(socket.assigns.current_scope, theme)
+    {:noreply, assign(socket, :current_scope, account)}
+  end
+
+  def handle_event("set_time_zone", %{"time_zone" => time_zone}, socket) do
+    account = Accounts.set_account_time_zone!(socket.assigns.current_scope, time_zone)
+    Process.put(:time_zone, account.time_zone)
     {:noreply, assign(socket, :current_scope, account)}
   end
 

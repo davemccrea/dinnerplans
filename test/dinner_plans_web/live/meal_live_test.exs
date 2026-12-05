@@ -584,7 +584,11 @@ defmodule DinnerPlansWeb.MealLiveTest do
 
     # When a meal was last cooked shows only when sorting by it.
     [stew] = Kitchen.search_meals!("Stew 05", scope: account)
-    Kitchen.plan_day!(Date.add(Date.utc_today(), -1), stew.id, scope: account)
+
+    Kitchen.plan_day!(Date.add(DinnerPlansWeb.CoreComponents.today(), -1), stew.id,
+      scope: account
+    )
+
     view |> form("#meal-search", q: "Stew 0", sort: "times_cooked") |> render_change()
     refute has_element?(view, "#meals", "Yesterday")
 

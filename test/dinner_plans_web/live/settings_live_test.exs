@@ -105,6 +105,29 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
     assert html_response(get(conn, ~p"/settings"), 200) =~ ~s(data-theme="dracula">)
   end
 
+  test "a picked time zone is saved and decides which day the week page calls today", %{
+    conn: conn,
+    account: account
+  } do
+    # UTC+14 or UTC-11: whichever is on a different date from UTC right now.
+    zone =
+      Enum.find(
+        ["Pacific/Kiritimati", "Pacific/Pago_Pago"],
+        &(DateTime.to_date(DateTime.now!(&1)) != Date.utc_today())
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    view |> element("#time-zone-form") |> render_change(%{"time_zone" => zone})
+    assert has_element?(view, ~s(#time-zone option[value="#{zone}"][selected]))
+
+    assert {:error, _} = DinnerPlans.Accounts.set_account_time_zone(account, "Mars/Olympus")
+
+    {:ok, week, _html} = live(conn, ~p"/")
+    local_today = DateTime.to_date(DateTime.now!(zone))
+    assert has_element?(week, "#day-#{local_today} .text-primary")
+    refute has_element?(week, "#day-#{Date.utc_today()} .text-primary")
+  end
+
   # The browser decides whether it shows (install_hint in layouts.ex); the page only offers it.
   test "signed-in pages carry the install hint, hidden until the browser shows it", %{conn: conn} do
     BringStub.stub([])

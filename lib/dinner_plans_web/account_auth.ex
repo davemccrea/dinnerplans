@@ -59,8 +59,11 @@ defmodule DinnerPlansWeb.AccountAuth do
   # Gettext's locale is the language half of the account's: "sv-SE" -> "sv".
   defp put_locale(nil), do: :ok
 
-  defp put_locale(account),
-    do: Gettext.put_locale(DinnerPlansWeb.Gettext, binary_part(account.locale, 0, 2))
+  # The time zone rides along in the process, like the locale, for `today/0`.
+  defp put_locale(account) do
+    Process.put(:time_zone, account.time_zone)
+    Gettext.put_locale(DinnerPlansWeb.Gettext, binary_part(account.locale, 0, 2))
+  end
 
   defp account(nil), do: nil
   defp account(id), do: Accounts.get_signed_in_account!(id)

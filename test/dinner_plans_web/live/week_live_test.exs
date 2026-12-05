@@ -125,8 +125,8 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     soup: soup,
     tacos: tacos
   } do
-    Kitchen.plan_day!(Date.utc_today(), tacos.id, scope: account)
-    Kitchen.plan_day!(Date.utc_today(), soup.id, scope: account)
+    Kitchen.plan_day!(DinnerPlansWeb.CoreComponents.today(), tacos.id, scope: account)
+    Kitchen.plan_day!(DinnerPlansWeb.CoreComponents.today(), soup.id, scope: account)
     {:ok, view, _html} = live(conn, ~p"/")
 
     assert has_element?(view, "#tonight h2", "Tacos & Soup")
@@ -209,7 +209,7 @@ defmodule DinnerPlansWeb.WeekLiveTest do
     {:ok, view, _html} = live(conn, ~p"/")
     refute has_element?(view, "#tonight")
 
-    Kitchen.plan_day!(Date.utc_today(), tacos.id, scope: account)
+    Kitchen.plan_day!(DinnerPlansWeb.CoreComponents.today(), tacos.id, scope: account)
     {:ok, view, _html} = live(conn, ~p"/")
 
     assert has_element?(view, "#tonight", "Tacos")
@@ -250,7 +250,10 @@ defmodule DinnerPlansWeb.WeekLiveTest do
   end
 
   test "tonight shows eating out", %{account: account, conn: conn} do
-    Kitchen.plan_day!(Date.utc_today(), nil, %{eating_out: true}, scope: account)
+    Kitchen.plan_day!(DinnerPlansWeb.CoreComponents.today(), nil, %{eating_out: true},
+      scope: account
+    )
+
     {:ok, view, _html} = live(conn, ~p"/")
 
     assert has_element?(view, "#tonight", "No cooking")

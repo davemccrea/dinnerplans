@@ -14,7 +14,33 @@ defmodule DinnerPlans.Accounts.Account do
              autumn business acid lemonade night winter dim nord sunset abyss silk caramellatte
              coffee)
 
+  # The picker's zones, from the tz package's IANA data, read when this compiles: zone1970.tab's,
+  # plus the per-country names merged into them (Europe/Stockholm into Europe/Berlin, say).
+  @tzdata Mix.Project.deps_paths()[:tz]
+          |> Path.join("priv/tzdata*")
+          |> Path.wildcard()
+          |> List.last()
+  @external_resource Path.join(@tzdata, "zone1970.tab")
+  @external_resource Path.join(@tzdata, "backward")
+  @time_zones ["Etc/UTC"] ++
+                Enum.sort(
+                  for(
+                    "" <> line <- File.stream!(Path.join(@tzdata, "zone1970.tab")),
+                    not String.starts_with?(line, "#"),
+                    do: line |> String.split("\t") |> Enum.at(2) |> String.trim()
+                  ) ++
+                    (Path.join(@tzdata, "backward")
+                     |> File.stream!()
+                     |> Stream.drop_while(&(not String.starts_with?(&1, "# Pre-2013 practice")))
+                     |> Stream.take_while(&(not String.starts_with?(&1, "# Non-zone.tab")))
+                     |> Enum.flat_map(fn
+                       "Link" <> rest -> [rest |> String.split() |> Enum.at(1)]
+                       _ -> []
+                     end))
+                )
+
   def themes, do: @themes
+  def time_zones, do: @time_zones
 
   postgres do
     table "accounts"
@@ -66,6 +92,11 @@ defmodule DinnerPlans.Accounts.Account do
       accept [:theme]
     end
 
+    update :set_time_zone do
+      accept [:time_zone]
+      validate one_of(:time_zone, @time_zones)
+    end
+
     update :set_profile do
       description "Keeps the name and photo in step with Bring!; the locale stays the account's own choice."
       accept [:name, :photo_url]
@@ -107,6 +138,13 @@ defmodule DinnerPlans.Accounts.Account do
       description "The daisyUI theme picked in Settings; nil until one is, which leaves the browser's own."
       public? true
       constraints match: ~r/\A(#{Enum.join(@themes, "|")})\z/
+    end
+
+    attribute :time_zone, :string do
+      description "The IANA time zone that decides which day is today."
+      allow_nil? false
+      default "Europe/Helsinki"
+      public? true
     end
 
     timestamps()

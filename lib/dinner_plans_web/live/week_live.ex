@@ -40,7 +40,7 @@ defmodule DinnerPlansWeb.WeekLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    monday = Date.beginning_of_week(parse_date(params["week"]) || Date.utc_today())
+    monday = Date.beginning_of_week(parse_date(params["week"]) || today())
 
     socket =
       assign(socket,
@@ -112,7 +112,7 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   defp tonights_dinner(days, scope) do
-    case Enum.find(days, &(&1.date == Date.utc_today())) do
+    case Enum.find(days, &(&1.date == today())) do
       %{dinners: [%{eating_out: true} | _]} ->
         :eating_out
 
@@ -156,12 +156,10 @@ defmodule DinnerPlansWeb.WeekLive do
           <p class="text-sm text-base-content/50">
             {week_label(@monday)}
             <.link
-              :if={@monday != Date.beginning_of_week(Date.utc_today())}
+              :if={@monday != Date.beginning_of_week(today())}
               id="this-week"
-              patch={week_path(Date.utc_today(), @step)}
-              data-transition={
-                if Date.after?(@monday, Date.utc_today()), do: "previous", else: "next"
-              }
+              patch={week_path(today(), @step)}
+              data-transition={if Date.after?(@monday, today()), do: "previous", else: "next"}
               class="link ml-1"
             >
               {gettext("Back to today")}
@@ -258,10 +256,10 @@ defmodule DinnerPlansWeb.WeekLive do
           >
             <span class={[
               "w-14 shrink-0 whitespace-nowrap text-sm",
-              day.date == Date.utc_today() && "text-primary"
+              day.date == today() && "text-primary"
             ]}>
               <span class="font-semibold">{weekday(day.date)}</span>
-              <span class={day.date != Date.utc_today() && "text-base-content/50"}>
+              <span class={day.date != today() && "text-base-content/50"}>
                 {day.date.day}
               </span>
             </span>
@@ -1000,7 +998,7 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   defp relative_week(monday) do
-    case Date.diff(monday, Date.beginning_of_week(Date.utc_today())) do
+    case Date.diff(monday, Date.beginning_of_week(today())) do
       0 -> gettext("This week")
       7 -> gettext("Next week")
       -7 -> gettext("Last week")

@@ -550,7 +550,7 @@ defmodule DinnerPlansWeb.CoreComponents do
 
   def cooked(assigns) do
     ~H"""
-    <span :if={@meal.last_cooked_on not in [nil, Date.utc_today()]} class={@class}>
+    <span :if={@meal.last_cooked_on not in [nil, today()]} class={@class}>
       {ago(@meal.last_cooked_on)}
     </span>
     """
@@ -582,8 +582,11 @@ defmodule DinnerPlansWeb.CoreComponents do
     """
   end
 
+  @doc "Today's date in the signed-in account's time zone."
+  def today, do: DateTime.to_date(DateTime.now!(Process.get(:time_zone, "Europe/Helsinki")))
+
   defp ago(date) do
-    case Date.diff(Date.utc_today(), date) do
+    case Date.diff(today(), date) do
       1 -> gettext("Yesterday")
       d when d < 14 -> gettext("%{n} days ago", n: d)
       d when d < 60 -> gettext("%{n} weeks ago", n: div(d, 7))
