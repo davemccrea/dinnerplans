@@ -82,7 +82,7 @@ defmodule DinnerPlansWeb.SettingsLiveTest do
 
   test "Forget what was sent lets the whole list go out again", %{conn: conn, account: scope} do
     monday = Date.beginning_of_week(Date.utc_today())
-    DinnerPlans.Kitchen.record_sent_week!(monday, 3, %{}, scope: scope)
+    DinnerPlans.Kitchen.record_sent_week!(monday, 3, %{}, [], scope: scope)
 
     {:ok, view, _html} = live(conn, ~p"/settings")
     assert view |> element("#forget-sent") |> render_click() =~ "Forgot what was sent"

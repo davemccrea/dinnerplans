@@ -16,32 +16,30 @@ defmodule DinnerPlans.Kitchen.SendToBring do
   alias DinnerPlans.Bring.Client
   alias DinnerPlans.Kitchen
   alias DinnerPlans.Kitchen.SentWeek
+  alias DinnerPlans.Kitchen.ShoppingList
 
   @impl true
   def run(input, _opts, context) do
     %{
       monday: monday,
       skip_planned: skip_planned,
-      skip_ingredients: skip,
+      toggled: toggled,
       include_always_add: include_always_add
     } = input.arguments
 
     opts = Ash.Context.to_opts(context)
-
     sent_week = Kitchen.get_sent_week!(monday, opts)
-    chosen = Kitchen.shopping_list!(monday, skip_planned, include_always_add, opts)
-    changed = SentWeek.changed(sent_week, chosen)
 
     groups =
-      chosen
+      Kitchen.shopping_list!(
+        monday,
+        %{skip_planned: skip_planned, include_always_add: include_always_add},
+        opts
+      )
       |> Enum.map(fn group ->
         %{
           group
-          | items:
-              Enum.filter(
-                group.items,
-                &(&1.ingredient.id in changed and &1.ingredient.id not in skip)
-              )
+          | items: Enum.filter(group.items, &(&1.changed? and ShoppingList.ticked?(&1, toggled)))
         }
       end)
 
@@ -56,13 +54,7 @@ defmodule DinnerPlans.Kitchen.SendToBring do
       sent_before = (sent_week && sent_week.item_count) || 0
       sent_ids = Enum.uniq(((sent_week && sent_week.sent_ids) || []) ++ ids)
 
-      Kitchen.record_sent_week!(
-        monday,
-        sent_before + length(ids),
-        seen,
-        %{sent_ids: sent_ids},
-        opts
-      )
+      Kitchen.record_sent_week!(monday, sent_before + length(ids), seen, sent_ids, opts)
 
       :ok
     end

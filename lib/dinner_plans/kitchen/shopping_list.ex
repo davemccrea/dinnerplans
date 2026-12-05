@@ -4,10 +4,14 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
   already among them, grouped by the Bring! list (shop) they go to. In each shop they follow
   Bring!'s catalog sections, custom ones last; left-off ones last in their section. An ingredient
   without a store goes to the default list; a nil store means no lists are synced.
+
+  Each item says whether it changed since the week was last sent, and whether it is on
+  Bring! already as it is now; see `ticked?/2` for which items the next send puts out.
   """
   use Ash.Resource.Actions.Implementation
 
   alias DinnerPlans.Kitchen
+  alias DinnerPlans.Kitchen.SentWeek
 
   @impl true
   def run(input, _opts, context) do
@@ -62,7 +66,38 @@ defmodule DinnerPlans.Kitchen.ShoppingList do
       %{store: first.ingredient.store_list || default, items: items}
     end)
     |> Enum.sort_by(&((&1.store && &1.store.name) || ""))
+    |> with_sent_state(Kitchen.get_sent_week!(monday, opts))
     |> then(&{:ok, &1})
+  end
+
+  @doc """
+  Whether an item not yet sent is ticked to go out: left-off ones only once `toggled`, the
+  rest unless `toggled` off.
+  """
+  def ticked?(item, toggled), do: item.leave_off? == item.ingredient.id in toggled
+
+  @doc "How many items the next send puts on Bring!: the changed ones that are ticked."
+  def to_send(groups, toggled),
+    do:
+      Enum.sum_by(groups, fn g -> Enum.count(g.items, &(&1.changed? and ticked?(&1, toggled))) end)
+
+  defp with_sent_state(groups, sent_week) do
+    changed = SentWeek.changed(sent_week, groups)
+    sent_ids = MapSet.new((sent_week && sent_week.sent_ids) || [])
+
+    for group <- groups do
+      items =
+        for item <- group.items do
+          changed? = item.ingredient.id in changed
+
+          Map.merge(item, %{
+            changed?: changed?,
+            sent?: !changed? and item.ingredient.id in sent_ids
+          })
+        end
+
+      %{group | items: items}
+    end
   end
 
   defp store_uuid(nil), do: nil

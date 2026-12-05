@@ -44,9 +44,10 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
     action :shopping_list, {:array, :map} do
       description """
       The week's ingredients, less the skipped planned meals, merged by ingredient, plus
-      the always-add items if asked, grouped by
-      the Bring! list (shop) they go to:
-      `[%{store: %BringList{} | nil, items: [%{ingredient: _, details: _, always_add?: _, leave_off?: _}]}]`.
+      the always-add items if asked, grouped by the Bring! list (shop) they go to:
+      `[%{store: %BringList{} | nil, items: [item]}]`, where an item is `%{ingredient: _,
+      details: _, always_add?: _, leave_off?: _, changed?: _, sent?: _}`. `changed?`: new or
+      changed since the week was last sent (all of it, if never); `sent?`: on Bring! as it is now.
       """
 
       argument :monday, :date, allow_nil?: false
@@ -56,10 +57,14 @@ defmodule DinnerPlans.Kitchen.PlannedDay do
     end
 
     action :send_to_bring do
-      description "Puts the week's shopping list, less the skipped planned meals and ingredients, on each store's Bring! list."
+      description """
+      Puts the week's shopping list's changed items, less the skipped planned meals, on each
+      store's Bring! list; `toggled` items flip their tick (see ShoppingList.ticked?/2).
+      """
+
       argument :monday, :date, allow_nil?: false
       argument :skip_planned, {:array, :uuid}, default: []
-      argument :skip_ingredients, {:array, :uuid}, default: []
+      argument :toggled, {:array, :uuid}, default: []
       argument :include_always_add, :boolean, default: false
       run DinnerPlans.Kitchen.SendToBring
     end

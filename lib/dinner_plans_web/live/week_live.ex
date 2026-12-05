@@ -7,7 +7,7 @@ defmodule DinnerPlansWeb.WeekLive do
   use DinnerPlansWeb, :live_view
 
   alias DinnerPlans.Kitchen
-  alias DinnerPlans.Kitchen.SentWeek
+  alias DinnerPlans.Kitchen.ShoppingList
 
   @impl true
   def mount(_params, _session, socket) do
@@ -97,18 +97,14 @@ defmodule DinnerPlansWeb.WeekLive do
     )
     |> assign(
       :shopping,
-      Kitchen.shopping_list!(monday, skip_planned, include_always_add, scope: scope)
+      Kitchen.shopping_list!(
+        monday,
+        %{skip_planned: skip_planned, include_always_add: include_always_add},
+        scope: scope
+      )
     )
-    |> assign_sent_week(Kitchen.get_sent_week!(monday, scope: scope))
+    |> assign(:sent_week, Kitchen.get_sent_week!(monday, scope: scope))
     |> assign(:tonight, tonights_dinner(days, scope))
-  end
-
-  # What's new or changed on the chosen list since the week was sent; everything if it wasn't.
-  defp assign_sent_week(socket, sent_week) do
-    changed = SentWeek.changed(sent_week, socket.assigns.shopping)
-    # On Bring! already, as it is now: nothing to tick or send.
-    sent = MapSet.new((sent_week && sent_week.sent_ids) || []) |> MapSet.difference(changed)
-    assign(socket, sent_week: sent_week, changed: changed, sent: sent)
   end
 
   defp tonights_dinner(days, scope) do
@@ -126,13 +122,10 @@ defmodule DinnerPlansWeb.WeekLive do
 
   @impl true
   def render(assigns) do
-    skipped = skipped(assigns.shopping, assigns.toggled)
-
     assigns =
       assign(assigns,
         planned: Enum.count(assigns.days, &(&1.dinners != [])),
-        skipped: skipped,
-        to_send: to_send(assigns.shopping, skipped, assigns.changed),
+        to_send: ShoppingList.to_send(assigns.shopping, assigns.toggled),
         on_day: assigns.picking && dinners_on(assigns.days, assigns.picking)
       )
 
@@ -404,16 +397,16 @@ defmodule DinnerPlansWeb.WeekLive do
               >
                 <%!-- Pops in, down the list, only just after a send. --%>
                 <.icon
-                  :if={item.ingredient.id in @sent}
+                  :if={item.sent?}
                   name="hero-check-circle-solid"
                   class={["size-5 text-success", @just_sent && "sent-pop"]}
                 />
                 <.input
-                  :if={item.ingredient.id not in @sent}
+                  :if={!item.sent?}
                   type="checkbox"
                   id={"shop-item-#{item.ingredient.id}"}
                   name="shop_item"
-                  checked={item.ingredient.id not in @skipped}
+                  checked={ShoppingList.ticked?(item, @toggled)}
                   phx-click="toggle_item"
                   phx-value-ingredient={item.ingredient.id}
                   wrapper_class={nil}
@@ -424,7 +417,7 @@ defmodule DinnerPlansWeb.WeekLive do
                 >
                   <span class={[
                     "truncate transition-opacity group-has-[.checkbox:not(:checked)]:opacity-50",
-                    item.ingredient.id in @sent && "text-base-content/50"
+                    item.sent? && "text-base-content/50"
                   ]}>
                     {item.ingredient.name}
                     <span :if={item.details} class="text-sm text-base-content/50">· {item.details}</span>
@@ -436,18 +429,18 @@ defmodule DinnerPlansWeb.WeekLive do
                     {gettext("at home")}
                   </span>
                   <%!-- The tick shows it; this names it for screen readers. --%>
-                  <span :if={item.ingredient.id in @sent} class="sr-only">
+                  <span :if={item.sent?} class="sr-only">
                     {gettext("sent")}
                   </span>
                   <span
-                    :if={@sent_week && item.ingredient.id in @changed}
+                    :if={@sent_week && item.changed?}
                     class="badge badge-primary badge-soft badge-sm shrink-0"
                   >
                     {gettext("new")}
                   </span>
                 </label>
                 <%!-- Moving a sent item wouldn't move it on Bring! --%>
-                <div :if={item.ingredient.id not in @sent} class="dropdown dropdown-end">
+                <div :if={!item.sent?} class="dropdown dropdown-end">
                   <div
                     tabindex="0"
                     role="button"
@@ -874,16 +867,10 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   def handle_event("send", _params, socket) do
-    %{
-      monday: monday,
-      skip_planned: skip_planned,
-      include_always_add: include_always_add
-    } = socket.assigns
-
-    skip_ingredients = skipped(socket.assigns.shopping, socket.assigns.toggled)
+    selection = Map.take(socket.assigns, [:skip_planned, :toggled, :include_always_add])
 
     socket =
-      case Kitchen.send_to_bring(monday, skip_planned, skip_ingredients, include_always_add,
+      case Kitchen.send_to_bring(socket.assigns.monday, selection,
              scope: socket.assigns.current_scope
            ) do
         :ok ->
@@ -892,7 +879,7 @@ defmodule DinnerPlansWeb.WeekLive do
         {:error, error} ->
           assign(socket, :send_failed, %{
             reason: error_message(error),
-            text: as_text(socket.assigns.shopping, skip_ingredients)
+            text: as_text(socket.assigns.shopping, socket.assigns.toggled)
           })
       end
 
@@ -908,24 +895,10 @@ defmodule DinnerPlansWeb.WeekLive do
     |> Enum.map(fn [{first, _} | _] = chunk -> {first.ingredient.section_name, chunk} end)
   end
 
-  # Items left off the send: left-off ones unless ticked, the rest if unticked.
-  defp skipped(groups, toggled) do
-    for group <- groups,
-        item <- group.items,
-        item.leave_off? != item.ingredient.id in toggled,
-        do: item.ingredient.id
-  end
-
   defp toggle(list, value),
     do: if(value in list, do: List.delete(list, value), else: [value | list])
 
   defp dinners_on(days, date), do: Enum.find(days, &(&1.date == date)).dinners
-
-  defp to_send(groups, skip, changed) do
-    Enum.sum_by(groups, fn group ->
-      Enum.count(group.items, &(&1.ingredient.id in changed and &1.ingredient.id not in skip))
-    end)
-  end
 
   # The next opening starts from every meal. Closing has moved focus back to the day by
   # the time this lands, so LiveView updates the search field, which it won't while focused.
@@ -984,10 +957,10 @@ defmodule DinnerPlansWeb.WeekLive do
   end
 
   # The list as plain text, to paste into Bring! by hand.
-  defp as_text(groups, skip_ingredients) do
+  defp as_text(groups, toggled) do
     groups
     |> Enum.map(fn group ->
-      %{group | items: Enum.reject(group.items, &(&1.ingredient.id in skip_ingredients))}
+      %{group | items: Enum.filter(group.items, &ShoppingList.ticked?(&1, toggled))}
     end)
     |> Enum.reject(&(&1.items == []))
     |> Enum.map_join("\n\n", fn group ->

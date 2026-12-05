@@ -54,22 +54,12 @@ defmodule DinnerPlans.Kitchen do
       define :unplan, action: :destroy
       define :list_dinners, action: :dinners, args: [:from, :to]
 
-      define :shopping_list,
-        action: :shopping_list,
-        args: [:monday, {:optional, :skip_planned}, {:optional, :include_always_add}]
-
-      define :send_to_bring,
-        action: :send_to_bring,
-        args: [
-          :monday,
-          {:optional, :skip_planned},
-          {:optional, :skip_ingredients},
-          {:optional, :include_always_add}
-        ]
+      define :shopping_list, action: :shopping_list, args: [:monday]
+      define :send_to_bring, action: :send_to_bring, args: [:monday]
     end
 
     resource DinnerPlans.Kitchen.SentWeek do
-      define :record_sent_week, action: :record, args: [:monday, :item_count, :items]
+      define :record_sent_week, action: :record, args: [:monday, :item_count, :items, :sent_ids]
       define :forget_sent_weeks, action: :destroy, require_reference?: false
       define :get_sent_week, action: :read, get_by: [:monday], not_found_error?: false
     end
