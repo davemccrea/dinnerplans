@@ -4,7 +4,7 @@ defmodule DinnerPlans.MixProject do
   def project do
     [
       app: :dinner_plans,
-      version: "0.11.2",
+      version: "0.11.3",
       elixir: "~> 1.17",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,

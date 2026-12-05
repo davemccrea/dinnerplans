@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.11.3 (2026-12-05)
+
+**Shopping list**
+- Your grocery review now stays as you left it when you leave the page. What's ticked is saved for each week and shared with your household.
+
 ## v0.11.2 (2026-12-05)
 
 **Installed app**
