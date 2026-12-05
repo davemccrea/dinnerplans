@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.11.10 (2026-12-05)
+
+**Navigation**
+- Tapping a section in the menu now highlights it straight away. If the next page takes more than a moment to load, the current page dims so you can see the tap registered.
+
 ## v0.11.9 (2026-12-05)
 
 **Shopping list**
