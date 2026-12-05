@@ -63,13 +63,16 @@ defmodule DinnerPlans.Kitchen.MealIngredient do
 
   attributes do
     uuid_primary_key :id
-    attribute :account_id, :uuid, allow_nil?: false
     attribute :details, :string, public?: true
     attribute :position, :integer, allow_nil?: false, public?: true
     attribute :heading, :string, public?: true
   end
 
   relationships do
+    belongs_to :household, DinnerPlans.Accounts.Household,
+      source_attribute: :account_id,
+      allow_nil?: false
+
     belongs_to :meal, DinnerPlans.Kitchen.Meal, allow_nil?: false, public?: true
     belongs_to :ingredient, DinnerPlans.Kitchen.Ingredient, public?: true
   end

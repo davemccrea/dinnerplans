@@ -18,7 +18,9 @@ defmodule DinnerPlans.Kitchen.HouseholdOwned do
     attribute :account_id
   end
 
-  attributes do
-    attribute :account_id, :uuid, allow_nil?: false
+  relationships do
+    belongs_to :household, DinnerPlans.Accounts.Household,
+      source_attribute: :account_id,
+      allow_nil?: false
   end
 end
