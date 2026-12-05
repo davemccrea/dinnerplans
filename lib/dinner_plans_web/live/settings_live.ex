@@ -20,76 +20,6 @@ defmodule DinnerPlansWeb.SettingsLive do
 
       <%!-- Dividers and room between sections so each setting reads as its own group. --%>
       <div class="divide-y divide-base-300 *:py-8 *:first:pt-2 *:last:pb-0">
-        <section class="flex items-center justify-between gap-4">
-          <h2 class="text-lg font-semibold tracking-tight">{gettext("Appearance")}</h2>
-          <%!-- The browser applies the theme at once; the account keeps it for other devices.
-            The hook shows the current one, so LiveView leaves the choice alone. --%>
-          <div id="theme-picker-field" phx-update="ignore" class="min-w-0">
-            <.input
-              type="select"
-              id="theme-picker"
-              name="theme"
-              value={nil}
-              options={themes()}
-              phx-hook=".ThemePicker"
-              aria-label={gettext("Theme")}
-              class="select w-44 max-w-full"
-            />
-          </div>
-          <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemePicker">
-            export default {
-              mounted() {
-                this.el.value = document.documentElement.getAttribute("data-theme")
-                // The root layout's script applies and saves the theme.
-                this.el.addEventListener("change", () => {
-                  this.el.dispatchEvent(new CustomEvent("phx:set-theme", {bubbles: true}))
-                  this.pushEvent("set_theme", {theme: this.el.value})
-                })
-              }
-            }
-          </script>
-        </section>
-
-        <section class="space-y-4">
-          <h2 class="text-lg font-semibold tracking-tight">{gettext("Language")}</h2>
-          <p class="text-sm text-base-content/60">
-            {gettext("The app and the Bring! ingredient names use this language.")}
-          </p>
-          <div id="language-picker" role="group" aria-label={gettext("Language")} class="join w-full">
-            <%!-- Each label is in its own language, so it reads right whichever is chosen. --%>
-            <button
-              :for={{locale, label} <- [{"en-GB", "English"}, {"sv-SE", "Svenska"}]}
-              id={"language-#{locale}"}
-              type="button"
-              phx-click="set_locale"
-              phx-value-locale={locale}
-              aria-pressed={to_string(@current_scope.locale == locale)}
-              class={["btn join-item flex-1", @current_scope.locale == locale && "btn-primary"]}
-            >
-              {label}
-            </button>
-          </div>
-        </section>
-
-        <section class="flex items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-semibold tracking-tight">{gettext("Time zone")}</h2>
-            <p class="text-sm text-base-content/60">{gettext("Decides which day is today.")}</p>
-          </div>
-          <.form for={%{}} id="time-zone-form" phx-change="set_time_zone" class="min-w-0">
-            <.input
-              type="select"
-              id="time-zone"
-              name="time_zone"
-              value={@current_scope.time_zone}
-              options={Accounts.Account.time_zones()}
-              aria-label={gettext("Time zone")}
-              wrapper_class={nil}
-              class="select w-56 max-w-full"
-            />
-          </.form>
-        </section>
-
         <section id="servings" class="flex items-center justify-between gap-4">
           <div>
             <h2 class="text-lg font-semibold tracking-tight">{gettext("Household size")}</h2>
@@ -199,6 +129,36 @@ defmodule DinnerPlansWeb.SettingsLive do
         </section>
 
         <section class="space-y-4">
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Share planning")}</h2>
+          <p class="text-sm text-base-content/60">
+            {gettext(
+              "Send this link to someone you shop with. They sign in with their own Bring! account and plan with you: same meals, week and list rules. The link works once."
+            )}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <%= if @invite_url do %>
+              <.button
+                id="invite-copy"
+                variant="primary"
+                phx-hook=".CopyLink"
+                data-url={@invite_url}
+                data-copied={gettext("Copied")}
+              >
+                <.icon name="hero-clipboard-document-mini" class="size-4" />
+                <span>{gettext("Copy invite link")}</span>
+              </.button>
+              <.button id="invite-new" variant="ghost" phx-click="new_invite">
+                {gettext("Make a new link")}
+              </.button>
+            <% else %>
+              <.button id="invite-new" variant="primary" phx-click="new_invite">
+                <.icon name="hero-user-plus-mini" class="size-4" /> {gettext("Make invite link")}
+              </.button>
+            <% end %>
+          </div>
+        </section>
+
+        <section class="space-y-4">
           <h2 class="text-lg font-semibold tracking-tight">{gettext("Calendar")}</h2>
           <p class="text-sm text-base-content/60">
             {gettext(
@@ -247,33 +207,73 @@ defmodule DinnerPlansWeb.SettingsLive do
         </section>
 
         <section class="space-y-4">
-          <h2 class="text-lg font-semibold tracking-tight">{gettext("Share planning")}</h2>
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Language")}</h2>
           <p class="text-sm text-base-content/60">
-            {gettext(
-              "Send this link to someone you shop with. They sign in with their own Bring! account and plan with you: same meals, week and list rules. The link works once."
-            )}
+            {gettext("The app and the Bring! ingredient names use this language.")}
           </p>
-          <div class="flex flex-wrap gap-2">
-            <%= if @invite_url do %>
-              <.button
-                id="invite-copy"
-                variant="primary"
-                phx-hook=".CopyLink"
-                data-url={@invite_url}
-                data-copied={gettext("Copied")}
-              >
-                <.icon name="hero-clipboard-document-mini" class="size-4" />
-                <span>{gettext("Copy invite link")}</span>
-              </.button>
-              <.button id="invite-new" variant="ghost" phx-click="new_invite">
-                {gettext("Make a new link")}
-              </.button>
-            <% else %>
-              <.button id="invite-new" variant="primary" phx-click="new_invite">
-                <.icon name="hero-user-plus-mini" class="size-4" /> {gettext("Make invite link")}
-              </.button>
-            <% end %>
+          <div id="language-picker" role="group" aria-label={gettext("Language")} class="join w-full">
+            <%!-- Each label is in its own language, so it reads right whichever is chosen. --%>
+            <button
+              :for={{locale, label} <- [{"en-GB", "English"}, {"sv-SE", "Svenska"}]}
+              id={"language-#{locale}"}
+              type="button"
+              phx-click="set_locale"
+              phx-value-locale={locale}
+              aria-pressed={to_string(@current_scope.locale == locale)}
+              class={["btn join-item flex-1", @current_scope.locale == locale && "btn-primary"]}
+            >
+              {label}
+            </button>
           </div>
+        </section>
+
+        <section class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold tracking-tight">{gettext("Time zone")}</h2>
+            <p class="text-sm text-base-content/60">{gettext("Decides which day is today.")}</p>
+          </div>
+          <.form for={%{}} id="time-zone-form" phx-change="set_time_zone" class="min-w-0">
+            <.input
+              type="select"
+              id="time-zone"
+              name="time_zone"
+              value={@current_scope.time_zone}
+              options={Accounts.Account.time_zones()}
+              aria-label={gettext("Time zone")}
+              wrapper_class={nil}
+              class="select w-56 max-w-full"
+            />
+          </.form>
+        </section>
+
+        <section class="flex items-center justify-between gap-4">
+          <h2 class="text-lg font-semibold tracking-tight">{gettext("Appearance")}</h2>
+          <%!-- The browser applies the theme at once; the account keeps it for other devices.
+            The hook shows the current one, so LiveView leaves the choice alone. --%>
+          <div id="theme-picker-field" phx-update="ignore" class="min-w-0">
+            <.input
+              type="select"
+              id="theme-picker"
+              name="theme"
+              value={nil}
+              options={themes()}
+              phx-hook=".ThemePicker"
+              aria-label={gettext("Theme")}
+              class="select w-44 max-w-full"
+            />
+          </div>
+          <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemePicker">
+            export default {
+              mounted() {
+                this.el.value = document.documentElement.getAttribute("data-theme")
+                // The root layout's script applies and saves the theme.
+                this.el.addEventListener("change", () => {
+                  this.el.dispatchEvent(new CustomEvent("phx:set-theme", {bubbles: true}))
+                  this.pushEvent("set_theme", {theme: this.el.value})
+                })
+              }
+            }
+          </script>
         </section>
 
         <section class="space-y-4">
