@@ -63,60 +63,6 @@ defmodule DinnerPlansWeb.MealLive.Show do
         </div>
       </header>
 
-      <section :if={@meal.links != []} id="meal-links">
-        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Links")}</h2>
-        <div class="flex flex-wrap gap-2">
-          <a
-            :for={link <- @meal.links}
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-sm"
-          >
-            <.icon name="hero-link-mini" class="size-4 text-base-content/50" />
-            {URI.parse(link).host}
-          </a>
-        </div>
-      </section>
-
-      <section :if={@meal.files != []} id="meal-files">
-        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Files")}</h2>
-        <div class="flex flex-wrap gap-2">
-          <a
-            :for={file <- @meal.files}
-            id={"file-#{file.id}"}
-            href={~p"/files/#{file.id}"}
-            target="_blank"
-            class="btn btn-sm"
-          >
-            <.icon name={file_icon(file)} class="size-4 text-base-content/50" />
-            {file.filename}
-          </a>
-        </div>
-      </section>
-
-      <section :if={@meal.meal_ingredients != []} id="meal-ingredients">
-        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Ingredients")}</h2>
-        <ul class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100">
-          <li
-            :for={row <- @meal.meal_ingredients}
-            class={[
-              "flex items-baseline gap-4 px-4",
-              if(row.heading,
-                do:
-                  "bg-base-200/60 py-2 text-xs font-semibold uppercase tracking-wide text-base-content/60",
-                else: "py-2.5"
-              )
-            ]}
-          >
-            <span class="min-w-0 flex-1 break-words">{row.heading || row.ingredient_name}</span>
-            <span :if={!row.heading} class="shrink-0 text-right tabular-nums text-base-content/60">
-              {row.details}
-            </span>
-          </li>
-        </ul>
-      </section>
-
       <section :if={@meal.nutrition_state} id="meal-nutrition">
         <h2 class="mb-2 flex items-baseline justify-between gap-4 text-sm font-medium text-base-content/60">
           {gettext("Nutrition")}
@@ -175,7 +121,7 @@ defmodule DinnerPlansWeb.MealLive.Show do
             class="flex items-center gap-1.5 px-4 pt-3 pb-3 text-xs text-base-content/50"
           >
             <.icon name="hero-sparkles-mini" class="size-3.5 shrink-0" />
-            {gettext("Estimated by Claude from the ingredients. Approximate.")}
+            {gettext("Estimated by Claude")}
           </p>
           <p
             :if={@meal.nutrition_state == :pending}
@@ -195,6 +141,60 @@ defmodule DinnerPlansWeb.MealLive.Show do
             )}
           </p>
         </div>
+      </section>
+
+      <section :if={@meal.links != []} id="meal-links">
+        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Links")}</h2>
+        <div class="flex flex-wrap gap-2">
+          <a
+            :for={link <- @meal.links}
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-sm"
+          >
+            <.icon name="hero-link-mini" class="size-4 text-base-content/50" />
+            {URI.parse(link).host}
+          </a>
+        </div>
+      </section>
+
+      <section :if={@meal.files != []} id="meal-files">
+        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Files")}</h2>
+        <div class="flex flex-wrap gap-2">
+          <a
+            :for={file <- @meal.files}
+            id={"file-#{file.id}"}
+            href={~p"/files/#{file.id}"}
+            target="_blank"
+            class="btn btn-sm"
+          >
+            <.icon name={file_icon(file)} class="size-4 text-base-content/50" />
+            {file.filename}
+          </a>
+        </div>
+      </section>
+
+      <section :if={@meal.meal_ingredients != []} id="meal-ingredients">
+        <h2 class="mb-2 text-sm font-medium text-base-content/60">{gettext("Ingredients")}</h2>
+        <ul class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100">
+          <li
+            :for={row <- @meal.meal_ingredients}
+            class={[
+              "flex items-baseline gap-4 px-4",
+              if(row.heading,
+                do:
+                  "bg-base-200/60 py-2 text-xs font-semibold uppercase tracking-wide text-base-content/60",
+                else: "py-2.5"
+              )
+            ]}
+          >
+            <span class="min-w-0 flex-1 break-words">{row.heading || row.ingredient_name}</span>
+            <span :if={!row.heading} class="shrink-0 text-right tabular-nums text-base-content/60">
+              {row.details}
+            </span>
+          </li>
+        </ul>
       </section>
 
       <section :if={@meal.notes} id="meal-notes">

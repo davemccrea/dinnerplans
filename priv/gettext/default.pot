@@ -868,7 +868,7 @@ msgstr ""
 
 #: lib/dinner_plans_web/live/meal_live/index.ex:198
 #, elixir-autogen, elixir-format
-msgid "Estimated by Claude from the ingredients, per serving. Approximate."
+msgid "Estimated by Claude, per serving"
 msgstr ""
 
 #: lib/dinner_plans_web/live/meal_live/form.ex:109
@@ -889,7 +889,7 @@ msgstr ""
 
 #: lib/dinner_plans_web/live/meal_live/show.ex:178
 #, elixir-autogen, elixir-format
-msgid "Estimated by Claude from the ingredients. Approximate."
+msgid "Estimated by Claude"
 msgstr ""
 
 #: lib/dinner_plans_web/live/meal_live/show.ex:222

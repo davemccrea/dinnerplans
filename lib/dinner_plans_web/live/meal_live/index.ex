@@ -195,7 +195,7 @@ defmodule DinnerPlansWeb.MealLive.Index do
                 class="whitespace-nowrap text-sm font-normal tabular-nums text-base-content/60"
                 title={
                   @sort in ~w(kcal protein_g protein_per_100_kcal) &&
-                    gettext("Estimated by Claude from the ingredients, per serving. Approximate.")
+                    gettext("Estimated by Claude, per serving")
                 }
               >
                 {sort_value(meal, @sort)}

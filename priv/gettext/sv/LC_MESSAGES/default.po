@@ -868,8 +868,8 @@ msgstr "%{n} kcal"
 
 #: lib/dinner_plans_web/live/meal_live/index.ex:198
 #, elixir-autogen, elixir-format
-msgid "Estimated by Claude from the ingredients, per serving. Approximate."
-msgstr "Uppskattat av Claude utifrån ingredienserna, per portion. Ungefärligt."
+msgid "Estimated by Claude, per serving"
+msgstr "Uppskattat av Claude, per portion"
 
 #: lib/dinner_plans_web/live/meal_live/form.ex:109
 #, elixir-autogen, elixir-format
@@ -889,8 +889,8 @@ msgstr "Kolhydrater"
 
 #: lib/dinner_plans_web/live/meal_live/show.ex:178
 #, elixir-autogen, elixir-format
-msgid "Estimated by Claude from the ingredients. Approximate."
-msgstr "Uppskattat av Claude utifrån ingredienserna. Ungefärligt."
+msgid "Estimated by Claude"
+msgstr "Uppskattat av Claude"
 
 #: lib/dinner_plans_web/live/meal_live/show.ex:222
 #, elixir-autogen, elixir-format
