@@ -40,6 +40,7 @@ esac
 TAG="v$VERSION"
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && fail "tag $TAG already exists"
 
+mix deps.get
 mix precommit
 command -v claude >/dev/null || fail "claude is not installed"
 
