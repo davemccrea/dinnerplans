@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.11.5 (2026-12-05)
+
+**Appearance**
+- DinnerPlans now matches your phone's light or dark setting until you pick a theme yourself.
+- Settings has a new System choice that switches back to following your phone, on every device you use.
+
+**Navigation**
+- Tap the tab you're already on to scroll back to the top. If you're already at the top, it takes you to that tab's first page.
+- Sheets on your phone now have a grab handle, and you can drag one down to close it.
+
 ## v0.11.4 (2026-12-05)
 
 **Scrolling**
