@@ -884,26 +884,22 @@ defmodule DinnerPlansWeb.MealLive.Form do
     end
   end
 
-  # One transaction, so the nutrition estimate the save starts sees the new PDFs.
-  # A form that won't submit wrote nothing, so it comes back as a value, not a rollback.
+  # The uploads are read first but only used up once the meal saves, so a form that
+  # won't submit keeps them.
   defp save(socket, params) do
-    Ash.transact([Kitchen.Meal, MealFile], fn ->
-      case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
-        {:ok, meal} ->
-          consume_uploaded_entries(socket, :files, &add_file(&1, &2, meal, socket))
-          meal
+    files =
+      consume_uploaded_entries(socket, :files, fn %{path: path}, entry ->
+        {:postpone, %{"filename" => entry.client_name, "data" => File.read!(path)}}
+      end)
 
-        {:error, form} ->
-          {:invalid, form}
-      end
-    end)
-  end
+    case AshPhoenix.Form.submit(socket.assigns.form, params: Map.put(params, "files", files)) do
+      {:ok, meal} ->
+        consume_uploaded_entries(socket, :files, fn _meta, _entry -> {:ok, nil} end)
+        {:ok, meal}
 
-  defp add_file(%{path: path}, entry, meal, socket) do
-    {:ok,
-     Kitchen.add_meal_file!(meal.id, entry.client_name, File.read!(path),
-       scope: socket.assigns.current_scope
-     )}
+      {:error, form} ->
+        {:ok, {:invalid, form}}
+    end
   end
 
   @impl true

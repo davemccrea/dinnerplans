@@ -114,6 +114,11 @@ defmodule DinnerPlans.Kitchen.Meal do
                order_is_key: :position
              )
 
+      # New recipe files, `%{filename: _, data: _}`, saved with the meal so the nutrition
+      # estimate the save starts sees the new PDFs.
+      argument :files, {:array, :map}, default: []
+      change manage_relationship(:files, type: :create, on_no_match: {:create, :create})
+
       change DinnerPlans.Kitchen.Changes.NutritionInput
       change run_oban_trigger(:estimate_nutrition)
     end
@@ -128,6 +133,11 @@ defmodule DinnerPlans.Kitchen.Meal do
                type: :direct_control,
                order_is_key: :position
              )
+
+      # New recipe files, `%{filename: _, data: _}`, saved with the meal so the nutrition
+      # estimate the save starts sees the new PDFs.
+      argument :files, {:array, :map}, default: []
+      change manage_relationship(:files, type: :create, on_no_match: {:create, :create})
 
       change DinnerPlans.Kitchen.Changes.NutritionInput
       change run_oban_trigger(:estimate_nutrition)
