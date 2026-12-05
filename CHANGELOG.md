@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.11.8 (2026-12-05)
+
+**Profiles**
+- If you haven't added a profile photo, your avatar now shows two initials from your name, centred in the circle. Before, it showed a single letter that was cut off at the corner.
+
 ## v0.11.7 (2026-12-05)
 
 **Meals**
