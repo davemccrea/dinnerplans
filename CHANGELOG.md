@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.11.6 (2026-12-05)
+
+**Shopping list**
+- The "new" badge now appears only on items your next send would add to Bring!. Items you've left unticked no longer show it.
+
 ## v0.11.5 (2026-12-05)
 
 **Appearance**
