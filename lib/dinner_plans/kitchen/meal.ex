@@ -59,6 +59,9 @@ defmodule DinnerPlans.Kitchen.Meal do
 
       argument :order, :atom, default: :asc, constraints: [one_of: [:asc, :desc]]
 
+      # The account's own date, needed to sort by times cooked or last cooked.
+      argument :today, :date
+
       pagination offset?: true, countable: true, required?: false, default_limit: 20
 
       # Every typed word must be in the title or one of the ingredients.
@@ -78,11 +81,19 @@ defmodule DinnerPlans.Kitchen.Meal do
       prepare fn query, _context ->
         dir = query.arguments.order
 
+        today = %{today: Ash.Query.get_argument(query, :today)}
+
         sort =
           case query.arguments.sort do
             # Never cooked counts as longest ago.
             :last_cooked_on ->
-              [last_cooked_on: if(dir == :asc, do: :asc_nils_first, else: :desc_nils_last)]
+              [
+                last_cooked_on:
+                  {today, if(dir == :asc, do: :asc_nils_first, else: :desc_nils_last)}
+              ]
+
+            :times_cooked ->
+              [times_cooked: {today, if(dir == :asc, do: :asc_nils_last, else: :desc_nils_last)}]
 
             # Meals without an estimate last, whichever way.
             field ->
@@ -221,6 +232,20 @@ defmodule DinnerPlans.Kitchen.Meal do
 
   # A planned day counts as cooked once it arrives; the app doesn't record what was really cooked.
   calculations do
+    # `today` is the account's own date (`Accounts.today/1`): the database's would be
+    # UTC's, a day off around midnight.
+    calculate :times_cooked,
+              :integer,
+              expr(count(planned_days, query: [filter: expr(date <= ^arg(:today))])) do
+      argument :today, :date, allow_nil?: false
+    end
+
+    calculate :last_cooked_on,
+              :date,
+              expr(max(planned_days, field: :date, query: [filter: expr(date <= ^arg(:today))])) do
+      argument :today, :date, allow_nil?: false
+    end
+
     # Lean and filling at once; nil without an estimate (kcal is never 0 when there is one).
     calculate :protein_per_100_kcal,
               :float,
@@ -228,8 +253,6 @@ defmodule DinnerPlans.Kitchen.Meal do
   end
 
   aggregates do
-    count :times_cooked, :planned_days, filter: expr(date <= today())
-    max :last_cooked_on, :planned_days, :date, filter: expr(date <= today())
     count :ingredient_count, :meal_ingredients, filter: expr(is_nil(heading))
   end
 end

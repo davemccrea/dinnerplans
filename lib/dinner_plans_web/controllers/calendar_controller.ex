@@ -10,7 +10,7 @@ defmodule DinnerPlansWeb.CalendarController do
     with {:ok, token} <- token(file),
          %Accounts.Account{} = account <- Accounts.get_account_by_calendar_token!(token) do
       Gettext.put_locale(DinnerPlansWeb.Gettext, binary_part(account.locale, 0, 2))
-      today = Date.utc_today()
+      today = Accounts.today(account)
       dinners = Kitchen.list_dinners!(Date.add(today, -7), Date.add(today, 7), scope: account)
 
       conn

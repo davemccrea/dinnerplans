@@ -4,13 +4,11 @@ defmodule DinnerPlansWeb.MealLive.Show do
   alias DinnerPlans.Claude
   alias DinnerPlans.Kitchen
 
-  @load [:last_cooked_on, meal_ingredients: :ingredient_name, files: []]
-
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     if connected?(socket), do: Kitchen.subscribe(socket.assigns.current_scope)
     scope = socket.assigns.current_scope
-    meal = Kitchen.get_meal!(id, load: @load, scope: scope)
+    meal = Kitchen.get_meal!(id, load: load(scope), scope: scope)
 
     # An older meal waits for the hourly run; opening it starts its estimate now. The job
     # checks again before asking Claude, so two people opening it make one call.
@@ -24,7 +22,7 @@ defmodule DinnerPlansWeb.MealLive.Show do
   @impl true
   def handle_info(%Phoenix.Socket.Broadcast{topic: "kitchen:" <> _}, socket) do
     case Kitchen.get_meal(socket.assigns.meal.id,
-           load: @load,
+           load: load(socket.assigns.current_scope),
            scope: socket.assigns.current_scope
          ) do
       {:ok, meal} -> {:noreply, assign(socket, :meal, meal)}
@@ -257,4 +255,12 @@ defmodule DinnerPlansWeb.MealLive.Show do
 
   defp file_icon(%{content_type: "application/pdf"}), do: "hero-document-text-mini"
   defp file_icon(_file), do: "hero-photo-mini"
+
+  defp load(scope) do
+    [
+      last_cooked_on: %{today: DinnerPlans.Accounts.today(scope)},
+      meal_ingredients: :ingredient_name,
+      files: []
+    ]
+  end
 end

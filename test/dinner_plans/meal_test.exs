@@ -225,15 +225,33 @@ defmodule DinnerPlans.MealTest do
 
   test "only planned days up to today count as cooked", %{account: account} do
     pie = Kitchen.create_meal!(%{title: "Pie"}, scope: account)
-    today = Date.utc_today()
+    today = DinnerPlans.Accounts.today(account)
     for d <- [-30, -3, 0, 2], do: Kitchen.plan_day!(Date.add(today, d), pie.id, scope: account)
 
     assert %{times_cooked: 3, last_cooked_on: ^today} =
-             Ash.load!(pie, [:times_cooked, :last_cooked_on], tenant: account.household_id)
+             Ash.load!(pie, cooked(today), scope: account)
 
     assert %{last_cooked_on: nil, times_cooked: 0} =
              Kitchen.create_meal!(%{title: "New"}, scope: account)
-             |> Ash.load!([:times_cooked, :last_cooked_on], tenant: account.household_id)
+             |> Ash.load!(cooked(today), scope: account)
+  end
+
+  test "today for cooked counts is the account's, not the server's", %{account: account} do
+    # UTC+14 or UTC-11: whichever is on a different date from UTC right now.
+    zone =
+      Enum.find(
+        ["Pacific/Kiritimati", "Pacific/Pago_Pago"],
+        &(DateTime.to_date(DateTime.now!(&1)) != Date.utc_today())
+      )
+
+    account = DinnerPlans.Accounts.set_account_time_zone!(account, zone)
+    today = DinnerPlans.Accounts.today(account)
+    pie = Kitchen.create_meal!(%{title: "Pie"}, scope: account)
+    # Ahead of UTC, today is missed by a UTC clock; behind it, tomorrow is counted.
+    for d <- [0, 1], do: Kitchen.plan_day!(Date.add(today, d), pie.id, scope: account)
+
+    assert %{times_cooked: 1, last_cooked_on: ^today} =
+             Ash.load!(pie, cooked(today), scope: account)
   end
 
   test "search matches every word in the title or the ingredients", %{account: account} do
@@ -283,7 +301,7 @@ defmodule DinnerPlans.MealTest do
     Kitchen.plan_day!(Date.add(Date.utc_today(), -30), pie.id, scope: account)
 
     titles =
-      &(Kitchen.search_meals!("", %{sort: &1, order: &2}, scope: account)
+      &(Kitchen.search_meals!("", %{sort: &1, order: &2, today: Date.utc_today()}, scope: account)
         |> Enum.map(fn m -> m.title end))
 
     assert titles.(:title, :asc) == ["Curry", "Pie", "Soup"]
@@ -295,4 +313,6 @@ defmodule DinnerPlans.MealTest do
     assert titles.(:ingredient_count, :asc) == ["Pie", "Soup", "Curry"]
     assert titles.(:ingredient_count, :desc) == ["Curry", "Soup", "Pie"]
   end
+
+  defp cooked(today), do: [times_cooked: %{today: today}, last_cooked_on: %{today: today}]
 end

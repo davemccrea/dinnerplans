@@ -8,7 +8,7 @@ defmodule DinnerPlansWeb.CalendarControllerTest do
   test "lists a week either side of today, skipping eating out and other accounts", %{conn: conn} do
     account = account_fixture()
     other = account_fixture(%{bring_uuid: "user-2", email: "other@example.com"})
-    today = Date.utc_today()
+    today = Accounts.today(account)
     soup = Kitchen.create_meal!(%{title: "Soup, with bread"}, scope: account)
     Kitchen.plan_day!(Date.add(today, -7), soup.id, scope: account)
     Kitchen.plan_day!(Date.add(today, 7), soup.id, scope: account)

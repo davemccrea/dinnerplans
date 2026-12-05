@@ -109,6 +109,9 @@ defmodule DinnerPlans.Accounts do
     end
   end
 
+  @doc "Which day is today for the account, in its own time zone."
+  def today(%Account{time_zone: zone}), do: DateTime.to_date(DateTime.now!(zone))
+
   @doc """
   A fresh Bring! session for the account. If Bring! rejects its refresh token,
   the account is signed out everywhere.

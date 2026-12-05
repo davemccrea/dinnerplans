@@ -31,10 +31,14 @@ defmodule DinnerPlansWeb.MealLive.Index do
     do: {:noreply, load(socket, socket.assigns.query, socket.assigns.page)}
 
   defp load(socket, q, page) do
+    today = DinnerPlans.Accounts.today(socket.assigns.current_scope)
+
     meals =
-      Kitchen.search_meals!(q, %{sort: socket.assigns.sort, order: socket.assigns.order},
+      Kitchen.search_meals!(
+        q,
+        %{sort: socket.assigns.sort, order: socket.assigns.order, today: today},
         page: [limit: @per_page, offset: (page - 1) * @per_page, count: true],
-        load: [:last_cooked_on, :ingredient_count, :times_cooked],
+        load: [:ingredient_count, last_cooked_on: %{today: today}, times_cooked: %{today: today}],
         scope: socket.assigns.current_scope
       )
 
