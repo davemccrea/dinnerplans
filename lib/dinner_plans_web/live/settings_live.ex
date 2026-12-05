@@ -281,7 +281,7 @@ defmodule DinnerPlansWeb.SettingsLive do
           <h2 class="text-lg font-semibold tracking-tight">{gettext("Account")}</h2>
           <div class="flex items-center justify-between gap-4 rounded-box border border-base-300 bg-base-100 px-4 py-3">
             <div class="flex min-w-0 items-center gap-3">
-              <.avatar account={@current_scope} class="size-10" />
+              <.avatar account={@current_scope} class="size-10 text-sm" />
               <p class="min-w-0 truncate text-sm">
                 <span class="text-base-content/60">{gettext("Signed in as")}</span>
                 <span id="signed-in-email" class="font-medium">{@current_scope.email}</span>

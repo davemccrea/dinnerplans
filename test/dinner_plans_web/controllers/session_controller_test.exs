@@ -51,7 +51,7 @@ defmodule DinnerPlansWeb.SessionControllerTest do
 
     {:ok, view, _html} = live(recycle(conn), ~p"/")
     refute has_element?(view, "#header-avatar img")
-    assert has_element?(view, "#header-avatar", "p")
+    assert has_element?(view, "#header-avatar", "P")
   end
 
   test "an invite link signs someone into the inviter's household, once", %{conn: conn} do

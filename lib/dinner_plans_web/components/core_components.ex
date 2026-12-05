@@ -556,35 +556,38 @@ defmodule DinnerPlansWeb.CoreComponents do
     """
   end
 
-  @doc "An account's Bring! profile photo, or the first letter of its name or email."
+  @doc "An account's Bring! profile photo, or the initials of its name (or email's first letter)."
   attr :account, :map, required: true
-  attr :class, :any, default: "size-8"
+  attr :class, :any, default: "size-8 text-xs"
   attr :rest, :global
 
   def avatar(assigns) do
     ~H"""
     <span
-      class={["avatar", !@account.photo_hash && "avatar-placeholder"]}
+      class={[
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full",
+        @class,
+        !@account.photo_hash && "bg-primary/10 font-semibold text-primary"
+      ]}
       title={@account.name || @account.email}
       {@rest}
     >
-      <span class={[
-        "rounded-full overflow-hidden",
-        @class,
-        !@account.photo_hash && "bg-primary text-primary-content"
-      ]}>
-        <img
-          :if={@account.photo_hash}
-          src={"/accounts/#{@account.id}/photo?v=#{@account.photo_hash}"}
-          alt=""
-        />
-        <span :if={!@account.photo_hash} class="text-sm font-medium uppercase">
-          {String.first(@account.name || @account.email)}
-        </span>
-      </span>
+      <img
+        :if={@account.photo_hash}
+        src={"/accounts/#{@account.id}/photo?v=#{@account.photo_hash}"}
+        alt=""
+        class="size-full object-cover"
+      />
+      <span :if={!@account.photo_hash} aria-hidden="true">{initials(@account)}</span>
     </span>
     """
   end
+
+  defp initials(%{name: name}) when is_binary(name) do
+    name |> String.split() |> Enum.take(2) |> Enum.map_join(&String.first/1) |> String.upcase()
+  end
+
+  defp initials(%{email: email}), do: email |> String.first() |> String.upcase()
 
   @doc "Today's date in the signed-in account's time zone."
   def today, do: DateTime.to_date(DateTime.now!(Process.get(:time_zone, "Europe/Helsinki")))
